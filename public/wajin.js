@@ -5,7 +5,7 @@ window.WajinUI = ctx => {
   const S = () => ctx.state();
 
   // ---------- Les cartes ----------
-  const SUITS = { v: ["#1F8A5B", "#E3F6EC", "Perroquet"], j: ["#C98A12", "#FFF3D6", "Coffre"], p: ["#7C4DDB", "#EFE7FF", "Carte"], n: ["#211C27", "#ECEAF0", "Pavillon"] };
+  const SUITS = { v: ["#F29BB5", "#FDEBF1", "Perroquet"], j: ["#FF6A13", "#FFE9DC", "Coffre"], p: ["#5A2DB5", "#ECE4FA", "Carte"], n: ["#211C27", "#ECEAF0", "Pavillon"] };
   const SPEC = {
     fuite: ["#8A817C", "#F7F4F2", "Fuite"], pirate: ["#B4381A", "#FFE6DC", "Pirate"], tigresse: ["#B4381A", "#FFE6DC", "Tigresse"],
     king: ["#9A6B00", "#FFF1C7", "Wajin King"], sirene: ["#0E7C86", "#DDF6F6", "Sirène"], kraken: ["#3B1F5C", "#ECE2F7", "Kraken"],

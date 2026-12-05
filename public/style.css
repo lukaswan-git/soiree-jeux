@@ -291,8 +291,11 @@ details form{margin-top:8px}
 .hc:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
 .wtip{display:none;position:absolute;left:50%;bottom:calc(100% + 16px);transform:translateX(-50%);width:min(330px,88vw);border-radius:20px;padding:14px 16px;background:rgba(255,248,243,.97);box-shadow:0 22px 46px rgba(43,18,16,.28);text-align:left;z-index:30;font-size:14px;line-height:1.45;color:var(--ink);pointer-events:none}
 .wtip::after{content:"";position:absolute;left:50%;bottom:-8px;width:16px;height:16px;transform:translateX(-50%) rotate(45deg);background:rgba(255,248,243,.97)}
-@media (hover:hover){.hc:hover .wtip{display:block;animation:pop .3s var(--ease)}}
-.hc:focus-visible .wtip,.hc.tipopen .wtip{display:block}
+@media (hover:hover){.hc:hover .wtip{display:block;animation:tipin .28s var(--ease) both}}
+.hc:focus-visible .wtip,.hc.tipopen .wtip{display:block;animation:tipin .28s var(--ease) both}
+/* L'infobulle apparaît directement centrée au-dessus de la carte (l'animation garde le centrage) */
+@keyframes tipin{from{opacity:0;transform:translateX(-50%) translateY(6px)}to{opacity:1;transform:translateX(-50%) translateY(0)}}
+@keyframes tipin-m{from{opacity:0;transform:translateY(10px)}to{opacity:1;transform:none}}
 .wtip .th{display:flex;align-items:center;gap:10px;margin-bottom:6px}.wtip .th b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:21px}
 .wtip .ti{width:34px;height:34px;border-radius:10px;border:1.5px solid;display:grid;place-items:center}
 .wtip p{margin:0 0 8px}.wtip .pw{font-weight:700}
@@ -311,7 +314,13 @@ details form{margin-top:8px}
 .mini{display:flex;gap:6px;flex-wrap:wrap}.mini .wcard .cfoot{display:none}
 .wopt{display:flex;align-items:center;gap:12px;padding:8px 10px;border-radius:14px;background:rgba(255,255,255,.2);cursor:pointer}
 .wopt .grow{display:grid}
-.tgl{width:22px;height:22px;accent-color:var(--ink)}
+/* Interrupteurs façon iOS */
+.tgl{appearance:none;-webkit-appearance:none;flex:none;position:relative;width:51px;height:31px;border-radius:999px;background:rgba(43,18,16,.18);cursor:pointer;transition:background .3s var(--ease);margin:0}
+.tgl::before{content:"";position:absolute;top:2px;left:2px;width:27px;height:27px;border-radius:50%;background:#fff;box-shadow:0 3px 8px rgba(0,0,0,.18),0 1px 1px rgba(0,0,0,.1);transition:transform .35s cubic-bezier(.32,.72,0,1)}
+.tgl:checked{background:#34C759}
+.tgl:checked::before{transform:translateX(20px)}
+.tgl:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.tgl:active::before{width:31px}.tgl:checked:active::before{transform:translateX(16px)}
 .rend h2{margin-bottom:12px}
 .rtable{width:100%;border-collapse:collapse;font-size:15px}
 .rtable th{font-size:12px;letter-spacing:1.5px;color:var(--soft);text-transform:uppercase;text-align:left;padding:8px}
@@ -324,4 +333,5 @@ details form{margin-top:8px}
 .actbar:empty{display:none}
 .bidcenter{justify-content:center}.bidcenter .bidbox{width:min(100%,560px);border-radius:24px;padding:18px;background:rgba(255,255,255,.3);border:1px solid var(--glass-border)}
 @media(max-width:600px){.seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.seat .who{width:100%;padding:4px 10px 4px 4px}.seat .who img{width:30px;height:30px}.trick{min-height:0}.wkhead .badge{font-size:12px;padding:5px 10px}.actbar{padding:10px 12px}.minehead{margin-bottom:4px}}
-@media(max-width:600px){.wtip{position:fixed;left:12px;right:12px;bottom:18px;width:auto;transform:none;z-index:60}.wtip::after{display:none}}
+@media(max-width:600px){.wtip{position:fixed;left:12px;right:12px;bottom:18px;width:auto;transform:none;z-index:60}.wtip::after{display:none}.hc:focus-visible .wtip,.hc.tipopen .wtip,.hc:hover .wtip{animation-name:tipin-m}}
+.wopt .small{font-weight:500}

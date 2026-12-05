@@ -184,7 +184,7 @@ function lobbyExtras() {
   const n = S.players.filter(p => p.on).length;
   let h = "";
   if (S.isHost) {
-    h += `<div class="opts"><label class="switch"><input type="checkbox" data-act="white" ${S.opt.white ? "checked" : ""} ${n < 4 ? "disabled" : ""}> <span>Mode <b>Mr White</b> ${n < 4 ? '<span class="mut small">(à partir de 4 joueurs)</span>' : ""}</span></label>
+    h += `<div class="opts"><label class="switch"><input type="checkbox" class="tgl" data-act="white" ${S.opt.white ? "checked" : ""} ${n < 4 ? "disabled" : ""}> <span>Mode <b>Mr White</b> ${n < 4 ? '<span class="mut small">(à partir de 4 joueurs)</span>' : ""}</span></label>
     <details ${S.customSet ? "open" : ""}><summary>Mots personnalisés pour la prochaine manche</summary>
     ${S.custom ? `<p class="small">Prêts : <b>${esc(S.custom.civ)}</b> / <b>${esc(S.custom.iw)}</b> · thème ${esc(S.custom.theme)} <button class="linkbtn" data-act="customclear">Effacer</button></p>` : ""}
     <form data-form="custom" class="stackc"><div class="row"><input type="text" id="cciv" class="grow" maxlength="24" placeholder="Mot des innocents" aria-label="Mot des innocents"><input type="text" id="ciw" class="grow" maxlength="24" placeholder="Mot de l'imposteur" aria-label="Mot de l'imposteur"></div>
@@ -258,7 +258,7 @@ function localHTML() {
     <form data-form="addname" class="row" style="margin-top:10px"><input type="text" id="newname" class="grow" maxlength="16" placeholder="Pseudo" autocomplete="off" aria-label="Pseudo du joueur"><button class="btn ghost" ${names.length >= 10 ? "disabled" : ""}>Ajouter</button></form>
     <div class="pls">${names.map((n, i) => `<button class="pl" data-act="rmname" data-i="${i}" aria-label="Retirer ${esc(n)}">${av(lAv(i), 44)}<span class="nm">${esc(n)}</span><small>retirer</small></button>`).join("")}</div>
     ${names.length ? "" : "<p class=\"note\">Aucun joueur pour l'instant.</p>"}
-    <div class="opts"><label class="switch"><input type="checkbox" data-act="lwhite" ${localWhite ? "checked" : ""} ${names.length < 4 ? "disabled" : ""}> <span>Mode <b>Mr White</b> ${names.length < 4 ? '<span class="mut small">(à partir de 4 joueurs)</span>' : ""}</span></label></div>
+    <div class="opts"><label class="switch"><input type="checkbox" class="tgl" data-act="lwhite" ${localWhite ? "checked" : ""} ${names.length < 4 ? "disabled" : ""}> <span>Mode <b>Mr White</b> ${names.length < 4 ? '<span class="mut small">(à partir de 4 joueurs)</span>' : ""}</span></label></div>
     <button class="btn" data-act="lstart" ${names.length < 3 ? "disabled" : ""}>Commencer</button>`;
   }
   const n = names.length, D = L.d;

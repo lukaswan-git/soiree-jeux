@@ -8,7 +8,7 @@
 
 const ROUNDS = 10;
 const MIN_PLAYERS = 2, MAX_PLAYERS = 8;
-const TIME = { bid: 60000, play: 45000, power: 30000, geant: 30000, roundEnd: 25000 };
+const TIME = { bid: 30000, play: 30000, power: 30000, geant: 30000, roundEnd: 25000 }; // 30 s max par joueur et par action
 const PIRATES = ["nav", "bandit", "parieur", "voyante", "geant"];
 const EXT = ["kraken", "baleine", "raie", "butin"];
 

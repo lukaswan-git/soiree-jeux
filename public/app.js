@@ -60,12 +60,11 @@ function leaveOnline() { if (socket && mode === "online") socket.emit("leave"); 
 
 // ---------- Morceaux d'écran ----------
 function hubHTML() {
-  return `<div class="dotsrow"><i class="on"></i><i></i><i></i><span>01 / 03 · LES JEUX</span></div>
+  return `<div class="dotsrow"><i class="on"></i><i></i><span>01 / 02 · LES JEUX</span></div>
   <h2>TOUS LES JEUX</h2>
   <div class="games">
     <button class="game glass" data-act="imp"><span class="n">01</span><h3>L'IMPOSTEUR</h3><p>3 à 10 joueurs · en ligne ou sur un seul téléphone</p><span class="go">Jouer</span></button>
-    <div class="game glass"><span class="n">02</span><h3>QUIZ CULTURE</h3><p>Culture générale en temps réel</p><span class="soonpill">Bientôt</span></div>
-    <div class="game glass"><span class="n">03</span><h3>GÉO QUIZ</h3><p>Drapeaux, capitales et cartes</p><span class="soonpill">Bientôt</span></div>
+    <div class="game glass"><span class="n">02</span><h3>SKULL KING</h3><p>Le jeu de plis des pirates : annonce combien de plis tu vas remporter, puis tiens ton pari</p><span class="soonpill">Bientôt</span></div>
   </div>`;
 }
 function rulesHTML() {

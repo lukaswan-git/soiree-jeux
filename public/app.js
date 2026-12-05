@@ -79,22 +79,29 @@ function wkHTML() {
     <div class="mode"><h3>Rejoindre</h3><p class="mut small" style="margin:0">Tape le code donné par l'hôte, ou ouvre directement son lien d'invitation.</p><form data-form="join" class="row"><input type="text" id="joincode" class="grow" maxlength="8" placeholder="Code" autocomplete="off" aria-label="Code de la partie" style="text-transform:uppercase"><button class="btn ghost">Rejoindre</button></form></div>
   </div>${err ? `<div class="err" style="margin-top:14px">${err}</div>` : ""}`;
 }
+let rulesGame = "imp";
 function rulesHTML() {
-  return `<div class="rules"><h2>RÈGLES DE L'IMPOSTEUR</h2>
+  // Sélecteur en haut : on choisit le jeu dont on veut lire les règles.
+  const imp = `<h2>RÈGLES DE L'IMPOSTEUR</h2>
   <p>De 3 à 10 joueurs, en ligne (chacun sur son appareil) ou sur un seul téléphone qu'on se passe.</p>
   <h3>Le principe</h3><p>Tout le monde reçoit le même mot secret, sauf l'imposteur, qui reçoit un mot proche (par exemple « pizza » et « burger »). L'imposteur ne sait pas qu'il est l'imposteur.</p>
   <h3>Mr White</h3><p>À partir de 4 joueurs, l'hôte peut ajouter un Mr White : il n'a pas de mot, seulement le thème (par exemple « Nourriture »). Il ne commence jamais.</p>
   <h3>Les indices</h3><p>Chacun son tour, chaque joueur écrit un indice d'un seul mot, deux tours de suite. Il a 40 secondes, sinon il passe son tour. Interdit de donner son propre mot.</p>
   <h3>Le vote</h3><p>Chacun désigne l'imposteur, et s'il y a un Mr White, un autre joueur comme Mr White. Si Mr White est démasqué, il a une seule chance de deviner le mot des innocents.</p>
   <h3>Les points</h3><ul><li>Innocents : +1 chacun si l'imposteur est démasqué, et +1 si Mr White est démasqué sans deviner le mot.</li><li>Imposteur : +2 s'il s'en sort.</li><li>Mr White : +3 s'il s'en sort ou s'il devine le mot.</li></ul>
-  <h2 style="margin-top:34px">RÈGLES DE WAJIN KING</h2>
+<div class="row" style="margin-top:20px"><button class="btn" data-act="imp">Jouer à L'Imposteur</button></div>`;
+  const wk = `  <h2>RÈGLES DE WAJIN KING</h2>
   <p>De 2 à 8 joueurs, en ligne. 10 manches : 1 carte chacun à la première, 2 à la deuxième, et ainsi de suite.</p>
   <h3>Les paris</h3><p>Au début de chaque manche, chacun annonce en secret combien de plis il pense remporter. Les paris sont révélés en même temps.</p>
   <h3>Les plis</h3><p>Il faut suivre la couleur demandée si on peut ; une carte spéciale peut toujours être jouée. Le Pavillon noir est l'atout. Les Pirates battent les chiffres, le Wajin King bat les Pirates, les Sirènes battent le Wajin King mais perdent contre les Pirates. La Fuite perd toujours. La Tigresse se joue au choix en Pirate ou en Fuite.</p>
   <h3>Les pouvoirs des pirates</h3><ul><li>La Navigatrice : choisit qui commence le pli suivant.</li><li>Le Bandit : pioche 2 cartes puis en défausse 2.</li><li>Le Parieur : mise 0, 10 ou 20 points sur son pari.</li><li>La Voyante : regarde les cartes non distribuées.</li><li>Le Géant : en fin de manche, peut changer son pari de 1.</li></ul>
   <h3>Les extensions (au choix de l'hôte)</h3><ul><li>Kraken : le pli est détruit.</li><li>Baleine blanche : le plus gros chiffre gagne.</li><li>Raie : le plus petit chiffre gagne.</li><li>Butin : alliance avec le gagnant du pli, +20 chacun si vos deux paris sont réussis.</li></ul>
   <h3>Les points</h3><ul><li>Pari réussi : +20 par pli, plus les bonus (14 capturé +10, 14 noir +20, Pirate capturé par le Wajin King +30, Sirène capturée par un Pirate +20, Wajin King capturé par une Sirène +40).</li><li>Pari raté : −10 par pli d'écart, sans bonus.</li><li>Pari de 0 : +10 × le numéro de la manche s'il est réussi, −10 × le numéro de la manche sinon.</li></ul>
-  <div class="row" style="margin-top:20px"><button class="btn" data-act="imp">Jouer à L'Imposteur</button><button class="btn ghost" data-act="wk">Jouer à Wajin King</button></div></div>`;
+<div class="row" style="margin-top:20px"><button class="btn" data-act="wk">Jouer à Wajin King</button></div>`;
+  return `<div class="rules"><div class="seg2" role="tablist" aria-label="Choisir le jeu"><span class="segind ${rulesGame === "wk" ? "r" : ""}" aria-hidden="true"></span>
+    <button role="tab" aria-selected="${rulesGame === "imp"}" class="${rulesGame === "imp" ? "on" : ""}" data-act="rulesgame" data-g="imp">L'Imposteur</button>
+    <button role="tab" aria-selected="${rulesGame === "wk"}" class="${rulesGame === "wk" ? "on" : ""}" data-act="rulesgame" data-g="wk">Wajin King</button></div>
+    <div class="rulesbody">${rulesGame === "wk" ? wk : imp}</div></div>`;
 }
 function impHTML() {
   if (inviteCode) return `<h2>Tu es invité&nbsp;!</h2><p class="mut">Une partie t'attend (code <b>${esc(inviteCode)}</b>). Choisis ton pseudo pour la rejoindre.</p>
@@ -458,6 +465,7 @@ document.addEventListener("click", e => {
   if (WK.click(act, b)) return;
   if (act === "wk") { leaveOnline(); mode = "wk"; render(); }
   if (act === "wkcreate") enter(null, "wk");
+  if (act === "rulesgame") { if (rulesGame !== b.dataset.g) { const prev = rulesGame; rulesGame = b.dataset.g; paint(); const ind = document.querySelector(".segind"); if (ind) { ind.classList.toggle("r", prev === "wk"); void ind.offsetWidth; ind.classList.toggle("r", rulesGame === "wk"); } const r = document.querySelector(".rulesbody"); if (r) { r.classList.remove("enter"); void r.offsetWidth; r.classList.add("enter"); } } return; }
   if (act === "invite") copyInvite();
   if (act === "noinvite") { inviteCode = ""; render(); }
   if (act === "avtoggle") { pickAv = !pickAv; previewAv = null; render(); }

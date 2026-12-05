@@ -275,7 +275,7 @@ let slideTok = 0;
 function placeNavInd() {
   const ind = $(".navind"), on = document.querySelector(".navpill button.on");
   if (!ind || !on) return;
-  ind.style.left = on.offsetLeft + "px"; ind.style.width = on.offsetWidth + "px";
+  ind.style.transform = `translate3d(${on.offsetLeft - 6}px,0,0)`; ind.style.width = on.offsetWidth + "px";
 }
 window.addEventListener("resize", placeNavInd);
 document.fonts && document.fonts.ready.then(placeNavInd);

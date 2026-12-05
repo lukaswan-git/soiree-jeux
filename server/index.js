@@ -49,8 +49,21 @@ function ensureHost(room) {
   if (!h || !h.on) { const next = room.players.find(p => p.on); if (next) room.host = next.pid; }
 }
 
+// Chrono du tour : 40 secondes par indice, sinon le joueur passe son tour.
+function scheduleTurn(room) {
+  const c = imposteur.compute(room);
+  const cur = c.phase === "clues" ? c.cur + ":" + c.round + ":" + room.g.id : null;
+  if (room.turn && room.turn.key === cur) return;
+  if (room.turn) clearTimeout(room.turn.t);
+  room.turn = null;
+  if (!cur) return;
+  const pid = c.cur;
+  room.turn = { key: cur, pid, deadline: Date.now() + imposteur.TURN_MS, t: setTimeout(() => { room.turn = null; if (imposteur.skip(room, pid)) broadcast(room); }, imposteur.TURN_MS) };
+}
+
 function broadcast(room) {
   imposteur.settle(room);
+  scheduleTurn(room);
   ensureHost(room);
   const players = room.players.filter(p => p.on || (room.g && room.g.o.includes(p.pid)))
     .map(p => ({ pid: p.pid, name: p.name, av: p.av, on: p.on, host: p.pid === room.host }));
@@ -126,7 +139,7 @@ io.on("connection", socket => {
     if (!err) broadcast(room);
   });
 
-  for (const [ev, fn] of [["clue", imposteur.clue], ["vote", imposteur.vote], ["guess", imposteur.guess]]) {
+  for (const [ev, fn] of [["clue", imposteur.clue], ["guess", imposteur.guess], ["vote", (r, p, v) => imposteur.vote(r, p, v, "imp")], ["votew", (r, p, v) => imposteur.vote(r, p, v, "white")]]) {
     socket.on(ev, (val, ack) => {
       if (!room || !me) return;
       const err = fn(room, me.pid, String(val ?? ""));
@@ -145,6 +158,7 @@ io.on("connection", socket => {
     room = null; me = null;
     if (!r.players.some(p => p.on)) {
       // Plus personne : on garde la partie 10 minutes au cas où quelqu'un revient.
+      if (r.turn) { clearTimeout(r.turn.t); r.turn = null; }
       r.timer = setTimeout(() => rooms.delete(r.code), 10 * 60 * 1000);
     } else broadcast(r);
   }

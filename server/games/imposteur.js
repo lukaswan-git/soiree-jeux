@@ -7,6 +7,7 @@ const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { cons
 const MIN_PLAYERS = 3;
 const MIN_WHITE = 4;      // Mr White possible à partir de 4 joueurs
 const CLUE_ROUNDS = 2;
+const TURN_MS = 40000;    // temps pour donner un indice
 const PTS = { civil: 1, imp: 2, white: 3 };
 
 // Compare deux mots sans tenir compte des majuscules, accents et espaces.
@@ -26,7 +27,7 @@ function start(room) {
   if (white && o[0] === white) { o = [...o.slice(1), white]; }
   const w = {};
   o.forEach(id => { w[id] = id === imp ? iw : id === white ? null : civ; });
-  room.g = { id: Date.now().toString(36), o, w, imp, white, civ, iw, theme: theme || "Mystère", cl: {}, v: {}, guess: null, guessOk: false };
+  room.g = { id: Date.now().toString(36), o, w, imp, white, civ, iw, theme: theme || "Mystère", cl: {}, v: {}, vw: {}, guess: null, guessOk: false };
   return true;
 }
 
@@ -41,17 +42,25 @@ function compute(room) {
   let cur = null, min = 99;
   for (const id of act) { const n = (g.cl[id] || []).length; if (n < min) { min = n; cur = id; } }
   if (min < CLUE_ROUNDS) return { phase: "clues", act, cur, round: min + 1 };
+  // Vote : un vote "imposteur" par joueur, et s'il y a un Mr White en jeu, un vote "Mr White" (sur un autre joueur).
+  const needW = !!g.white && act.includes(g.white);
   const vt = id => { const t = g.v[id]; return act.includes(t) && t !== id ? t : null; };
-  if (act.some(id => !vt(id))) return { phase: "vote", act, vt };
-  const tally = {};
-  act.forEach(id => { const t = vt(id); tally[t] = (tally[t] || 0) + 1; });
-  const max = Math.max(...Object.values(tally));
-  const top = Object.keys(tally).filter(k => tally[k] === max);
-  const out = top.length === 1 ? top[0] : null;
-  // Mr White éliminé : il a droit à une tentative pour deviner le mot des innocents.
-  if (g.white && out === g.white && g.guess === null && isOn(g.white)) return { phase: "guess", act, vt, tally, out };
-  const whiteWins = !!g.white && act.includes(g.white) && (out !== g.white || g.guessOk);
-  return { phase: "reveal", act, vt, tally, out, found: out === g.imp, whiteWins };
+  const vw = id => { if (!needW) return null; const t = g.vw[id]; return act.includes(t) && t !== id && t !== vt(id) ? t : null; };
+  const done = id => !!vt(id) && (!needW || !!vw(id));
+  if (act.some(id => !done(id))) return { phase: "vote", act, vt, vw, needW, done };
+  const outOf = f => {
+    const t = {}; act.forEach(id => { const x = f(id); if (x) t[x] = (t[x] || 0) + 1; });
+    const vals = Object.values(t); if (!vals.length) return { t, out: null };
+    const max = Math.max(...vals), top = Object.keys(t).filter(k => t[k] === max);
+    return { t, out: top.length === 1 ? top[0] : null };
+  };
+  const I = outOf(vt), W = outOf(vw);
+  const base = { act, vt, vw, needW, tally: I.t, tallyW: W.t, out: I.out, outW: W.out };
+  // Mr White démasqué : il a droit à une tentative pour deviner le mot des innocents.
+  if (needW && W.out === g.white && g.guess === null) return { phase: "guess", ...base };
+  const whiteFound = needW && W.out === g.white;
+  const whiteWins = needW && (!whiteFound || g.guessOk);
+  return { phase: "reveal", ...base, found: I.out === g.imp, whiteFound, whiteWins };
 }
 
 function clue(room, pid, word) {
@@ -64,12 +73,27 @@ function clue(room, pid, word) {
   return null;
 }
 
-function vote(room, pid, target) {
+function vote(room, pid, target, kind) {
   const c = compute(room);
   if (c.phase !== "vote" || !c.act.includes(pid)) return "Tu ne peux pas voter maintenant.";
   if (!c.act.includes(target) || target === pid) return "Vote invalide.";
-  room.g.v[pid] = target;
+  if (kind === "white") {
+    if (!c.needW) return "Il n'y a pas de Mr White dans cette manche.";
+    if (room.g.v[pid] === target) return "Tu as déjà désigné ce joueur comme imposteur.";
+    room.g.vw[pid] = target;
+  } else {
+    if (room.g.vw[pid] === target) delete room.g.vw[pid]; // on ne peut pas viser le même joueur deux fois
+    room.g.v[pid] = target;
+  }
   return null;
+}
+
+// Temps écoulé : le joueur passe son tour.
+function skip(room, pid) {
+  const c = compute(room);
+  if (c.phase !== "clues" || c.cur !== pid) return false;
+  (room.g.cl[pid] = room.g.cl[pid] || []).push("—");
+  return true;
 }
 
 function guess(room, pid, word) {
@@ -82,15 +106,16 @@ function guess(room, pid, word) {
   return null;
 }
 
-// Points : innocents +1 chacun si l'imposteur est éliminé ; imposteur +2 s'il n'est pas éliminé ;
-// Mr White +3 s'il n'est pas éliminé ou s'il devine le mot des innocents.
+// Points : innocents +1 chacun si l'imposteur est démasqué, et +1 si Mr White est démasqué sans deviner le mot ;
+// imposteur +2 s'il n'est pas démasqué ; Mr White +3 s'il n'est pas démasqué ou s'il devine le mot.
 function settle(room) {
   const c = compute(room), g = room.g;
   if (c.phase !== "reveal" || room.scored === g.id) return;
   room.scored = g.id;
   const add = (id, n) => { room.sc[id] = (room.sc[id] || 0) + n; };
-  if (c.found) c.act.filter(id => id !== g.imp && id !== g.white).forEach(id => add(id, PTS.civil));
-  else add(g.imp, PTS.imp);
+  const civils = c.act.filter(id => id !== g.imp && id !== g.white);
+  if (c.found) civils.forEach(id => add(id, PTS.civil)); else add(g.imp, PTS.imp);
+  if (c.whiteFound && !g.guessOk) civils.forEach(id => add(id, PTS.civil));
   if (c.whiteWins) add(g.white, PTS.white);
 }
 
@@ -107,22 +132,23 @@ function view(room, pid) {
   if (v.isWhite) v.theme = g.theme;
   v.hasWhite = !!g.white;
   v.table = (c.act || []).map(id => ({ ...pub(id), c: (g.cl[id] || []).slice() }));
-  if (c.phase === "clues") { v.cur = c.cur; v.round = c.round; }
+  if (c.phase === "clues") { v.cur = c.cur; v.round = c.round; v.left = room.turn && room.turn.pid === c.cur ? Math.max(0, room.turn.deadline - Date.now()) : TURN_MS; v.turnMs = TURN_MS; }
   if (c.phase === "vote") {
     v.act = c.act.map(pub);
-    v.votes = c.act.filter(id => c.vt(id)).length;
-    v.myVote = c.vt(pid);
+    v.needW = c.needW;
+    v.votes = c.act.filter(id => c.done(id)).length;
+    v.myVote = c.vt(pid); v.myVoteW = c.vw(pid);
   }
-  if (c.phase === "guess") { v.act = c.act.map(pub); v.white = g.white; v.whiteName = pub(g.white).name; v.tally = c.tally; }
+  if (c.phase === "guess") { v.act = c.act.map(pub); v.white = g.white; v.whiteName = pub(g.white).name; }
   if (c.phase === "reveal") {
     v.act = c.act.map(pub);
     v.reveal = {
       imp: g.imp, impName: pub(g.imp).name, civ: g.civ, iw: g.iw, theme: g.theme,
       white: g.white, whiteName: g.white ? pub(g.white).name : null, guess: g.guess, guessOk: g.guessOk,
-      out: c.out, found: c.found, whiteWins: c.whiteWins, tally: c.tally
+      out: c.out, outW: c.outW, found: c.found, whiteFound: c.whiteFound, whiteWins: c.whiteWins, tally: c.tally, tallyW: c.tallyW
     };
   }
   return v;
 }
 
-module.exports = { start, compute, clue, vote, guess, settle, view, MIN_PLAYERS, MIN_WHITE };
+module.exports = { start, compute, clue, vote, skip, guess, settle, view, MIN_PLAYERS, MIN_WHITE, TURN_MS };

@@ -1,0 +1,16 @@
+{
+  "name": "soiree-jeux",
+  "version": "1.0.0",
+  "description": "Site de jeux d'ambiance en ligne (L'Imposteur, et d'autres à venir)",
+  "main": "server/index.js",
+  "scripts": {
+    "start": "node server/index.js"
+  },
+  "engines": {
+    "node": ">=18"
+  },
+  "dependencies": {
+    "express": "^4.21.2",
+    "socket.io": "^4.8.1"
+  }
+}

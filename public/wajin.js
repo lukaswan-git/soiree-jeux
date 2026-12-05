@@ -67,8 +67,25 @@ window.WajinUI = ctx => {
     const zone = (base, ink) => `<text ${t1} fill="${ink}">${n[0]}</text><text ${t2} fill="${ink}">${n[1]}</text><g clip-path="url(#${id}d)"><text ${t2} fill="${base}">${n[1]}</text></g>`;
     return `<defs><clipPath id="${id}d"><text ${t1}>${n[0]}</text></clipPath></defs><g clip-path="url(#${id}o)">${zone(col, "#fff")}</g><g clip-path="url(#${id}w)">${zone("#fff", col)}</g>`;
   }
+  // Cartes à portrait (Wajin King, Tigresse, pirates) : trait blanc dans la zone colorée, coloré dans la zone blanche.
+  function portraitSVG(P, id, as) {
+    const [tx, ty, sc] = P.tr, sw = i => ((i < P.main ? 1.5 : 1.1) / sc).toFixed(2);
+    const g = c => `<g transform="translate(${tx} ${ty}) scale(${sc})" fill="none" stroke="${c}" stroke-linecap="round" stroke-linejoin="round">${P.d.map((d, i) => `<path d="${d}" stroke-width="${sw(i)}"/>`).join("")}</g>`;
+    const col = P.col, sub = as ? `JOUÉE EN ${as === "pirate" ? "PIRATE" : "FUITE"}` : P.sub;
+    const tag = !P.tag ? "" : P.tagpos === "left" ? `<text x="16" y="28" font-size="10" font-weight="800" letter-spacing="2.5" fill="#fff">${P.tag}</text>` : `<text transform="translate(226 22) rotate(90)" font-size="10" font-weight="800" letter-spacing="2.5" fill="#fff">${P.tag}</text>`;
+    const AB = 'font-family="Archivo Black,Anton,Impact,sans-serif" text-anchor="end"';
+    const names = P.after
+      ? `<text x="224" y="310" ${AB} font-size="${P.fs}" fill="${col}">${P.big}</text><text x="224" y="331" ${AB} font-size="17" fill="${col}">${P.after}</text>`
+      : `${P.top ? `<text x="224" y="300" ${AB} font-size="17" fill="${col}">${P.top}</text>` : ""}<text x="224" y="334" ${AB} font-size="${P.fs}" fill="${col}">${P.big}</text>`;
+    return `<svg class="wnumsvg" viewBox="0 0 240 360" aria-hidden="true" font-family="Plus Jakarta Sans,sans-serif"><defs><clipPath id="${id}o"><polygon points="0,0 240,0 240,150 0,238"/></clipPath><clipPath id="${id}w"><polygon points="0,238 240,150 240,276 0,276"/></clipPath></defs>
+      <rect width="240" height="360" fill="#fff"/><polygon points="0,0 240,0 240,150 0,238" fill="${col}"/>
+      <g clip-path="url(#${id}o)">${g("#fff")}</g><g clip-path="url(#${id}w)">${g(col)}</g>${tag}${names}
+      <text x="224" y="349" text-anchor="end" font-size="7.5" font-weight="800" letter-spacing="1.4" fill="${col}" opacity=".75">${sub}</text></svg>`;
+  }
   function cardHTML(id, o = {}) {
     const c = kindOf(id), w = o.w || 96;
+    const PK = c.k === "pirate" ? c.power : (c.k === "king" || c.k === "tigresse") ? c.k : null, P = PK && window.WK_PORTRAITS && window.WK_PORTRAITS[PK];
+    if (P) return `<div class="wcard wnum ${o.cls || ""}" style="--w:${w}px;--c:${P.col}" role="img" aria-label="${esc(cardName(id))}">${portraitSVG(P, "wk" + (++uid), c.k === "tigresse" && o.as)}</div>`;
     if (c.num) { const [col, , name] = SUITS[c.k], n = o.v || c.n;
       return `<div class="wcard wnum ${o.cls || ""}" style="--w:${w}px;--c:${col}" role="img" aria-label="${n} ${esc(name)}">${numSVG(n, col, w, name)}</div>`; }
     const [col, bg, name] = c.num ? SUITS[c.k] : SPEC[c.k];

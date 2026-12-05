@@ -596,3 +596,17 @@ document.addEventListener("click", e => {
 });
 render();
 }
+
+// En-tête qui se cache en descendant et revient en remontant.
+(() => {
+  let lastY = scrollY, ticking = false;
+  addEventListener("scroll", () => {
+    if (ticking) return; ticking = true;
+    requestAnimationFrame(() => {
+      const y = scrollY, top = document.querySelector(".top");
+      if (top && Math.abs(y - lastY) > 6) { top.classList.toggle("away", y > lastY && y > 80); lastY = y; }
+      if (y < 10 && top) top.classList.remove("away");
+      ticking = false;
+    });
+  }, { passive: true });
+})();

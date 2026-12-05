@@ -465,7 +465,26 @@ document.addEventListener("click", e => {
   if (WK.click(act, b)) return;
   if (act === "wk") { leaveOnline(); mode = "wk"; render(); }
   if (act === "wkcreate") enter(null, "wk");
-  if (act === "rulesgame") { if (rulesGame !== b.dataset.g) { const prev = rulesGame; rulesGame = b.dataset.g; paint(); const ind = document.querySelector(".segind"); if (ind) { ind.classList.toggle("r", prev === "wk"); void ind.offsetWidth; ind.classList.toggle("r", rulesGame === "wk"); } const r = document.querySelector(".rulesbody"); if (r) { r.classList.remove("enter"); void r.offsetWidth; r.classList.add("enter"); } } return; }
+  if (act === "rulesgame") {
+    // Changement de jeu dans les règles : glissement latéral, comme entre les onglets du menu.
+    if (rulesGame === b.dataset.g) return;
+    const prev = rulesGame, dir = b.dataset.g === "wk" ? "next" : "prev", body = document.querySelector(".rulesbody");
+    rulesGame = b.dataset.g;
+    const ind = document.querySelector(".segind"); if (ind) ind.classList.toggle("r", rulesGame === "wk");
+    document.querySelectorAll(".seg2 button").forEach(x => { const on = x.dataset.g === rulesGame; x.classList.toggle("on", on); x.setAttribute("aria-selected", on); });
+    const swap = () => {
+      const tok = (window.__rulesTok = (window.__rulesTok || 0) + 1);
+      return () => {
+        if (tok !== window.__rulesTok) return;
+        paint();
+        const ind2 = document.querySelector(".segind"); if (ind2) { ind2.style.transition = "none"; ind2.classList.toggle("r", rulesGame === "wk"); void ind2.offsetWidth; ind2.style.transition = ""; }
+        const nb = document.querySelector(".rulesbody"); if (nb && !reduced()) { void nb.offsetWidth; nb.classList.add("slide-" + dir); }
+      };
+    };
+    const done = swap();
+    if (body && !reduced()) { body.classList.add("out-" + dir); setTimeout(done, 260); } else done();
+    return;
+  }
   if (act === "invite") copyInvite();
   if (act === "noinvite") { inviteCode = ""; render(); }
   if (act === "avtoggle") { pickAv = !pickAv; previewAv = null; render(); }

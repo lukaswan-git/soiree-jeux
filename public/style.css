@@ -346,3 +346,4 @@ details form{margin-top:8px}
 .segind.r{transform:translateX(100%)}
 .seg2 button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .rulesbody h2{margin-bottom:6px}
+.rules{overflow-x:clip}

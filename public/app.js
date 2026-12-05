@@ -67,7 +67,7 @@ function rulesHTML() {
   <div class="row" style="margin-top:20px"><button class="btn" data-act="imp">Jouer à L'Imposteur</button></div></div>`;
 }
 function impHTML() {
-  return `<h2>L'Imposteur</h2><p class="mut">Chacun reçoit un mot. Un joueur a un mot proche mais différent, et à partir de 4 joueurs un Mr White peut n'avoir que le thème. Chacun donne un indice, deux tours de suite, puis on vote.</p>
+  return `<button class="back" data-act="menu"><span aria-hidden="true">←</span> Accueil</button><h2>L'Imposteur</h2><p class="mut">Chacun reçoit un mot. Un joueur a un mot proche mais différent, et à partir de 4 joueurs un Mr White peut n'avoir que le thème. Chacun donne un indice, deux tours de suite, puis on vote.</p>
   <div class="modes">
     <div class="mode"><h3>En ligne, chacun son appareil</h3>
       <label for="pseudo">Ton pseudo</label><input type="text" id="pseudo" maxlength="16" autocomplete="off">
@@ -154,7 +154,7 @@ function onlineHTML() {
   const restart = S.isHost ? `<div class="row" style="justify-content:center"><button class="btn" data-act="ostart" ${onN < 3 ? "disabled" : ""}>Nouvelle manche</button><button class="btn ghost" data-act="olobby">Retour au salon</button></div>` : `<p class="note">En attente de l'hôte…</p>`;
   const errBox = err ? `<div class="err">${err}</div>` : "";
   if (g.phase === "lobby") {
-    return `<div class="row" style="justify-content:space-between">${badge}<button class="btn ghost" data-act="leave">Quitter</button></div><h2 style="margin-top:14px">Salon d'attente</h2><p class="mut">Donne ce code à tes amis : ils vont sur le site, choisissent L'Imposteur et le tapent.</p><div class="code">${esc(S.code)}</div>
+    return `<div class="row" style="justify-content:space-between"><button class="back" data-act="leave"><span aria-hidden="true">←</span> Quitter la partie</button>${badge}</div><h2 style="margin-top:14px">Salon d'attente</h2><p class="mut">Donne ce code à tes amis : ils vont sur le site, choisissent L'Imposteur et le tapent.</p><div class="code">${esc(S.code)}</div>
     <div class="pls">${ps.filter(p => p.on).map(p => `<div class="pl">${av(p.av, 48)}<span class="nm">${esc(p.name)}</span><small>${[p.pid === S.me ? "toi" : "", p.host ? "hôte" : ""].filter(Boolean).join(" · ")}</small></div>`).join("")}</div>
     ${lobbyExtras()}${errBox}
     ${S.isHost ? `<button class="btn" data-act="ostart" ${onN < 3 ? "disabled" : ""}>Lancer la manche</button>${onN < 3 ? '<p class="small mut">Il faut au moins 3 joueurs.</p>' : ""}` : `<p class="note">En attente que l'hôte lance la manche…</p>`}
@@ -203,7 +203,7 @@ const lAv = i => "h" + (i % A.count);
 function localHTML() {
   const badge = `<span class="badge">L'Imposteur · un seul téléphone</span>`;
   if (!L || L.step === "setup") {
-    return `<div class="row" style="justify-content:space-between">${badge}<button class="btn ghost" data-act="imp">Retour</button></div>
+    return `<div class="row" style="justify-content:space-between"><button class="back" data-act="imp"><span aria-hidden="true">←</span> Retour</button>${badge}</div>
     <h2 style="margin-top:14px">Qui joue&nbsp;?</h2><p class="mut">Ajoute de 3 à 10 joueurs. Vous vous passerez le téléphone.</p>
     <form data-form="addname" class="row" style="margin-top:10px"><input type="text" id="newname" class="grow" maxlength="16" placeholder="Pseudo" autocomplete="off" aria-label="Pseudo du joueur"><button class="btn ghost" ${names.length >= 10 ? "disabled" : ""}>Ajouter</button></form>
     <div class="pls">${names.map((n, i) => `<button class="pl" data-act="rmname" data-i="${i}" aria-label="Retirer ${esc(n)}">${av(lAv(i), 44)}<span class="nm">${esc(n)}</span><small>retirer</small></button>`).join("")}</div>
@@ -254,7 +254,15 @@ function localScore() {
 }
 
 // ---------- Affichage ----------
-let lastKey = "", lastMode = "";
+let lastKey = "", lastMode = "", fromPop = false;
+// Bouton « précédent » du navigateur ou du téléphone : on revient à l'écran d'avant.
+try { history.replaceState({ mode: "hub" }, ""); } catch (e) {}
+window.addEventListener("popstate", e => {
+  let target = (e.state && e.state.mode) || "hub";
+  if (target === "online") target = "imp";             // une partie quittée ne se reprend pas par « précédent »
+  if (target === "local" && !L) target = "imp";
+  leaveOnline(); fromPop = true; mode = target; render(); fromPop = false;
+});
 const NAVI = { hub: 0, imp: 1, local: 1, online: 1, rules: 2 };
 function setNav() {
   const nav = mode === "local" || mode === "online" ? "imp" : mode;
@@ -289,6 +297,7 @@ function paint() {
 }
 // Changement d'écran : transition douce (fondu + léger zoom), sinon simple mise à jour.
 function render() {
+  if (!fromPop && mode !== lastMode && lastMode !== "") { try { history.pushState({ mode }, ""); } catch (e) {} }
   const key = screenKey(), changed = key !== lastKey && lastKey !== "";
   // Onglet différent : glissement vers la gauche ou la droite selon l'ordre du menu ; sinon fondu.
   const a = NAVI[lastMode], b = NAVI[mode];

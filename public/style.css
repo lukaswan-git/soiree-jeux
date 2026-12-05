@@ -166,6 +166,13 @@ details form{margin-top:8px}
 .timer.low .ring{background:conic-gradient(var(--bad) calc(var(--p)*1%),rgba(255,255,255,.35) 0)}.timer.low b{color:var(--bad)}
 .res-ok{color:var(--ok)}.res-bad{color:var(--bad)}.res-w{color:var(--ink)}
 
+/* Bouton retour */
+.back{display:inline-flex;align-items:center;gap:8px;min-height:44px;padding:8px 16px 8px 12px;margin:-4px 0 10px -4px;border-radius:999px;border:1px solid var(--glass-border);background:var(--glass);font-weight:800;font-size:14px;cursor:pointer;transition:transform .35s var(--ease),background .25s}
+.back span{transition:transform .35s var(--ease)}
+.back:hover{background:var(--glass-strong)}.back:hover span{transform:translateX(-3px)}
+.back:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.row .back{margin-bottom:0}
+
 /* Règles */
 .rules h3{font-size:26px;margin:22px 0 6px}.rules p,.rules li{color:var(--soft)}.rules ul{padding-left:20px;margin:6px 0}
 

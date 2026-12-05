@@ -84,7 +84,7 @@ window.WajinUI = ctx => {
   }
   function cardHTML(id, o = {}) {
     const c = kindOf(id), w = o.w || 96;
-    const PK = c.k === "pirate" ? c.power : (c.k === "king" || c.k === "tigresse") ? c.k : null, P = PK && window.WK_PORTRAITS && window.WK_PORTRAITS[PK];
+    const PK = c.k === "pirate" ? c.power : (c.k === "king" || c.k === "tigresse") ? c.k : c.k === "sirene" ? id : null, P = PK && window.WK_PORTRAITS && window.WK_PORTRAITS[PK];
     if (P) return `<div class="wcard wnum ${o.cls || ""}" style="--w:${w}px;--c:${P.col}" role="img" aria-label="${esc(cardName(id))}">${portraitSVG(P, "wk" + (++uid), c.k === "tigresse" && o.as)}</div>`;
     if (c.num) { const [col, , name] = SUITS[c.k], n = o.v || c.n;
       return `<div class="wcard wnum ${o.cls || ""}" style="--w:${w}px;--c:${col}" role="img" aria-label="${n} ${esc(name)}">${numSVG(n, col, w, name)}</div>`; }

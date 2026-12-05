@@ -18,12 +18,21 @@
 }
 /* Thème « Lagon » (bleuté) : mêmes formes, autres couleurs. Choisi avec le bouton en haut, gardé sur l'appareil. */
 :root[data-theme="lagon"]{
-  --ink:#0C1B36; --ink-rgb:12,27,54; --ink2:#16294F; --shadow-rgb:16,40,96;
-  --cream:#F1F7FF; --cream-rgb:241,247,255; --cream2:#DCEBFF;
-  --bg:linear-gradient(160deg,#3C78E0 0%,#5FA2EC 50%,#9DCBF3 100%);
-  --bgc:#5FA2EC; --orb1:#C7E6FF; --orb2:#A9A2F2; --orb3:#3FA9F5;
-  --glass:rgba(255,255,255,.2); --glass-border:rgba(255,255,255,.5);
+  --ink:#EEF4FF; --ink-rgb:238,244,255; --ink2:#C9D8F5; --shadow-rgb:0,6,24;
+  --cream:#13265A; --cream-rgb:19,38,90; --cream2:#1B336F;
+  --bg:linear-gradient(165deg,#3B78DC 0%,#2A5BC2 32%,#173A8A 64%,#0B1840 100%);
+  --bgc:#173A8A; --orb1:#6FB3FF; --orb2:#7C6FE0; --orb3:#2E8BF0;
+  --glass:rgba(255,255,255,.12); --glass-strong:rgba(255,255,255,.2); --glass-border:rgba(255,255,255,.28);
+  --ok:#86EFAC; --bad:#FCA5A5;
 }
+/* Thème Lagon : le fond descend vers le bleu nuit, donc texte clair et surfaces givrées plus discrètes. */
+:root[data-theme="lagon"] :is(.bubble,.card:not(.bare),input[type=text],input[type=text]:focus,.err,.avnone,.invite:hover,.tgl:checked,.actbar,.bidcenter,.bidbox,.bkp.cur,.bkboard,.bkboard.mine,.bkpiece:hover:not(:disabled),.munote,.muclose,.muadd input,.wheelpop textarea){background:rgba(255,255,255,.12)}
+:root[data-theme="lagon"] .bkc.hint{background:rgba(255,255,255,.3)}
+:root[data-theme="lagon"] .bkboard.fantome .bkc.gok{background:rgba(255,255,255,.35)!important}
+:root[data-theme="lagon"] :is(input,textarea)::placeholder{color:rgba(238,244,255,.6)}
+:root[data-theme="lagon"] :is(.wspin,.mutap){color:var(--cream)}
+:root[data-theme="lagon"] .o1{opacity:.35}:root[data-theme="lagon"] .o2{opacity:.35}:root[data-theme="lagon"] .o3{opacity:.3}
+
 
 *{box-sizing:border-box;min-width:0}
 html{background:var(--bgc)}

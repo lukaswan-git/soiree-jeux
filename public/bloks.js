@@ -36,8 +36,10 @@ window.BloksUI = ctx => {
   }
   const ghostCells = at => { if (sel == null || !at) return []; const c = shape(sel), [px, py] = pivot(c); return c.map(([x, y]) => [x - px + at[0], y - py + at[1]]); };
   const inB = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
-  function valid(g, cells) {
-    const col = g.turn, first = g.left[col].length === 21;
+  // Couleur avec laquelle je joue (mon tour) ou je prépare mon coup en « fantôme » (pas mon tour).
+  const myCol = s => { const g = s.game; if (g.mine) return g.turn; const cs = g.owner.map((o, c) => o === s.me ? c : -1).filter(c => c >= 0); return cs.length ? (cs.find(c => !g.out[c]) ?? cs[0]) : null; };
+  function valid(g, cells, col = g.turn) {
+    const first = g.left[col].length === 21;
     let corner = false;
     for (const [x, y] of cells) {
       if (!inB(x, y) || g.board[y][x] !== -1) return false;
@@ -47,8 +49,8 @@ window.BloksUI = ctx => {
     }
     return corner;
   }
-  function hints(g) {
-    const col = g.turn, out = new Set();
+  function hints(g, col = g.turn) {
+    const out = new Set();
     if (g.left[col].length === 21) { out.add(g.corners[col].join(",")); return out; }
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       if (g.board[y][x] !== -1) continue;
@@ -79,32 +81,32 @@ window.BloksUI = ctx => {
     }).join("");
   }
   function board(s) {
-    const g = s.game, mine = g.mine, h = mine ? hints(g) : new Set(), last = new Set(g.lastMove ? g.lastMove.cells.map(c => c.join(",")) : []);
+    const g = s.game, mine = g.mine, mc = myCol(s), h = mine ? hints(g) : (sel != null && mc != null && g.phase === "play" ? hints(g, mc) : new Set()), last = new Set(g.lastMove ? g.lastMove.cells.map(c => c.join(",")) : []);
     let cells = "";
     for (let y = 0; y < N; y++) for (let x = 0; x < N; x++) {
       const v = g.board[y][x], k = x + "," + y;
       cells += `<div class="bkc ${v >= 0 ? "c" + v : ""} ${last.has(k) ? "last" : ""} ${v < 0 && h.has(k) ? "hint" : ""}" data-x="${x}" data-y="${y}"></div>`;
     }
     const corners = g.corners.map((c, i) => `<span class="bkcorner c${i}" style="${c[0] ? "right" : "left"}:-7px;${c[1] ? "bottom" : "top"}:-7px"></span>`).join("");
-    return `<div class="bkboard ${mine ? "mine" : ""}" id="bkboard">${corners}${cells}</div>`;
+    return `<div class="bkboard ${mine ? "mine" : sel != null ? "fantome" : ""}" id="bkboard">${corners}${cells}</div>`;
   }
   function tray(s) {
     const g = s.game;
     // Pièces affichées : celles de la couleur qui joue si c'est mon tour, sinon de ma prochaine couleur.
     const myCols = g.owner.map((o, c) => o === s.me ? c : -1).filter(c => c >= 0);
     if (!myCols.length) return `<div class="bktray"><p class="mut">Tu regardes la partie.</p></div>`;
-    const col = g.mine ? g.turn : myCols.find(c => !g.out[c]) ?? myCols[0];
+    const col = myCol(s);
     const left = new Set(g.left[col]);
-    const pieces = PIECES.map((_, i) => `<button class="bkpiece ${sel === i && g.mine ? "on" : ""} ${left.has(i) ? "" : "used"}" data-act="bksel" data-i="${i}" ${left.has(i) && g.mine ? "" : "disabled"} aria-label="Pièce de ${PIECES[i].length} carré${PIECES[i].length > 1 ? "s" : ""}">${mini(i, col, 11)}</button>`).join("");
+    const pieces = PIECES.map((_, i) => `<button class="bkpiece ${sel === i ? "on" : ""} ${left.has(i) ? "" : "used"}" data-act="bksel" data-i="${i}" ${left.has(i) ? "" : "disabled"} aria-label="Pièce de ${PIECES[i].length} carré${PIECES[i].length > 1 ? "s" : ""}">${mini(i, col, 11)}</button>`).join("");
     const touch = !hoverDevice();
     const R = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const F = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v18M8 7l-5 5 5 5M16 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
-    const ghostOk = pinned && sel != null && valid(g, ghostCells(pinned));
+    const ghostOk = g.mine && pinned && sel != null && valid(g, ghostCells(pinned));
     return `<div class="bktray"><div class="bktrayhead"><b>${g.mine ? `Tes pièces · <span class="sw c${col}"></span> ${NAMES[col]}` : `Tes pièces (${NAMES[col]})`}</b>
       <div class="row"><button class="btn ghost sm" data-act="bkrot" ${sel == null ? "disabled" : ""}>${R} <span class="bklbl">Tourner</span>${touch ? "" : " <kbd>R</kbd>"}</button><button class="btn ghost sm" data-act="bkflip" ${sel == null ? "disabled" : ""}>${F} <span class="bklbl">Retourner</span>${touch ? "" : " <kbd>F</kbd>"}</button>
       ${touch ? `<button class="btn ghost sm" data-act="bkcancel" ${pinned ? "" : "disabled"}>Annuler</button><button class="btn sm" data-act="bkput" ${ghostOk ? "" : "disabled"}>Poser la pièce</button>` : ""}</div></div>
       <div class="bkpieces">${pieces}</div>
-      <p class="small mut bkhelp" style="margin:6px 0 0">${g.mine ? (touch ? "Choisis une pièce, touche une case pour la placer en aperçu, puis pose-la." : "Choisis une pièce, survole le plateau, molette ou R pour tourner, F pour retourner, clic pour poser, Échap pour annuler.") : "Attends ton tour."}</p></div>`;
+      <p class="small mut bkhelp" style="margin:6px 0 0">${g.mine ? (touch ? "Choisis une pièce, touche une case pour la placer en aperçu, puis pose-la." : "Choisis une pièce, survole le plateau, molette ou R pour tourner, F pour retourner, clic pour poser, Échap pour annuler.") : "Pas ton tour : essaie tes pièces en fantôme pour préparer ton coup."}</p></div>`;
   }
   function end(s) {
     const g = s.game, rank = [...g.players].sort((a, b) => b.score - a.score);
@@ -136,9 +138,10 @@ window.BloksUI = ctx => {
     const s = S(), g = s && s.game, el = document.getElementById("bkboard");
     if (!el) return;
     el.querySelectorAll(".gok,.gbad").forEach(c => c.classList.remove("gok", "gbad"));
-    if (!g || !g.mine || sel == null) return;
+    if (!g || g.phase !== "play" || sel == null) return;
+    const col = myCol(s); if (col == null) return;
     const at = pinned || hover; if (!at) return;
-    const cells = ghostCells(at), ok = valid(g, cells);
+    const cells = ghostCells(at), ok = valid(g, cells, col);
     for (const [x, y] of cells) { if (!inB(x, y)) continue; const c = el.children[4 + y * N + x]; if (c) c.classList.add(ok ? "gok" : "gbad"); }
   }
   function tryPlace(at) {
@@ -152,7 +155,7 @@ window.BloksUI = ctx => {
   document.addEventListener("mouseout", e => { if (e.target.closest && e.target.closest("#bkboard") && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest("#bkboard"))) { hover = null; drawGhost(); } });
   document.addEventListener("wheel", e => { if (sel == null || !(e.target.closest && e.target.closest("#bkboard"))) return; e.preventDefault(); rot = (rot + (e.deltaY > 0 ? 1 : 3)) % 4; drawGhost(); }, { passive: false });
   document.addEventListener("keydown", e => {
-    const s = S(); if (!s || s.kind !== "bk" || !s.game || !s.game.mine || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
+    const s = S(); if (!s || s.kind !== "bk" || !s.game || s.game.phase !== "play" || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
     if ((e.key === "r" || e.key === "R") && sel != null) { rot = (rot + 1) % 4; drawGhost(); }
     else if ((e.key === "f" || e.key === "F") && sel != null) { flip = !flip; drawGhost(); }
     else if (e.key === "Escape" && sel != null) { sel = null; pinned = null; ctx.paint(); }
@@ -170,14 +173,17 @@ window.BloksUI = ctx => {
   // Clic (ou toucher) sur une case du plateau.
   document.addEventListener("click", e => {
     const c = e.target.closest && e.target.closest(".bkc"); if (!c) return;
-    const s = S(); if (!s || !s.game || !s.game.mine || sel == null) return;
+    const s = S(); if (!s || !s.game || s.game.phase !== "play" || sel == null) return;
     const at = [+c.dataset.x, +c.dataset.y];
+    if (!s.game.mine) { pinned = at; ctx.paint(); return; }
     if (hoverDevice()) { if (!tryPlace(at)) { c.closest("#bkboard").classList.remove("shake"); void c.offsetWidth; c.closest("#bkboard").classList.add("shake"); } }
     else { pinned = at; ctx.paint(); }
   });
   function onState(s) {
     const g = s.game;
-    if (!g || !g.mine || (sel != null && !g.left[g.turn].includes(sel))) { sel = null; pinned = null; }
+    if (!g || g.phase !== "play") { sel = null; pinned = null; return; }
+    const col = myCol(s);
+    if (col == null || (sel != null && !g.left[col].includes(sel))) { sel = null; pinned = null; }
   }
   return { game, click, onState, after: drawGhost };
 };

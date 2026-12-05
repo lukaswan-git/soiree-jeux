@@ -164,22 +164,31 @@ window.WajinUI = ctx => {
     const g = s.game, MODE = { kraken: "Le Kraken a détruit le pli : personne ne le gagne.", baleine: "Pli défaussé : aucun chiffre pour la Baleine.", raie: "Pli défaussé : aucun chiffre pour la Raie." };
     let cards = g.trick, win = g.winning, msg = "";
     const leadName = { v: "Perroquet", j: "Coffre", p: "Carte", n: "Pavillon noir" };
+    const done = g.phase === "power" ? g.trickNo : g.trickNo - 1, lkey = `${g.id}-${g.round}-${done}`;
+    let pile = Math.max(0, done);
     if (!cards.length && g.lastTrick) {
       cards = g.lastTrick.cards; win = g.lastTrick.winner;
+      if (gathered.has(lkey)) cards = []; else { pile = Math.max(0, done - 1); flyKey = lkey; }
       msg = g.lastTrick.destroyed ? MODE[g.lastTrick.mode] || "Pli défaussé." : `Pli terminé · ${g.leader === s.me ? "tu commences le suivant" : esc(nameOf(s, g.leader)) + " commence le suivant"}`;
     } else if (g.phase === "play") msg = g.lead ? `Couleur demandée : ${leadName[g.lead]}` : (cards.length ? "Pas de couleur imposée" : `${g.turn === s.me ? "À toi de commencer le pli" : esc(nameOf(s, g.turn)) + " commence le pli"}`);
-    const slots = cards.map(e => `<div class="slot">${cardHTML(e.c, { w: 116, as: e.as, v: e.v })}<span class="tag ${e.pid === win ? "win" : ""}">${esc(e.pid === s.me ? "Toi" : nameOf(s, e.pid))}</span></div>`).join("");
+    const slots = cards.map(e => `<div class="slot"><div class="hc tslot" tabindex="0" aria-label="${esc(cardName(e.c))}">${cardHTML(e.c, { w: 116, as: e.as, v: e.v })}${tipHTML(e.c)}</div><span class="tag ${e.pid === win ? "win" : ""}">${esc(e.pid === s.me ? "Toi" : nameOf(s, e.pid))}</span></div>`).join("");
     const waiting = g.phase === "play" && g.trick.length ? `<div class="slot"><div class="wempty">${esc(g.turn === s.me ? "À toi…" : nameOf(s, g.turn) + "…")}</div><span class="tag">&nbsp;</span></div>` : "";
-    return `<div class="trick"><div class="tmsg">${msg}</div><div class="slots">${slots}${waiting}</div></div>`;
+    const pileHTML = `<div class="wkpile ${pile ? "" : "empty"}" id="wkpile" aria-label="Défausse : ${pile} pli${pile > 1 ? "s" : ""}"><div class="pstack">${Array.from({ length: Math.min(pile, 4) }, (_, i) => `<div style="transform:translate(${i * 2}px,${-i * 2}px) rotate(${(i % 2 ? 3 : -4) + i}deg)">${back(46)}</div>`).join("")}</div><small>Défausse${pile ? ` · ${pile}` : ""}</small></div>`;
+    return `<div class="trick"><div class="tmsg">${msg}</div><div class="slots">${slots}${waiting}</div>${pileHTML}</div>`;
   }
   function hand(s) {
     const g = s.game;
     if (!g.inGame) return `<p class="note">Tu regardes la partie.</p>`;
     const mine = g.phase === "play" && g.turn === s.me, bandit = g.phase === "power" && g.pending && g.pending.pid === s.me && g.pending.type === "bandit";
-    return `<div class="hand">${g.hand.map(c => {
+    // Main triée par catégorie : couleurs (vert, jaune, violet, noir) dans l'ordre, puis les cartes spéciales.
+    const rank = c => { const k = kindOf(c); if (k.num) return "vjpn".indexOf(k.k) * 100 + k.n; return 1000 + Math.max(0, ["fuite", "pirate", "tigresse", "sirene", "king", "kraken", "baleine", "raie", "butin"].indexOf(k.k)) * 10; };
+    const cat = c => { const k = kindOf(c); return k.num ? k.k : "spec"; };
+    const sorted = [...g.hand].sort((a, b) => rank(a) - rank(b));
+    return `<div class="hand">${sorted.map((c, i) => {
       const can = mine && g.playable.includes(c), sel = bandit && banditSel.includes(c), drawn = bandit && g.pending.drawn.includes(c);
       const cls = [(mine && !can) ? "dim" : "", can ? "can" : "", sel ? "sel" : "", drawn ? "new" : ""].join(" ");
-      return `<button class="hc ${cls}" data-act="${bandit ? "wkdisc" : "wkplay"}" data-card="${esc(c)}" ${(mine && !can) ? 'aria-disabled="true"' : ""} aria-label="${esc(cardName(c))}">${cardHTML(c, { w: 104 })}${tipHTML(c)}</button>`;
+      const gap = i > 0 && cat(sorted[i - 1]) !== cat(c) ? "catgap" : "";
+      return `<button class="hc ${cls} ${gap}" data-act="${bandit ? "wkdisc" : "wkplay"}" data-card="${esc(c)}" ${(mine && !can) ? 'aria-disabled="true"' : ""} aria-label="${esc(cardName(c))}">${cardHTML(c, { w: 104 })}${tipHTML(c)}</button>`;
     }).join("")}</div>`;
   }
   function action(s) {
@@ -282,5 +291,24 @@ window.WajinUI = ctx => {
     if (k) ctx.send("wk:opt", { key: k, on: e.target.checked });
   });
 
-  return { game, click, onState, cardHTML };
+  // Fin de pli : après un court instant, les cartes du pli rejoignent la défausse.
+  const gathered = new Set(); let flyKey = null, flyDone = null;
+  function after() {
+    const k = flyKey; flyKey = null;
+    if (!k || flyDone === k) return;
+    flyDone = k;
+    setTimeout(() => {
+      const pileEl = document.getElementById("wkpile"), slots = document.querySelectorAll(".trick .slot");
+      if (!pileEl || !slots.length) { gathered.add(k); ctx.paint(); return; }
+      const pr = pileEl.getBoundingClientRect(), reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+      let n = 0;
+      slots.forEach((el, i) => {
+        const r = el.getBoundingClientRect(), dx = pr.left + pr.width / 2 - (r.left + r.width / 2), dy = pr.top + pr.height / 2 - (r.top + r.height / 2);
+        const a = el.animate(reduce ? [{ opacity: 1 }, { opacity: 0 }] : [{ transform: "none", opacity: 1 }, { transform: `translate(${dx}px,${dy}px) scale(.4) rotate(${i % 2 ? 8 : -8}deg)`, opacity: .35 }], { duration: reduce ? 200 : 560, delay: i * 70, easing: "cubic-bezier(.5,0,.2,1)", fill: "forwards" });
+        n++; a.onfinish = () => { if (--n === 0 && !gathered.has(k)) { gathered.add(k); ctx.paint(); } };
+      });
+      setTimeout(() => { if (!gathered.has(k)) { gathered.add(k); ctx.paint(); } }, 1200);
+    }, 1500);
+  }
+  return { game, click, onState, cardHTML, after };
 };

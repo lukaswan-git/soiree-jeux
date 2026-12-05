@@ -42,7 +42,7 @@ if (socket) {
     if (st.kind === "wk") { WK.onState(st); if (st.game && st.game.left) startTimer(st.game.left, st.game.total); }
     else if (st.kind === "bk") { BK.onState(st); if (st.game && st.game.left_ms) startTimer(st.game.left_ms, st.game.total); }
     else if (st.game && st.game.phase === "clues") startTimer(st.game.left, st.game.turnMs);
-    if (mode === "online") render();
+    if (mode === "online") { render(); turnAlert(st); }
   });
   socket.on("disconnect", () => { if (mode === "online") $("#banner").hidden = false; });
   socket.on("connect", () => {
@@ -376,6 +376,7 @@ function paint() {
   cur.querySelectorAll("input[type=text]").forEach(i => { if (drafts[i.id] != null) i.value = drafts[i.id]; });
   tick();
   if (mode === "online" && S && S.kind === "bk") BK.after();
+  if (mode === "online" && S && S.kind === "wk") WK.after();
   if (fid) { const i = cur.querySelector("#" + CSS.escape(fid)); if (i) { i.focus({ preventScroll: true }); const l = i.value.length; try { i.setSelectionRange(l, l); } catch (e) {} } }
 }
 let goBack = false, pushTok = 0;
@@ -610,3 +611,45 @@ render();
     });
   }, { passive: true });
 })();
+
+// ---------- Alerte « à toi de jouer » : petit tremblement de l'écran + son doux ----------
+let lastTurnKey = null, actx = null;
+function turnKey(st) {
+  const g = st && st.game, me = st && st.me;
+  if (!g) return null;
+  if (st.kind === "wk") {
+    if (g.phase === "bid" && g.inGame && !(g.players.find(p => p.pid === me) || {}).hasBid) return "wkb" + g.id + g.round;
+    if (g.phase === "play" && g.turn === me) return "wkp" + g.id + g.round + "-" + g.trickNo + "-" + g.trick.length;
+    if (g.phase === "power" && g.pending && g.pending.pid === me) return "wkw" + g.id + g.round + g.trickNo;
+    if (g.phase === "geant" && g.geant && g.geant.mine) return "wkg" + g.id + g.round;
+    return null;
+  }
+  if (st.kind === "bk") return g.mine ? "bk" + g.id + "-" + g.moveNo : null;
+  if (g.phase === "clues" && g.cur === me) return "im" + g.round + "-" + me;
+  if (g.phase === "vote") return "imv" + g.round;
+  return null;
+}
+function chime() {
+  try {
+    actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+    if (actx.state === "suspended") actx.resume();
+    const t = actx.currentTime, out = actx.createGain(); out.gain.value = .14; out.connect(actx.destination);
+    [[659.25, 0], [987.77, .14], [1318.5, .28]].forEach(([f, d]) => {
+      const o = actx.createOscillator(), g = actx.createGain();
+      o.type = "sine"; o.frequency.value = f; o.connect(g); g.connect(out);
+      g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(.8, t + d + .03); g.gain.exponentialRampToValueAtTime(.001, t + d + 1.1);
+      o.start(t + d); o.stop(t + d + 1.2);
+    });
+  } catch (e) {}
+}
+function turnAlert(st) {
+  const k = turnKey(st);
+  if (k && k !== lastTurnKey) {
+    chime();
+    const m = document.querySelector("main");
+    if (m && !matchMedia("(prefers-reduced-motion: reduce)").matches) { m.classList.remove("turnshake"); void m.offsetWidth; m.classList.add("turnshake"); }
+  }
+  lastTurnKey = k;
+}
+// Les navigateurs n'autorisent le son qu'après un premier geste : on prépare l'audio au premier clic.
+addEventListener("pointerdown", () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch (e) {} }, { once: true });

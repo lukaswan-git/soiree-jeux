@@ -8,7 +8,7 @@ window.Avatars = (() => {
   const label = f => f.replace(/\.[a-z0-9]+$/i, "").replace(/[-_]+/g, " ");
   function html(av, size = 52) {
     const f = typeof av === "string" && av.startsWith("img:") ? av.slice(4) : null;
-    if (f && ok(f)) return `<img class="avimg" src="/avatars/${encodeURIComponent(f)}" width="${size}" height="${size}" alt="" title="${label(f)}" loading="lazy">`;
+    if (f && ok(f)) return `<img class="avimg" src="/avatars/${encodeURIComponent(f)}" width="${size}" height="${size}" style="width:${size}px;height:${size}px" alt="" title="${label(f)}" loading="lazy">`;
     return `<span class="avimg avnone" style="width:${size}px;height:${size}px" aria-hidden="true"></span>`;
   }
   const all = () => list.map(f => "img:" + f);

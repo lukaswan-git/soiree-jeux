@@ -42,7 +42,8 @@ if (socket) {
     if (st.kind === "wk") { WK.onState(st); if (st.game && st.game.left) startTimer(st.game.left, st.game.total); }
     else if (st.kind === "bk") { BK.onState(st); if (st.game && st.game.left_ms) startTimer(st.game.left_ms, st.game.total); }
     else if (st.game && st.game.phase === "clues") startTimer(st.game.left, st.game.turnMs);
-    if (mode === "online") { render(); turnAlert(st); }
+    if (mode === "online") render();
+    if (mode === "online" || peek) turnAlert(st);
   });
   socket.on("disconnect", () => { if (mode === "online") $("#banner").hidden = false; });
   socket.on("connect", () => {
@@ -62,7 +63,9 @@ function enter(c, kind) {
     code = r.code; err = ""; mode = "online"; render();
   });
 }
-function leaveOnline() { if (socket && mode === "online") socket.emit("leave"); S = null; code = ""; pickAv = false; previewAv = null; }
+// peek : on lit les règles depuis un salon, sans le quitter.
+let peek = false;
+function leaveOnline() { if (socket && (mode === "online" || peek)) socket.emit("leave"); peek = false; S = null; code = ""; pickAv = false; previewAv = null; }
 
 // ---------- Morceaux d'écran ----------
 function hubHTML() {
@@ -111,13 +114,14 @@ function rulesHTML() {
   const bk = `<h2>RÈGLES DE WAJIN BLOKS</h2>
   <p>2 ou 4 joueurs, en ligne, sur un plateau de 20 × 20 cases. 4 couleurs (orange, bleu, violet, vert-bleu), 21 pièces par couleur. À 4, chacun a une couleur ; à 2, chacun en joue deux en alternant.</p>
   <h3>Poser une pièce</h3><p>La première pièce de chaque couleur doit couvrir son coin de départ. Ensuite, chaque pièce doit toucher au moins une pièce de la même couleur <b>par un coin</b>, et jamais par un côté. Contre les autres couleurs, on peut se coller comme on veut.</p>
-  <h3>Tourner et retourner</h3><p>Sur ordinateur : molette ou R pour tourner, F pour retourner, clic pour poser. Sur téléphone : boutons Tourner et Retourner, puis « Poser la pièce ».</p>
+  <h3>Tourner et retourner</h3><p>Sur ordinateur : molette ou R pour tourner, clic droit ou F pour le miroir, clic pour poser. Sur téléphone : boutons Tourner et Miroir, puis « Poser la pièce ».</p>
   <h3>Chrono et fin de partie</h3><p>40 secondes par tour, sinon on passe son tour. Une couleur qui ne peut plus rien poser est bloquée jusqu'à la fin. La partie s'arrête quand plus personne ne peut jouer.</p>
   <h3>Les points</h3><ul><li>−1 par carré qui reste dans ta réserve.</li><li>+15 si tu as posé toutes tes pièces.</li><li>+5 de plus si ta dernière pièce était le carré seul.</li></ul>
   <div class="row" style="margin-top:20px"><button class="btn" data-act="bk">Jouer à Wajin Bloks</button></div>`;
   const G = [["imp", "L'Imposteur"], ["wk", "Wajin King"], ["bk", "Wajin Bloks"]], idx = G.findIndex(x => x[0] === rulesGame);
   return `<div class="rules"><div class="seg2" role="tablist" aria-label="Choisir le jeu"><span class="segind" style="transform:translateX(${idx * 100}%)" aria-hidden="true"></span>
     ${G.map(([k, n]) => `<button role="tab" aria-selected="${rulesGame === k}" class="${rulesGame === k ? "on" : ""}" data-act="rulesgame" data-g="${k}">${n}</button>`).join("")}</div>
+    ${peek && S ? `<div class="peekbar glass"><span>Tu es toujours dans la partie <b>${esc(S.code)}</b>.</span><button class="btn sm" data-act="backroom">Revenir à la partie</button></div>` : ""}
     <div class="rulesbody">${rulesGame === "wk" ? wk : rulesGame === "bk" ? bk : imp}</div></div>`;
 }
 function impHTML() {
@@ -334,6 +338,7 @@ let lastKey = "", lastMode = "", lastNav = "", fromPop = false;
 try { history.replaceState({ mode: "hub" }, ""); if (mode !== "hub") history.pushState({ mode }, ""); } catch (e) {}
 window.addEventListener("popstate", e => {
   let target = (e.state && e.state.mode) || "hub";
+  if (peek && target === "online") { peek = false; fromPop = true; mode = "online"; render(); fromPop = false; return; }
   if (target === "online") target = "imp";             // une partie quittée ne se reprend pas par « précédent »
   if (target === "local" && !L) target = "imp";
   leaveOnline(); fromPop = true; mode = target; render(); fromPop = false;
@@ -545,7 +550,11 @@ document.addEventListener("click", e => {
   if (["leave", "lsetup", "olobby"].includes(act) || (act === "imp" && (mode === "local" || mode === "online"))) goBack = true;
   if (act === "menu") { leaveOnline(); mode = "hub"; render(); }
   if (act === "back") { if (mode !== "hub") { try { history.back(); } catch (x) { leaveOnline(); mode = "hub"; render(); } } }
-  if (act === "rules") { leaveOnline(); mode = "rules"; render(); }
+  if (act === "rules") {
+    if (mode === "online" && S) { peek = true; rulesGame = S.kind === "wk" || S.kind === "bk" ? S.kind : "imp"; mode = "rules"; render(); }
+    else if (!(mode === "rules" && peek)) { leaveOnline(); mode = "rules"; render(); }
+  }
+  if (act === "backroom") { peek = false; mode = "online"; render(); }
   if (act === "imp") { leaveOnline(); mode = "imp"; render(); }
   if (act === "create") enter(null);
   if (act === "leave") { const k = S && S.kind; leaveOnline(); mode = k === "wk" || k === "bk" ? k : "imp"; render(); }

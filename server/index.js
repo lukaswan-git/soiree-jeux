@@ -197,6 +197,12 @@ io.on("connection", socket => {
     if (!err) broadcast(room);
   });
 
+  socket.on("voteall", (d, ack) => {
+    if (!room || !me) return;
+    const err = imposteur.voteAll(room, me.pid, String((d && d.imp) ?? ""), String((d && d.white) ?? ""));
+    if (typeof ack === "function") ack({ error: err });
+    if (!err) broadcast(room);
+  });
   for (const [ev, fn] of [["clue", imposteur.clue], ["guess", imposteur.guess], ["vote", (r, p, v) => imposteur.vote(r, p, v, "imp")], ["votew", (r, p, v) => imposteur.vote(r, p, v, "white")]]) {
     socket.on(ev, (val, ack) => {
       if (!room || !me) return;

@@ -520,3 +520,6 @@ main:has(.bkwrap){padding-top:8px;padding-bottom:10px}
 @media(max-width:600px){.wheelpop{top:70px;right:12px}.wheelbtn{width:36px;height:36px}}
 .mu[hidden]{display:none!important}
 .themefade,.themefade body,.themefade .orbs,.themefade .glass{transition:background .6s ease,color .6s ease,border-color .6s ease!important}
+.switch .tgl{width:51px;height:31px}
+.col.voted{box-shadow:0 0 0 3px #22C55E,0 0 18px rgba(34,197,94,.45)!important}
+.wguess{margin-top:12px}

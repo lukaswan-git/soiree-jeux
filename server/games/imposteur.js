@@ -56,10 +56,10 @@ function compute(room) {
   };
   const I = outOf(vt), W = outOf(vw);
   const base = { act, vt, vw, needW, tally: I.t, tallyW: W.t, out: I.out, outW: W.out };
-  // Mr White démasqué : il a droit à une tentative pour deviner le mot des innocents.
-  if (needW && W.out === g.white && g.guess === null) return { phase: "guess", ...base };
+  // Mr White doit toujours proposer le mot des innocents (pendant la manche ou juste après le vote).
+  if (needW && g.guess === null) return { phase: "guess", ...base };
   const whiteFound = needW && W.out === g.white;
-  const whiteWins = needW && (!whiteFound || g.guessOk);
+  const whiteWins = needW && g.guessOk; // sans le bon mot, Mr White ne marque rien
   return { phase: "reveal", ...base, found: I.out === g.imp, whiteFound, whiteWins };
 }
 
@@ -73,9 +73,23 @@ function clue(room, pid, word) {
   return null;
 }
 
+// Vote validé en une fois (imposteur + Mr White s'il y en a un) ; ensuite il ne change plus.
+function voteAll(room, pid, imp, white) {
+  const c = compute(room);
+  if (c.phase !== "vote" || !c.act.includes(pid)) return "Tu ne peux pas voter maintenant.";
+  if (c.done(pid)) return "Tu as déjà voté.";
+  if (!c.act.includes(imp) || imp === pid) return "Choisis l'imposteur.";
+  if (c.needW && (!c.act.includes(white) || white === pid)) return "Choisis aussi Mr White.";
+  if (c.needW && white === imp) return "Choisis deux joueurs différents.";
+  room.g.v[pid] = imp;
+  if (c.needW) room.g.vw[pid] = white;
+  return null;
+}
+
 function vote(room, pid, target, kind) {
   const c = compute(room);
   if (c.phase !== "vote" || !c.act.includes(pid)) return "Tu ne peux pas voter maintenant.";
+  if (c.done(pid)) return "Tu as déjà voté.";
   if (!c.act.includes(target) || target === pid) return "Vote invalide.";
   if (kind === "white") {
     if (!c.needW) return "Il n'y a pas de Mr White dans cette manche.";
@@ -98,7 +112,7 @@ function skip(room, pid) {
 
 function guess(room, pid, word) {
   const c = compute(room);
-  if (c.phase !== "guess" || room.g.white !== pid) return "Tu ne peux pas deviner maintenant.";
+  if (!["clues", "vote", "guess"].includes(c.phase) || room.g.white !== pid || room.g.guess !== null) return "Tu ne peux pas deviner maintenant.";
   const w = String(word || "").trim().slice(0, 24);
   if (!w) return "Écris le mot que tu penses être celui des innocents.";
   room.g.guess = w;
@@ -107,7 +121,7 @@ function guess(room, pid, word) {
 }
 
 // Points : innocents +1 chacun si l'imposteur est démasqué, et +1 si Mr White est démasqué sans deviner le mot ;
-// imposteur +2 s'il n'est pas démasqué ; Mr White +3 s'il n'est pas démasqué ou s'il devine le mot.
+// imposteur +2 s'il n'est pas démasqué ; Mr White +3 seulement s'il trouve le mot (sinon 0).
 function settle(room) {
   const c = compute(room), g = room.g;
   if (c.phase !== "reveal" || room.scored === g.id) return;
@@ -138,8 +152,15 @@ function view(room, pid) {
     v.needW = c.needW;
     v.votes = c.act.filter(id => c.done(id)).length;
     v.myVote = c.vt(pid); v.myVoteW = c.vw(pid);
+    v.doneIds = c.act.filter(id => c.done(id)); v.myDone = c.done(pid);
   }
-  if (c.phase === "guess") { v.act = c.act.map(pub); v.white = g.white; v.whiteName = pub(g.white).name; }
+  if (v.isWhite) v.myGuess = g.guess;
+  if (c.phase === "guess") {
+    v.act = c.act.map(pub);
+    // On ne dévoile Mr White à tout le monde que s'il a été démasqué par le vote.
+    const found = c.outW === g.white;
+    v.white = found || v.isWhite ? g.white : null; v.whiteName = found ? pub(g.white).name : null; v.whiteFound = found;
+  }
   if (c.phase === "reveal") {
     v.act = c.act.map(pub);
     v.reveal = {
@@ -151,4 +172,4 @@ function view(room, pid) {
   return v;
 }
 
-module.exports = { start, compute, clue, vote, skip, guess, settle, view, MIN_PLAYERS, MIN_WHITE, TURN_MS };
+module.exports = { start, compute, clue, vote, voteAll, skip, guess, settle, view, MIN_PLAYERS, MIN_WHITE, TURN_MS };

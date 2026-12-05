@@ -102,8 +102,8 @@ function rulesHTML() {
   <h3>Le principe</h3><p>Tout le monde reçoit le même mot secret, sauf l'imposteur, qui reçoit un mot proche (par exemple « pizza » et « burger »). L'imposteur ne sait pas qu'il est l'imposteur.</p>
   <h3>Mr White</h3><p>À partir de 4 joueurs, l'hôte peut ajouter un Mr White : il n'a pas de mot, seulement le thème (par exemple « Nourriture »). Il ne commence jamais.</p>
   <h3>Les indices</h3><p>Chacun son tour, chaque joueur écrit un indice d'un seul mot, deux tours de suite. Il a 40 secondes, sinon il passe son tour. Interdit de donner son propre mot.</p>
-  <h3>Le vote</h3><p>Chacun désigne l'imposteur, et s'il y a un Mr White, un autre joueur comme Mr White. Si Mr White est démasqué, il a une seule chance de deviner le mot des innocents.</p>
-  <h3>Les points</h3><ul><li>Innocents : +1 chacun si l'imposteur est démasqué, et +1 si Mr White est démasqué sans deviner le mot.</li><li>Imposteur : +2 s'il s'en sort.</li><li>Mr White : +3 s'il s'en sort ou s'il devine le mot.</li></ul>
+  <h3>Le vote</h3><p>Chacun désigne l'imposteur, et s'il y a un Mr White, un autre joueur comme Mr White. Chaque joueur choisit puis valide son vote ; un contour vert montre qui a déjà voté. Mr White doit toujours proposer le mot des innocents (pendant la manche ou juste après le vote), une seule fois.</p>
+  <h3>Les points</h3><ul><li>Innocents : +1 chacun si l'imposteur est démasqué, et +1 si Mr White est démasqué sans deviner le mot.</li><li>Imposteur : +2 s'il s'en sort.</li><li>Mr White : +3 seulement s'il trouve le mot des innocents, démasqué ou non. Sans le bon mot : 0 point.</li></ul>
 <div class="row" style="margin-top:20px"><button class="btn" data-act="imp">Jouer à L'Imposteur</button></div>`;
   const wk = `  <h2>RÈGLES DE WAJIN KING</h2>
   <p>De 2 à 8 joueurs, en ligne. 10 manches : 1 carte chacun à la première, 2 à la deuxième, et ainsi de suite.</p>
@@ -147,7 +147,7 @@ function scoreBox(sc, list, label) {
   const rows = list.map(([n, id]) => [n, +sc[id] || 0]).sort((a, b) => b[1] - a[1]);
   return `<p class="small mut" style="margin:14px 0 0">${label}</p><div class="score">${rows.map(([n, s]) => `<div><span>${n}</span><b>${s} pt${s > 1 ? "s" : ""}</b></div>`).join("")}</div>`;
 }
-const RULES = "Innocents : +1 chacun si l'imposteur est démasqué, +1 si Mr White est démasqué sans deviner · Imposteur : +2 s'il s'en sort · Mr White : +3 s'il s'en sort ou devine le mot";
+const RULES = "Innocents : +1 chacun si l'imposteur est démasqué, +1 si Mr White est démasqué sans deviner · Imposteur : +2 s'il s'en sort · Mr White : +3 seulement s'il trouve le mot, sinon 0";
 
 // ---------- Écran de jeu (disposition du schéma) ----------
 // En haut : le mot (ou Mr White + thème). Au milieu : une colonne par joueur (avatar + pseudo, indice 1, indice 2).
@@ -185,13 +185,22 @@ function tick() {
   if (mode === "local" && L && L.step === "clues" && left === 0) { const n = names.length, i = (L.first + L.t) % n; L.cl[i].push("—"); nextLocalTurn(); render(); }
 }
 setInterval(tick, 250);
-function voteBtns(id, myI, myW, needW) {
-  return `<div class="vbtns"><button class="vb ${myI === id ? "on" : ""}" data-act="ovote" data-id="${esc(id)}">Imposteur</button>${needW ? `<button class="vb w ${myW === id ? "on" : ""}" data-act="ovotew" data-id="${esc(id)}">Mr White</button>` : ""}</div>`;
+// Vote en ligne : on choisit (imposteur, et Mr White s'il y en a un), puis on valide une fois.
+let vsel = { imp: null, white: null, key: "" };
+function voteBtns(id, myI, myW, needW, locked) {
+  const dis = locked ? "disabled" : "";
+  return `<div class="vbtns"><button class="vb ${myI === id ? "on" : ""}" data-act="ovote" data-id="${esc(id)}" ${dis}>Imposteur</button>${needW ? `<button class="vb w ${myW === id ? "on" : ""}" data-act="ovotew" data-id="${esc(id)}" ${dis}>Mr White</button>` : ""}</div>`;
+}
+// Mr White : une case pour proposer le mot des innocents à tout moment de la manche.
+function whiteGuessBox(g) {
+  if (!g.isWhite) return "";
+  if (g.myGuess != null) return `<p class="note wguess">Ton mot proposé : <b>${esc(g.myGuess)}</b>. Réponse à la fin de la manche.</p>`;
+  return `<form data-form="guess" class="wguess stackc"><label for="gw"><b>Mr White</b> : propose le mot des innocents dès que tu penses l'avoir. Sans le bon mot, tu fais 0 point.</label><div class="row"><input type="text" id="gw" class="grow" maxlength="24" autocomplete="off" placeholder="Le mot des innocents"><button class="btn">Proposer</button></div></form>`;
 }
 function resultLines(R) {
   const l = [];
   l.push(R.found ? ["var(--ok)", `Imposteur démasqué : c'était ${esc(R.impName)} !`] : ["var(--bad)", `L'imposteur s'en sort : c'était ${esc(R.impName)}.`]);
-  if (R.white) l.push(R.whiteFound ? (R.guessOk ? ["var(--ink)", `Mr White (${esc(R.whiteName)}) a été démasqué… mais il a deviné le mot !`] : ["var(--ok)", `Mr White démasqué : c'était ${esc(R.whiteName)} !`]) : ["var(--bad)", `Mr White s'en sort : c'était ${esc(R.whiteName)}.`]);
+  if (R.white) l.push(R.guessOk ? ["var(--bad)", `Mr White (${esc(R.whiteName)}) a trouvé le mot : +3 pour lui !`] : ["var(--ok)", `Mr White (${esc(R.whiteName)}) n'a pas trouvé le mot : 0 point${R.whiteFound ? ", et il a été démasqué" : ""}.`]);
   return l.map(([c, t], i) => i ? `<p class="big" style="color:${c};margin:8px 0 0">${t}</p>` : `<h2 style="margin-top:6px;color:${c}">${t}</h2>`).join("");
 }
 
@@ -250,17 +259,23 @@ function onlineHTML() {
   const whiteNote = g.hasWhite ? `<span class="badge">Un Mr White est dans la partie</span>` : "";
   const cols = (extra) => g.table.map(p => Object.assign({ id: p.pid, name: p.name, av: p.av, c: p.c, tag: p.pid === S.me ? "toi" : "" }, extra ? extra(p) : {}));
   if (g.phase === "clues") {
-    return `<div class="row" style="justify-content:space-between">${badge}${whiteNote}</div>` + role + board(cols(p => ({ cur: p.pid === g.cur }))) + foot(clueZone(g.cur === S.me, g.cur === S.me ? "" : name(g.cur), "clue", g.round));
+    return `<div class="row" style="justify-content:space-between">${badge}${whiteNote}</div>` + role + board(cols(p => ({ cur: p.pid === g.cur }))) + foot(clueZone(g.cur === S.me, g.cur === S.me ? "" : name(g.cur), "clue", g.round) + whiteGuessBox(g));
   }
   if (g.phase === "vote") {
-    const head = `<p class="vhead"><b>Votez !</b> ${g.needW ? "Désigne un imposteur <u>et</u> un Mr White (deux joueurs différents)." : "Désigne l'imposteur."} Tu peux changer d'avis tant que tout le monde n'a pas voté · ${g.votes}/${g.act.length} ont voté.</p>`;
-    return `<div class="row" style="justify-content:space-between">${badge}${whiteNote}</div>` + role + board(cols(p => ({ btns: g.inGame && p.pid !== S.me ? voteBtns(p.pid, g.myVote, g.myVoteW, g.needW) : "", cls: g.myVote === p.pid ? "vi" : g.myVoteW === p.pid ? "vw" : "" }))) + foot(head + errBox);
+    const vk = code + "-" + g.round + "-" + g.act.map(p => p.pid).join("");
+    if (vsel.key !== vk) vsel = { imp: null, white: null, key: vk };
+    const done = new Set(g.doneIds || []), locked = !!g.myDone;
+    const selI = locked ? g.myVote : vsel.imp, selW = locked ? g.myVoteW : vsel.white;
+    const ready = selI && (!g.needW || selW);
+    const head = `<p class="vhead"><b>Votez !</b> ${g.needW ? "Désigne un imposteur <u>et</u> un Mr White (deux joueurs différents), puis valide." : "Désigne l'imposteur, puis valide."} · ${g.votes}/${g.act.length} ont voté. <span class="small mut">Contour vert : a déjà voté.</span></p>`;
+    const action = !g.inGame ? "" : locked ? `<p class="note">Vote envoyé ✓ On attend les autres…</p>` : `<button class="btn" data-act="ovalid" ${ready ? "" : "disabled"}>Valider mon vote</button>`;
+    return `<div class="row" style="justify-content:space-between">${badge}${whiteNote}</div>` + role + board(cols(p => ({ btns: g.inGame && p.pid !== S.me ? voteBtns(p.pid, selI, selW, g.needW, locked) : "", cls: [selI === p.pid ? "vi" : selW === p.pid ? "vw" : "", done.has(p.pid) ? "voted" : ""].join(" ") }))) + foot(head + action + errBox + whiteGuessBox(g));
   }
   if (g.phase === "guess") {
-    const center = g.white === S.me
-      ? `<form data-form="guess" class="stackc"><label for="gw">Tu as été démasqué ! Une seule chance : quel est le mot des innocents ?</label><div class="row"><input type="text" id="gw" class="grow" maxlength="24" autocomplete="off"><button class="btn">Deviner</button></div>${errBox}</form>`
-      : `<p class="big" style="margin:0">${esc(g.whiteName)} était Mr White ! Il essaie de deviner le mot des innocents…</p>`;
-    return badge + role + board(cols(p => ({ cls: p.pid === g.white ? "vw" : "" }))) + foot(center);
+    const center = g.isWhite
+      ? `<form data-form="guess" class="stackc"><label for="gw">${g.whiteFound ? "Tu as été démasqué ! " : ""}Dernière chance : quel est le mot des innocents ? Sans le bon mot, tu fais 0 point.</label><div class="row"><input type="text" id="gw" class="grow" maxlength="24" autocomplete="off"><button class="btn">Proposer</button></div>${errBox}</form>`
+      : `<p class="big" style="margin:0">${g.whiteFound ? `${esc(g.whiteName)} était Mr White ! ` : ""}Mr White propose son mot pour les innocents…</p>`;
+    return badge + role + board(cols(p => ({ cls: g.whiteFound && p.pid === g.white ? "vw" : "" }))) + foot(center);
   }
   const R = g.reveal;
   const tag = p => [p.pid === R.imp ? "imposteur" : p.pid === R.white ? "Mr White" : "", `${R.tally[p.pid] || 0} vote(s) imposteur`, R.white ? `${R.tallyW[p.pid] || 0} vote(s) Mr White` : ""].filter(Boolean).join(" · ");
@@ -317,8 +332,8 @@ function localHTML() {
       board(cols(j => ({ btns: (w && j === L.out) ? "" : `<div class="vbtns"><button class="vb ${w ? "w" : ""}" data-act="lvote" data-i="${j}">C'est lui</button></div>`, cls: w && j === L.out ? "vi" : "" }))) + foot("");
   }
   if (L.step === "guess") {
-    return head + roleBox({ white: true, theme: D.theme }) + board(cols(j => ({ cls: j === D.white ? "vw" : "" }))) +
-      foot(`<form data-form="lguess" class="stackc"><label for="lgw">${esc(names[D.white])} était Mr White ! Passe-lui le téléphone : quel est le mot des innocents ?</label><div class="row"><input type="text" id="lgw" class="grow" maxlength="24" autocomplete="off"><button class="btn">Deviner</button></div>${err ? `<div class="err">${err}</div>` : ""}</form>`);
+    return head + roleBox({ white: true, theme: D.theme }) + board(cols(j => ({ cls: L.outW === D.white && j === D.white ? "vw" : "" }))) +
+      foot(`<form data-form="lguess" class="stackc"><label for="lgw">${L.outW === D.white ? `${esc(names[D.white])} était Mr White ! Passe-lui le téléphone` : "Passez le téléphone à Mr White (sans le montrer aux autres)"} : quel est le mot des innocents ? Sans le bon mot, 0 point.</label><div class="row"><input type="text" id="lgw" class="grow" maxlength="24" autocomplete="off"><button class="btn">Deviner</button></div>${err ? `<div class="err">${err}</div>` : ""}</form>`);
   }
   const R = { found: L.out === D.imp, impName: names[D.imp], white: D.white != null, whiteName: D.white != null ? names[D.white] : "", whiteFound: D.white != null && L.outW === D.white, guessOk: L.guessOk };
   return head + `<div class="pop">${resultLines(R)}
@@ -334,7 +349,7 @@ function localScore() {
   const whiteFound = D.white != null && L.outW === D.white;
   if (L.out === D.imp) civils.forEach(i => add(i, 1)); else add(D.imp, 2);
   if (whiteFound && !L.guessOk) civils.forEach(i => add(i, 1));
-  if (D.white != null && (!whiteFound || L.guessOk)) add(D.white, 3);
+  if (D.white != null && L.guessOk) add(D.white, 3);
   L.step = "result";
 }
 
@@ -567,8 +582,9 @@ document.addEventListener("click", e => {
   if (act === "leave") { const k = S && S.kind; leaveOnline(); mode = k === "wk" || k === "bk" ? k : "imp"; render(); }
   if (act === "ostart") send("start");
   if (act === "olobby") send("lobby");
-  if (act === "ovote") send("vote", b.dataset.id);
-  if (act === "ovotew") send("votew", b.dataset.id);
+  if (act === "ovote") { const id = b.dataset.id; vsel.imp = vsel.imp === id ? null : id; if (vsel.white === id) vsel.white = null; err = ""; render(); }
+  if (act === "ovotew") { const id = b.dataset.id; vsel.white = vsel.white === id ? null : id; if (vsel.imp === id) vsel.imp = null; err = ""; render(); }
+  if (act === "ovalid") socket.emit("voteall", { imp: vsel.imp, white: vsel.white }, r => { err = r && r.error ? esc(r.error) : ""; render(); });
   if (WK.click(act, b) || BK.click(act, b)) return;
   if (act === "bk") { leaveOnline(); mode = "bk"; render(); }
   if (act === "bkcreate") enter(null, "bk");
@@ -607,7 +623,7 @@ document.addEventListener("click", e => {
   if (act === "lvote") {
     const i = +b.dataset.i;
     if (L.step === "vote") { L.out = i; if (L.d.white != null) L.step = "vote2"; else localScore(); }
-    else if (L.step === "vote2") { L.outW = i; if (i === L.d.white) L.step = "guess"; else localScore(); }
+    else if (L.step === "vote2") { L.outW = i; L.step = "guess"; }
     render();
   }
 });

@@ -5,6 +5,7 @@ const http = require("http");
 const express = require("express");
 const { Server } = require("socket.io");
 const imposteur = require("./games/imposteur");
+const wajin = require("./games/wajin");
 const WORDS = require("./words");
 
 const PUBLIC = path.join(__dirname, "..", "public");
@@ -24,7 +25,7 @@ const validAv = a => typeof a === "string" && a.startsWith("img:") && AVATARS.in
 app.get("/api/avatars", (req, res) => res.json(AVATARS));
 app.get("/api/words", (req, res) => res.json(WORDS));
 
-const MAX_PLAYERS = 10;
+const MAX_PLAYERS = { imp: 10, wk: wajin.MAX_PLAYERS };
 const rooms = new Map(); // code -> partie
 
 const clean = (s, n) => String(s ?? "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, n);
@@ -62,17 +63,36 @@ function scheduleTurn(room) {
   room.turn = { key: cur, pid, deadline: Date.now() + imposteur.TURN_MS, t: setTimeout(() => { room.turn = null; if (imposteur.skip(room, pid)) broadcast(room); }, imposteur.TURN_MS) };
 }
 
+// Wajin King : une seule minuterie par partie, recalée à chaque changement.
+function scheduleWk(room) {
+  clearTimeout(room.wkT);
+  const W = room.wk;
+  if (!W || !W.deadline) return;
+  room.wkT = setTimeout(() => {
+    if (room.wk !== W || !W.deadline) return;
+    if (Date.now() < W.deadline - 50) return scheduleWk(room);
+    wajin.timeout(room); broadcast(room);
+  }, Math.max(0, W.deadline - Date.now()) + 150);
+}
+
 function broadcast(room) {
-  imposteur.settle(room);
-  scheduleTurn(room);
+  if (room.kind === "wk") scheduleWk(room);
+  else { imposteur.settle(room); scheduleTurn(room); }
   ensureHost(room);
-  const players = room.players.filter(p => p.on || (room.g && room.g.o.includes(p.pid)))
+  const players = room.players.filter(p => p.on || (room.g && room.g.o.includes(p.pid)) || (room.wk && room.wk.order.includes(p.pid)))
     .map(p => ({ pid: p.pid, name: p.name, av: p.av, on: p.on, host: p.pid === room.host }));
+  if (room.kind === "wk") {
+    for (const p of room.players) {
+      if (!p.on || !p.sid) continue;
+      io.to(p.sid).emit("state", { kind: "wk", code: room.code, me: p.pid, isHost: p.pid === room.host, players, wkOpt: room.wkOpt, game: wajin.view(room, p.pid) });
+    }
+    return;
+  }
   for (const p of room.players) {
     if (!p.on || !p.sid) continue;
     const isHost = p.pid === room.host;
     io.to(p.sid).emit("state", {
-      code: room.code, me: p.pid, isHost, players, sc: room.sc,
+      kind: "imp", code: room.code, me: p.pid, isHost, players, sc: room.sc,
       opt: room.opt, customSet: !!room.custom, custom: isHost ? room.custom : null,
       game: imposteur.view(room, p.pid)
     });
@@ -85,7 +105,8 @@ io.on("connection", socket => {
   function attach(r, pid, name, av) {
     let p = r.players.find(x => x.pid === pid);
     if (!p) {
-      if (r.players.filter(x => x.on).length >= MAX_PLAYERS) return "La partie est pleine (10 joueurs maximum).";
+      const max = MAX_PLAYERS[r.kind] || 10;
+      if (r.players.filter(x => x.on).length >= max) return `La partie est pleine (${max} joueurs maximum).`;
       p = { pid, name, av: validAv(av) && !r.players.some(x => x.on && x.av === av) ? av : freeAvatar(r), on: true, sid: socket.id };
       r.players.push(p);
     } else {
@@ -100,10 +121,11 @@ io.on("connection", socket => {
     if (typeof ack !== "function") return;
     const name = clean(d && d.name, 16), pid = d && d.pid;
     if (!name || !validPid(pid)) return ack({ error: "Choisis un pseudo." });
-    const r = { code: newCode(), host: pid, players: [], g: null, sc: {}, scored: null, timer: null, opt: { white: false }, custom: null };
+    const kind = d && d.kind === "wk" ? "wk" : "imp";
+    const r = { kind, code: newCode(), host: pid, players: [], g: null, sc: {}, scored: null, timer: null, opt: { white: false }, custom: null, wk: null, wkOpt: { kraken: true, baleine: true, raie: true, butin: true } };
     rooms.set(r.code, r);
     attach(r, pid, name, d.av);
-    ack({ code: r.code });
+    ack({ code: r.code, kind: r.kind });
     broadcast(r);
   });
 
@@ -115,13 +137,28 @@ io.on("connection", socket => {
     if (!r) return ack({ error: "Aucune partie avec ce code." });
     const err = attach(r, pid, name, d.av);
     if (err) return ack({ error: err });
-    ack({ code: r.code });
+    ack({ code: r.code, kind: r.kind });
     broadcast(r);
   });
 
   const hostOnly = fn => (...args) => { if (room && me && room.host === me.pid) { const ack = args.find(a => typeof a === "function"); const err = fn(...args); if (ack) ack({ error: err || null }); broadcast(room); } };
-  socket.on("start", hostOnly(() => { imposteur.start(room); }));
-  socket.on("lobby", hostOnly(() => { room.g = null; }));
+  socket.on("start", hostOnly(() => {
+    if (room.kind === "wk") { if (!wajin.newGame(room)) return `Il faut au moins ${wajin.MIN_PLAYERS} joueurs.`; }
+    else imposteur.start(room);
+  }));
+  socket.on("lobby", hostOnly(() => { room.g = null; room.wk = null; clearTimeout(room.wkT); }));
+  // Wajin King
+  socket.on("wk:opt", hostOnly(d => { if (room.kind === "wk" && !room.wk && d && wajin.EXT.includes(d.key)) room.wkOpt[d.key] = !!d.on; }));
+  socket.on("wk:next", hostOnly(() => wajin.next(room)));
+  for (const [ev, fn] of [["wk:bid", (r, p, v) => wajin.bid(r, p, v)], ["wk:play", (r, p, v) => wajin.play(r, p, String(v && v.card), v && v.as)],
+    ["wk:power", (r, p, v) => wajin.power(r, p, v)], ["wk:geant", (r, p, v) => wajin.geant(r, p, v)]]) {
+    socket.on(ev, (val, ack) => {
+      if (!room || !me || room.kind !== "wk" || !room.wk) return;
+      const err = fn(room, me.pid, val);
+      if (typeof ack === "function") ack({ error: err });
+      if (!err) broadcast(room);
+    });
+  }
   socket.on("opt", hostOnly(d => { if (d && typeof d === "object" && "white" in d) room.opt.white = !!d.white; }));
   socket.on("custom", hostOnly(d => {
     if (!d) { room.custom = null; return; }
@@ -154,12 +191,14 @@ io.on("connection", socket => {
     const r = room;
     me.on = false; me.sid = null;
     // Dans le salon (pas de manche en cours pour lui), un joueur qui part disparaît de la liste.
-    if (forget || !r.g || !r.g.o.includes(me.pid)) r.players = r.players.filter(p => p !== me || (r.g && r.g.o.includes(p.pid)));
+    const inGame = id => (r.g && r.g.o.includes(id)) || (r.wk && r.wk.order.includes(id));
+    if (forget || !inGame(me.pid)) r.players = r.players.filter(p => p !== me || inGame(p.pid));
     socket.leave(r.code);
     room = null; me = null;
     if (!r.players.some(p => p.on)) {
       // Plus personne : on garde la partie 10 minutes au cas où quelqu'un revient.
       if (r.turn) { clearTimeout(r.turn.t); r.turn = null; }
+      clearTimeout(r.wkT);
       r.timer = setTimeout(() => rooms.delete(r.code), 10 * 60 * 1000);
     } else broadcast(r);
   }

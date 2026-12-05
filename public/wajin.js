@@ -1,0 +1,236 @@
+// Interface de Wajin King (affichage de la table, de la main, des paris, des pouvoirs et des scores).
+// Les règles sont appliquées par le serveur (server/games/wajin.js) ; ici, on affiche et on envoie les choix.
+window.WajinUI = ctx => {
+  const { esc, av } = ctx;
+  const S = () => ctx.state();
+
+  // ---------- Les cartes ----------
+  const SUITS = { v: ["#1F8A5B", "#E3F6EC", "Perroquet"], j: ["#C98A12", "#FFF3D6", "Coffre"], p: ["#7C4DDB", "#EFE7FF", "Carte"], n: ["#211C27", "#ECEAF0", "Pavillon"] };
+  const SPEC = {
+    fuite: ["#8A817C", "#F7F4F2", "Fuite"], pirate: ["#B4381A", "#FFE6DC", "Pirate"], tigresse: ["#B4381A", "#FFE6DC", "Tigresse"],
+    king: ["#9A6B00", "#FFF1C7", "Wajin King"], sirene: ["#0E7C86", "#DDF6F6", "Sirène"], kraken: ["#3B1F5C", "#ECE2F7", "Kraken"],
+    baleine: ["#2F5D8A", "#E6F0FA", "Baleine blanche"], raie: ["#2E6B66", "#E1F3F1", "Raie"], butin: ["#8C6A00", "#FFF4CC", "Butin"]
+  };
+  const PIR = { nav: "La Navigatrice", bandit: "Le Bandit", parieur: "Le Parieur", voyante: "La Voyante", geant: "Le Géant" };
+  const ICON = {
+    v: '<path d="M12 3c4 0 7 3 7 7 0 3-2 5-4 6l1 5h-3l-1-4c-4 0-7-3-7-7s3-7 7-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="14" cy="8" r="1.4" fill="currentColor"/>',
+    j: '<rect x="4" y="10" width="16" height="10" rx="1.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M4 10c0-4 3-6 8-6s8 2 8 6" fill="none" stroke="currentColor" stroke-width="1.8"/><rect x="10.5" y="11" width="3" height="4" rx="1" fill="currentColor"/>',
+    p: '<path d="M3 6l6-2 6 2 6-2v14l-6 2-6-2-6 2z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 4v14M15 6v14" stroke="currentColor" stroke-width="1.4"/><path d="M11 10l2 2m0-2l-2 2" stroke="currentColor" stroke-width="1.6"/>',
+    n: '<circle cx="12" cy="10" r="6" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="9.8" cy="9.5" r="1.4" fill="currentColor"/><circle cx="14.2" cy="9.5" r="1.4" fill="currentColor"/><path d="M5 20l14-4M5 16l14 4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    fuite: '<path d="M6 21V3" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/><path d="M6 4h11l-2.5 4L17 12H6" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+    pirate: '<path d="M4 20L18 6M20 20L6 6" stroke="currentColor" stroke-width="2" stroke-linecap="round"/><path d="M16 4l4 4M8 4L4 8" stroke="currentColor" stroke-width="2" stroke-linecap="round"/>',
+    tigresse: '<path d="M5 8l2-4 3 3h4l3-3 2 4v5c0 4-3 7-7 7s-7-3-7-7z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M9 12h.01M15 12h.01" stroke="currentColor" stroke-width="2.4" stroke-linecap="round"/><path d="M10 16l2 1 2-1" fill="none" stroke="currentColor" stroke-width="1.6"/>',
+    king: '<path d="M3 18l2-11 4.5 5L12 5l2.5 7L19 7l2 11z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M4 21h16" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/>',
+    sirene: '<path d="M12 3c2 3 2 7 0 10-1 2-1 4 1 6l3 2H8l3-2c2-2 1-4 0-6-2-3-2-7 1-10z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/>',
+    kraken: '<circle cx="12" cy="8" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M7 12c-2 3-4 5-4 8M10 13c-1 3-1 5 0 8M14 13c1 3 1 5 0 8M17 12c2 3 4 5 4 8" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/>',
+    baleine: '<path d="M3 13c0-4 4-6 9-6 4 0 7 2 8 5l2-3v7l-2-2c-1 3-4 5-8 5-5 0-9-2-9-6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><circle cx="8" cy="12" r="1.1" fill="currentColor"/>',
+    raie: '<path d="M12 4l9 7-9 6-9-6z" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linejoin="round"/><path d="M12 17c0 2 1 3 3 4" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="10" cy="10" r=".9" fill="currentColor"/><circle cx="14" cy="10" r=".9" fill="currentColor"/>',
+    butin: '<circle cx="9" cy="14" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><circle cx="15" cy="10" r="5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15 8v4M9 12v4" stroke="currentColor" stroke-width="1.6"/>'
+  };
+  function kindOf(id) {
+    if (/^[vjpn]\d+$/.test(id)) return { k: id[0], n: +id.slice(1), num: true };
+    if (id.startsWith("fuite")) return { k: "fuite" };
+    if (id.startsWith("pir-")) return { k: "pirate", power: id.slice(4) };
+    if (id.startsWith("sirene")) return { k: "sirene" };
+    if (id.startsWith("butin")) return { k: "butin" };
+    return { k: id };
+  }
+  const icon = (k, size, col) => `<svg viewBox="0 0 24 24" width="${size}" height="${size}" aria-hidden="true" style="color:${col}">${ICON[k]}</svg>`;
+  const cardName = (id, as) => {
+    const c = kindOf(id);
+    if (c.num) return `${c.n} ${SUITS[c.k][2]}`;
+    if (c.k === "pirate") return PIR[c.power] || "Pirate";
+    if (c.k === "tigresse") return as ? `Tigresse (${as === "pirate" ? "Pirate" : "Fuite"})` : "Tigresse";
+    return SPEC[c.k][2];
+  };
+  function cardHTML(id, o = {}) {
+    const c = kindOf(id), w = o.w || 96;
+    const [col, bg, name] = c.num ? SUITS[c.k] : SPEC[c.k];
+    const label = c.num ? name : (c.k === "pirate" ? PIR[c.power] : c.k === "tigresse" && o.as ? `Tigresse · ${o.as === "pirate" ? "Pirate" : "Fuite"}` : name);
+    const corner = c.num ? `<span class="cn" style="color:${col}">${c.n}</span>` : icon(c.k, Math.round(w * .18), col);
+    const mid = c.num ? `<span class="cbig" style="color:${col}">${c.n}</span>${icon(c.k, Math.round(w * .26), col)}` : icon(c.k, Math.round(w * .46), col);
+    return `<div class="wcard ${o.cls || ""}" style="--w:${w}px;--c:${col};background:${bg}"><div class="ctop">${corner}</div><div class="cmid">${mid}</div><div class="cfoot" style="color:${col}">${esc(label)}</div></div>`;
+  }
+  const back = w => `<div class="wback" style="--w:${w}px"><span>WK</span></div>`;
+
+  // ---------- Infobulles des cartes spéciales ----------
+  const TIPS = {
+    fuite: ["Perd toujours. Si tout le monde joue une Fuite, c'est le premier joueur qui gagne le pli.", "—", "Toutes les autres cartes", ""],
+    pirate: ["Bat toutes les cartes numérotées, atout compris, et les Sirènes. Si plusieurs Pirates sont joués, le premier posé l'emporte.", "Chiffres · Sirènes · Fuites", "Wajin King", "+20 par Sirène capturée."],
+    tigresse: ["Au moment de la poser, tu choisis : Pirate ou Fuite. Jouée en Pirate, elle n'a pas de pouvoir.", "En Pirate : chiffres, Sirènes", "En Pirate : Wajin King · En Fuite : tout", ""],
+    king: ["Bat les Pirates et toutes les cartes numérotées.", "Chiffres · Pirates · Fuites", "Sirènes", "+30 par Pirate capturé."],
+    sirene: ["Bat toutes les cartes numérotées, atout compris. Si plusieurs Sirènes sont jouées, la première posée l'emporte.", "Chiffres · Wajin King · Fuites", "Pirates · Tigresse (Pirate)", "+40 si elle capture le Wajin King. Si un Pirate, le Wajin King et une Sirène sont dans le même pli, c'est la Sirène qui gagne."],
+    kraken: ["Le pli est détruit : personne ne le gagne. Celui qui l'aurait gagné commence le pli suivant.", "—", "—", "Si une Baleine ou une Raie a été posée avant lui, c'est elle qui compte."],
+    baleine: ["Toutes les cartes spéciales deviennent des Fuites. Le plus gros chiffre gagne, quelle que soit sa couleur.", "Le plus gros chiffre", "—", "Sans aucun chiffre dans le pli, il est défaussé et tu commences le suivant."],
+    raie: ["Toutes les cartes spéciales deviennent des Fuites. Le plus petit chiffre gagne, quelle que soit sa couleur.", "Le plus petit chiffre", "—", "Sans aucun chiffre dans le pli, il est défaussé et tu commences le suivant."],
+    butin: ["Compte comme une Fuite. Tu t'allies avec le joueur qui remporte le pli.", "—", "Toutes les autres cartes", "Si vous réussissez tous les deux votre pari : +20 chacun."]
+  };
+  const POWERS = { nav: "Pouvoir : choisit qui commence le pli suivant.", bandit: "Pouvoir : pioche 2 cartes, puis en défausse 2.", parieur: "Pouvoir : mise 0, 10 ou 20 points sur son pari.", voyante: "Pouvoir : regarde les cartes non distribuées.", geant: "Pouvoir : en fin de manche, peut changer son pari de 1." };
+  function tipHTML(id) {
+    const c = kindOf(id);
+    if (c.num) return c.k === "n" ? `<div class="wtip small-tip"><b>Pavillon noir · atout</b><p>Bat toutes les cartes numérotées des autres couleurs.</p></div>` : "";
+    const t = TIPS[c.k]; if (!t) return "";
+    const [col, bg] = SPEC[c.k];
+    return `<div class="wtip" role="tooltip"><div class="th"><span class="ti" style="background:${bg};border-color:${col}">${icon(c.k, 22, col)}</span><b>${esc(cardName(id))}</b></div>
+      <p>${t[0]}</p>${c.k === "pirate" ? `<p class="pw">${POWERS[c.power]}</p>` : ""}
+      <div class="tg"><div class="win"><b>Gagne contre</b><br>${t[1]}</div><div class="lose"><b>Perd contre</b><br>${t[2]}</div></div>${t[3] ? `<p class="tb">${t[3]}</p>` : ""}</div>`;
+  }
+
+  // ---------- État local de l'interface ----------
+  let bidSel = null, tig = null, banditSel = [], openRecap = null;
+
+  // ---------- Salon ----------
+  function lobby(s) {
+    const g = s.game, onN = s.players.filter(p => p.on).length;
+    const EXT = [["kraken", "Kraken", "Le pli est détruit"], ["baleine", "Baleine blanche", "Le plus gros chiffre gagne"], ["raie", "Raie", "Le plus petit chiffre gagne"], ["butin", "Butin (×2)", "Alliance : +20 chacun si les deux paris sont réussis"]];
+    const opts = EXT.map(([k, n, d]) => s.isHost
+      ? `<label class="wopt"><span class="wmini">${cardHTML(k === "butin" ? "butin1" : k, { w: 34 })}</span><span class="grow"><b>${n}</b><span class="small mut">${d}</span></span><input type="checkbox" class="tgl" data-wkopt="${k}" ${s.wkOpt[k] ? "checked" : ""}></label>`
+      : `<div class="wopt"><span class="wmini">${cardHTML(k === "butin" ? "butin1" : k, { w: 34 })}</span><span class="grow"><b>${n}</b><span class="small mut">${d}</span></span><span class="badge">${s.wkOpt[k] ? "Activée" : "Désactivée"}</span></div>`).join("");
+    return ctx.lobbyTop(s, "Wajin King") +
+      `<div class="opts"><b>Extensions</b><span class="small mut" style="margin-top:-6px">Les cartes de base et les pouvoirs des pirates sont toujours en jeu.</span>${opts}</div>` +
+      (s.isHost ? `<button class="btn" data-act="ostart" ${onN < 2 ? "disabled" : ""}>Lancer la partie</button>${onN < 2 ? '<p class="small mut">Il faut au moins 2 joueurs.</p>' : ""}` : `<p class="note">En attente que l'hôte lance la partie…</p>`);
+  }
+
+  // ---------- Table ----------
+  const nameOf = (s, id) => (s.game.players.find(p => p.pid === id) || {}).name || "?";
+  function scorePills(s) {
+    const ps = [...s.game.players].sort((a, b) => b.score - a.score);
+    return ps.map(p => {
+      const rows = p.hist.map(h => `<tr><td>${h.round}</td><td>${h.bid}</td><td>${h.tricks}</td><td>${h.bonus ? (h.bonus > 0 ? "+" : "") + h.bonus : "—"}</td><td class="${h.pts >= 0 ? "pos" : "neg"}">${h.pts > 0 ? "+" : ""}${h.pts}</td></tr>`).join("");
+      const cur = s.game.phase !== "end" && s.game.phase !== "roundEnd" ? `<tr class="mut"><td>${s.game.round}</td><td>${p.bid == null ? "?" : p.bid}</td><td>${p.tricks}</td><td colspan="2">en cours…</td></tr>` : "";
+      return `<span class="spill ${openRecap === p.pid ? "open" : ""}" tabindex="0" data-act="recap" data-id="${esc(p.pid)}">${esc(p.pid === s.me ? "Toi" : p.name)} <b>${p.score}</b>
+        <span class="recap"><span class="rh"><b>${esc(p.name)}</b><span>${p.score} pts</span></span><table><thead><tr><th>Manche</th><th>Pari</th><th>Plis</th><th>Bonus</th><th>Points</th></tr></thead><tbody>${rows || ""}${cur}</tbody></table></span></span>`;
+    }).join("");
+  }
+  function seats(s) {
+    const g = s.game;
+    return g.players.map(p => {
+      const turn = (g.phase === "play" && g.turn === p.pid) || (g.phase === "bid" && !p.hasBid) || (g.phase === "power" && g.pending && g.pending.pid === p.pid);
+      const info = g.phase === "bid" ? (p.hasBid ? "a parié" : "parie…") : `Pari ${p.bid} · Plis ${p.tricks}`;
+      return `<div class="seat ${turn ? "turn" : ""} ${p.on ? "" : "off"}"><div class="backs">${Array.from({ length: Math.min(p.cards, 6) }, () => back(30)).join("")}</div>
+        <div class="who glass">${av(p.av, 38)}<span><b>${esc(p.pid === s.me ? "Toi" : p.name)}</b><small>${info}</small></span></div></div>`;
+    }).join("");
+  }
+  function trickArea(s) {
+    const g = s.game, MODE = { kraken: "Le Kraken a détruit le pli : personne ne le gagne.", baleine: "Pli défaussé : aucun chiffre pour la Baleine.", raie: "Pli défaussé : aucun chiffre pour la Raie." };
+    let cards = g.trick, win = g.winning, msg = "";
+    const leadName = { v: "Perroquet", j: "Coffre", p: "Carte", n: "Pavillon noir" };
+    if (!cards.length && g.lastTrick) {
+      cards = g.lastTrick.cards; win = g.lastTrick.winner;
+      msg = g.lastTrick.destroyed ? MODE[g.lastTrick.mode] || "Pli défaussé." : `Pli terminé · ${g.leader === s.me ? "tu commences le suivant" : esc(nameOf(s, g.leader)) + " commence le suivant"}`;
+    } else if (g.phase === "play") msg = g.lead ? `Couleur demandée : ${leadName[g.lead]}` : (cards.length ? "Pas de couleur imposée" : `${g.turn === s.me ? "À toi de commencer le pli" : esc(nameOf(s, g.turn)) + " commence le pli"}`);
+    const slots = cards.map(e => `<div class="slot">${cardHTML(e.c, { w: 116, as: e.as })}<span class="tag ${e.pid === win ? "win" : ""}">${esc(e.pid === s.me ? "Toi" : nameOf(s, e.pid))}</span></div>`).join("");
+    const waiting = g.phase === "play" && g.trick.length ? `<div class="slot"><div class="wempty">${esc(g.turn === s.me ? "À toi…" : nameOf(s, g.turn) + "…")}</div><span class="tag">&nbsp;</span></div>` : "";
+    return `<div class="trick"><div class="tmsg">${msg}</div><div class="slots">${slots}${waiting}</div></div>`;
+  }
+  function hand(s) {
+    const g = s.game;
+    if (!g.inGame) return `<p class="note">Tu regardes la partie.</p>`;
+    const mine = g.phase === "play" && g.turn === s.me, bandit = g.phase === "power" && g.pending && g.pending.pid === s.me && g.pending.type === "bandit";
+    return `<div class="hand">${g.hand.map(c => {
+      const can = mine && g.playable.includes(c), sel = bandit && banditSel.includes(c), drawn = bandit && g.pending.drawn.includes(c);
+      const cls = [(mine && !can) ? "dim" : "", can ? "can" : "", sel ? "sel" : "", drawn ? "new" : ""].join(" ");
+      return `<button class="hc ${cls}" data-act="${bandit ? "wkdisc" : "wkplay"}" data-card="${esc(c)}" ${(mine && !can) ? 'aria-disabled="true"' : ""} aria-label="${esc(cardName(c))}">${cardHTML(c, { w: 104 })}${tipHTML(c)}</button>`;
+    }).join("")}</div>`;
+  }
+  function action(s) {
+    const g = s.game, timer = ctx.timerHTML(), P = g.pending;
+    if (g.phase === "bid") {
+      if (!g.inGame) return `<div class="row">${timer}<b>Les joueurs parient…</b></div>`;
+      if (g.myBid != null) return `<div class="row">${timer}<span><b>Ton pari : ${g.myBid}</b><br><span class="small mut">En attente des autres joueurs…</span></span></div>`;
+      const sel = bidSel == null ? null : bidSel;
+      return `<div class="bidbox"><div class="row" style="justify-content:space-between">${timer}<b class="big">Combien de plis vas-tu remporter ?</b></div>
+        <div class="bids">${Array.from({ length: g.k + 1 }, (_, i) => `<button class="bidb ${sel === i ? "on" : ""}" data-act="wkbidsel" data-n="${i}">${i}</button>`).join("")}</div>
+        <button class="btn" data-act="wkbid" ${sel == null ? "disabled" : ""}>Valider mon pari</button><span class="small mut">Les paris sont révélés en même temps.</span></div>`;
+    }
+    if (g.phase === "play") {
+      if (tig) return `<div class="tigbox"><b>Jouer la Tigresse comme…</b><div class="row"><button class="tigb pir" data-act="wktig" data-as="pirate">${icon("pirate", 20, "#B4381A")} Pirate</button><button class="tigb esc" data-act="wktig" data-as="fuite">${icon("fuite", 20, "#5E5652")} Fuite</button><button class="linkbtn" data-act="wktigno">Annuler</button></div></div>`;
+      return `<div class="row">${timer}<b>${g.turn === s.me ? "À toi de jouer : choisis une carte" : "Au tour de " + esc(nameOf(s, g.turn))}</b>${g.turn === s.me ? '<span class="small mut">Survole une carte spéciale pour voir son effet.</span>' : ""}</div>`;
+    }
+    if (g.phase === "power") {
+      if (P.pid !== s.me) return `<div class="row">${timer}<b>${esc(nameOf(s, P.pid))} utilise le pouvoir de ${{ nav: "la Navigatrice", bandit: "du Bandit", parieur: "du Parieur", voyante: "la Voyante" }[P.type]}…</b></div>`;
+      if (P.type === "nav") return `<div class="stackc"><div class="row">${timer}<b>La Navigatrice : qui commence le prochain pli ?</b></div><div class="row">${g.players.map(p => `<button class="btn ghost" data-act="wknav" data-id="${esc(p.pid)}">${esc(p.pid === s.me ? "Moi" : p.name)}</button>`).join("")}</div></div>`;
+      if (P.type === "bandit") return `<div class="stackc"><div class="row">${timer}<b>Le Bandit : tu as pioché ${P.k} carte${P.k > 1 ? "s" : ""} (marquées d'une étoile). Choisis-en ${P.k} à défausser dans ta main.</b></div><button class="btn" data-act="wkbandit" ${banditSel.length !== P.k ? "disabled" : ""}>Défausser (${banditSel.length}/${P.k})</button></div>`;
+      if (P.type === "parieur") return `<div class="stackc"><div class="row">${timer}<b>Le Parieur : combien mises-tu sur ton pari ?</b></div><div class="row">${[0, 10, 20].map(b => `<button class="btn ghost" data-act="wkbet" data-n="${b}">${b} points</button>`).join("")}</div><span class="small mut">Gagnés si ton pari est réussi en fin de manche, perdus sinon.</span></div>`;
+      if (P.type === "voyante") return `<div class="stackc"><div class="row">${timer}<b>La Voyante : voici les cartes non distribuées (${P.cards.length})</b></div><div class="mini">${P.cards.map(c => cardHTML(c, { w: 52 })).join("") || '<span class="mut">Aucune.</span>'}</div><button class="btn" data-act="wkseen">Continuer</button></div>`;
+    }
+    if (g.phase === "geant") {
+      if (!g.geant.mine) return `<div class="row">${timer}<b>Le Géant ajuste son pari…</b></div>`;
+      const b = g.myBid;
+      return `<div class="stackc"><div class="row">${timer}<b>Le Géant : ton pari était ${b}. Tu peux le changer de 1.</b></div><div class="row">${[-1, 0, 1].map(d => `<button class="btn ${d ? "ghost" : ""}" data-act="wkgeant" data-n="${d}" ${b + d < 0 || b + d > g.k ? "disabled" : ""}>${d === 0 ? "Garder " + b : (d > 0 ? "+1 → " : "−1 → ") + (b + d)}</button>`).join("")}</div></div>`;
+    }
+    return "";
+  }
+  function roundEnd(s) {
+    const g = s.game, R = g.roundRes, end = g.phase === "end";
+    const rows = [...g.players].sort((a, b) => b.score - a.score).map((p, i) => {
+      const r = R[p.pid] || {};
+      const det = [r.bonus ? `bonus +${r.bonus}` : "", r.extra ? `mise ${r.extra > 0 ? "+" : ""}${r.extra}` : "", r.loot ? `butin +${r.loot}` : "", r.adj ? `Géant ${r.adj > 0 ? "+" : ""}${r.adj}` : ""].filter(Boolean).join(" · ");
+      return `<tr class="${r.ok ? "ok" : "ko"}"><td>${end ? `<b>${i + 1}</b>` : ""}</td><td class="pn">${av(p.av, 30)}<b>${esc(p.pid === s.me ? "Toi" : p.name)}</b></td><td>${r.bid + (r.adj || 0)}</td><td>${r.tricks}</td><td class="${r.pts >= 0 ? "pos" : "neg"}"><b>${r.pts > 0 ? "+" : ""}${r.pts}</b>${det ? `<br><small>${det}</small>` : ""}</td><td><b>${p.score}</b></td></tr>`;
+    }).join("");
+    const top = end ? [...g.players].sort((a, b) => b.score - a.score)[0] : null;
+    const btns = s.isHost ? (end ? `<button class="btn" data-act="ostart">Nouvelle partie</button><button class="btn ghost" data-act="olobby">Retour au salon</button>` : `<button class="btn" data-act="wknext">Manche suivante</button>`) : `<span class="mut">${end ? "En attente de l'hôte…" : "La manche suivante démarre bientôt…"}</span>`;
+    return `<div class="rend pop"><h2>${end ? `${esc(top.pid === s.me ? "Tu gagnes" : top.name + " gagne")} la partie&nbsp;!` : `Fin de la manche ${g.round}`}</h2>
+      <div class="scroll"><table class="rtable"><thead><tr><th></th><th>Joueur</th><th>Pari</th><th>Plis</th><th>Manche</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table></div>
+      <div class="row" style="margin-top:14px">${end ? "" : ctx.timerHTML()}${btns}</div></div>`;
+  }
+  function game(s) {
+    const g = s.game;
+    if (g.phase === "lobby") return lobby(s);
+    const head = `<div class="wkhead"><div class="row"><span class="wkt-title">WAJIN KING</span><span class="badge">Manche ${g.round} / ${g.rounds}</span>${g.phase === "play" || g.phase === "power" ? `<span class="badge">Pli ${g.trickNo} / ${g.k}</span>` : ""}<span class="badge">Partie ${esc(s.code)}</span></div><div class="row spills"><span class="small mut" style="font-weight:800;letter-spacing:2px">SCORES</span>${scorePills(s)}</div></div>`;
+    if (g.phase === "roundEnd" || g.phase === "end") return head + roundEnd(s);
+    // Pendant les paris, la zone des paris prend la place du pli au centre de la table ; sinon la barre d'action est juste au-dessus de la main.
+    const center = g.phase === "bid" ? `<div class="trick bidcenter">${action(s)}</div>` : trickArea(s) + `<div class="actbar">${action(s)}</div>`;
+    return head + `<div class="wkt"><div class="seats">${seats(s)}</div>${center}<div class="mine"><div class="minehead"><b>Ta main</b>${g.inGame && g.phase !== "bid" ? `<span class="small mut">Ton pari : ${g.myBid} · tes plis : ${(g.players.find(p => p.pid === s.me) || {}).tricks}</span>` : ""}</div>${hand(s)}</div></div>`;
+  }
+
+  // ---------- Clics ----------
+  function click(act, b) {
+    const s = S(), g = s && s.game;
+    if (act === "wkbidsel") { bidSel = +b.dataset.n; ctx.paint(); return true; }
+    if (act === "wkbid") { if (bidSel != null) ctx.send("wk:bid", bidSel); return true; }
+    if (act === "wkplay") {
+      const c = b.dataset.card;
+      if (!g || g.phase !== "play" || g.turn !== s.me || !g.playable.includes(c)) return true;
+      if (c === "tigresse") { tig = c; ctx.paint(); return true; }
+      ctx.send("wk:play", { card: c }); return true;
+    }
+    if (act === "wktig") { ctx.send("wk:play", { card: "tigresse", as: b.dataset.as }); tig = null; return true; }
+    if (act === "wktigno") { tig = null; ctx.paint(); return true; }
+    if (act === "wknav") { ctx.send("wk:power", { leader: b.dataset.id }); return true; }
+    if (act === "wkdisc") { const c = b.dataset.card, P = g.pending; if (banditSel.includes(c)) banditSel = banditSel.filter(x => x !== c); else if (banditSel.length < P.k) banditSel.push(c); ctx.paint(); return true; }
+    if (act === "wkbandit") { ctx.send("wk:power", { discard: banditSel }); banditSel = []; return true; }
+    if (act === "wkbet") { ctx.send("wk:power", { bet: +b.dataset.n }); return true; }
+    if (act === "wkseen") { ctx.send("wk:power", {}); return true; }
+    if (act === "wkgeant") { ctx.send("wk:geant", +b.dataset.n); return true; }
+    if (act === "wknext") { ctx.send("wk:next"); return true; }
+    if (act === "recap") { openRecap = openRecap === b.dataset.id ? null : b.dataset.id; ctx.paint(); return true; }
+    return false;
+  }
+  // Nouvel état reçu du serveur : on remet à zéro les choix qui n'ont plus lieu d'être.
+  function onState(s) {
+    const g = s.game;
+    if (!g || g.phase !== "bid" || g.myBid != null) bidSel = null;
+    if (!g || g.phase !== "play" || g.turn !== s.me) tig = null;
+    if (!g || g.phase !== "power" || !g.pending || g.pending.type !== "bandit") banditSel = [];
+  }
+  // Appui long sur une carte (téléphone) : affiche l'infobulle au lieu de jouer.
+  let lpTimer = 0, lpFired = false;
+  document.addEventListener("touchstart", e => {
+    const hc = e.target.closest(".hc"); if (!hc) return;
+    lpFired = false; clearTimeout(lpTimer);
+    lpTimer = setTimeout(() => { lpFired = true; document.querySelectorAll(".hc.tipopen").forEach(x => x.classList.remove("tipopen")); hc.classList.add("tipopen"); }, 450);
+  }, { passive: true });
+  document.addEventListener("touchend", () => clearTimeout(lpTimer), { passive: true });
+  document.addEventListener("touchmove", () => clearTimeout(lpTimer), { passive: true });
+  document.addEventListener("click", e => {
+    if (lpFired && e.target.closest(".hc")) { e.stopPropagation(); e.preventDefault(); lpFired = false; }
+    else if (!e.target.closest(".hc")) document.querySelectorAll(".hc.tipopen").forEach(x => x.classList.remove("tipopen"));
+  }, true);
+  document.addEventListener("change", e => {
+    const k = e.target.dataset && e.target.dataset.wkopt;
+    if (k) ctx.send("wk:opt", { key: k, on: e.target.checked });
+  });
+
+  return { game, click, onState, cardHTML };
+};

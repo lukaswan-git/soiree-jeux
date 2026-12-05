@@ -37,7 +37,12 @@ let L = null, localWhite = store.get("imp-white", "0") === "1";
 const socket = typeof io === "function" ? io() : null;
 const send = (ev, val) => socket && socket.emit(ev, val, r => { if (r && r.error) { err = esc(r.error); render(); } });
 if (socket) {
-  socket.on("state", st => { S = st; if (st.game && st.game.phase === "clues") startTimer(st.game.left, st.game.turnMs); if (mode === "online") render(); });
+  socket.on("state", st => {
+    S = st;
+    if (st.kind === "wk") { WK.onState(st); if (st.game && st.game.left) startTimer(st.game.left, st.game.total); }
+    else if (st.game && st.game.phase === "clues") startTimer(st.game.left, st.game.turnMs);
+    if (mode === "online") render();
+  });
   socket.on("disconnect", () => { if (mode === "online") $("#banner").hidden = false; });
   socket.on("connect", () => {
     $("#banner").hidden = true;
@@ -46,12 +51,12 @@ if (socket) {
     if (mode === "online" && code) socket.emit("join", { code, name: drafts.pseudo, pid, av: myAv }, r => { if (r && r.error) { err = esc(r.error); mode = "imp"; render(); } });
   });
 }
-function enter(c) {
+function enter(c, kind) {
   const name = (drafts.pseudo || "").trim().slice(0, 16);
   if (!name) { err = "Choisis un pseudo pour jouer."; return render(); }
   if (!socket || !socket.connected) { err = "Pas de connexion au serveur. Réessaie dans quelques secondes."; return render(); }
   store.set("imp-name", name);
-  socket.emit(c ? "join" : "create", { code: c, name, pid, av: myAv }, r => {
+  socket.emit(c ? "join" : "create", { code: c, name, pid, av: myAv, kind }, r => {
     if (!r || r.error) { err = esc((r && r.error) || "Erreur inconnue."); if (c && !code) mode = "imp"; return render(); }
     code = r.code; err = ""; mode = "online"; render();
   });
@@ -64,8 +69,15 @@ function hubHTML() {
   <h2>TOUS LES JEUX</h2>
   <div class="games">
     <button class="game glass" data-act="imp"><span class="n">01</span><h3>L'IMPOSTEUR</h3><p>3 à 10 joueurs · en ligne ou sur un seul téléphone</p><span class="go">Jouer</span></button>
-    <div class="game glass"><span class="n">02</span><h3>WAJIN KING</h3><p>Le jeu de plis des pirates : annonce combien de plis tu vas remporter, puis tiens ton pari</p><span class="soonpill">Bientôt</span></div>
+    <button class="game glass" data-act="wk"><span class="n">02</span><h3>WAJIN KING</h3><p>Le jeu de plis des pirates : annonce combien de plis tu vas remporter, puis tiens ton pari. 2 à 8 joueurs.</p><span class="go">Jouer</span></button>
   </div>`;
+}
+function wkHTML() {
+  return `<h2>Wajin King</h2><p class="mut">Le jeu de plis des pirates, de 2 à 8 joueurs, en ligne. À chaque manche, annonce combien de plis tu vas remporter, puis tiens ton pari : 10 manches, une carte de plus à chaque fois.</p>
+  <div class="modes">
+    <div class="mode"><h3>Créer une partie</h3><label for="pseudo">Ton pseudo</label><input type="text" id="pseudo" maxlength="16" autocomplete="off"><button class="btn" data-act="wkcreate">Créer une partie</button></div>
+    <div class="mode"><h3>Rejoindre</h3><p class="mut small" style="margin:0">Tape le code donné par l'hôte, ou ouvre directement son lien d'invitation.</p><form data-form="join" class="row"><input type="text" id="joincode" class="grow" maxlength="8" placeholder="Code" autocomplete="off" aria-label="Code de la partie" style="text-transform:uppercase"><button class="btn ghost">Rejoindre</button></form></div>
+  </div>${err ? `<div class="err" style="margin-top:14px">${err}</div>` : ""}`;
 }
 function rulesHTML() {
   return `<div class="rules"><h2>RÈGLES DE L'IMPOSTEUR</h2>
@@ -75,10 +87,17 @@ function rulesHTML() {
   <h3>Les indices</h3><p>Chacun son tour, chaque joueur écrit un indice d'un seul mot, deux tours de suite. Il a 40 secondes, sinon il passe son tour. Interdit de donner son propre mot.</p>
   <h3>Le vote</h3><p>Chacun désigne l'imposteur, et s'il y a un Mr White, un autre joueur comme Mr White. Si Mr White est démasqué, il a une seule chance de deviner le mot des innocents.</p>
   <h3>Les points</h3><ul><li>Innocents : +1 chacun si l'imposteur est démasqué, et +1 si Mr White est démasqué sans deviner le mot.</li><li>Imposteur : +2 s'il s'en sort.</li><li>Mr White : +3 s'il s'en sort ou s'il devine le mot.</li></ul>
-  <div class="row" style="margin-top:20px"><button class="btn" data-act="imp">Jouer à L'Imposteur</button></div></div>`;
+  <h2 style="margin-top:34px">RÈGLES DE WAJIN KING</h2>
+  <p>De 2 à 8 joueurs, en ligne. 10 manches : 1 carte chacun à la première, 2 à la deuxième, et ainsi de suite.</p>
+  <h3>Les paris</h3><p>Au début de chaque manche, chacun annonce en secret combien de plis il pense remporter. Les paris sont révélés en même temps.</p>
+  <h3>Les plis</h3><p>Il faut suivre la couleur demandée si on peut ; une carte spéciale peut toujours être jouée. Le Pavillon noir est l'atout. Les Pirates battent les chiffres, le Wajin King bat les Pirates, les Sirènes battent le Wajin King mais perdent contre les Pirates. La Fuite perd toujours. La Tigresse se joue au choix en Pirate ou en Fuite.</p>
+  <h3>Les pouvoirs des pirates</h3><ul><li>La Navigatrice : choisit qui commence le pli suivant.</li><li>Le Bandit : pioche 2 cartes puis en défausse 2.</li><li>Le Parieur : mise 0, 10 ou 20 points sur son pari.</li><li>La Voyante : regarde les cartes non distribuées.</li><li>Le Géant : en fin de manche, peut changer son pari de 1.</li></ul>
+  <h3>Les extensions (au choix de l'hôte)</h3><ul><li>Kraken : le pli est détruit.</li><li>Baleine blanche : le plus gros chiffre gagne.</li><li>Raie : le plus petit chiffre gagne.</li><li>Butin : alliance avec le gagnant du pli, +20 chacun si vos deux paris sont réussis.</li></ul>
+  <h3>Les points</h3><ul><li>Pari réussi : +20 par pli, plus les bonus (14 capturé +10, 14 noir +20, Pirate capturé par le Wajin King +30, Sirène capturée par un Pirate +20, Wajin King capturé par une Sirène +40).</li><li>Pari raté : −10 par pli d'écart, sans bonus.</li><li>Pari de 0 : +10 × le numéro de la manche s'il est réussi, −10 × le numéro de la manche sinon.</li></ul>
+  <div class="row" style="margin-top:20px"><button class="btn" data-act="imp">Jouer à L'Imposteur</button><button class="btn ghost" data-act="wk">Jouer à Wajin King</button></div></div>`;
 }
 function impHTML() {
-  if (inviteCode) return `<h2>Tu es invité&nbsp;!</h2><p class="mut">Une partie de L'Imposteur t'attend (code <b>${esc(inviteCode)}</b>). Choisis ton pseudo pour la rejoindre.</p>
+  if (inviteCode) return `<h2>Tu es invité&nbsp;!</h2><p class="mut">Une partie t'attend (code <b>${esc(inviteCode)}</b>). Choisis ton pseudo pour la rejoindre.</p>
     <form data-form="invitejoin" class="stackc" style="margin-top:14px"><label for="pseudo">Ton pseudo</label><input type="text" id="pseudo" maxlength="16" autocomplete="off"><button class="btn">Rejoindre la partie</button>
     <button type="button" class="linkbtn" data-act="noinvite" style="justify-self:start">Non merci, voir les autres options</button></form>${err ? `<div class="err" style="margin-top:14px">${err}</div>` : ""}`;
   return `<h2>L'Imposteur</h2><p class="mut">Chacun reçoit un mot. Un joueur a un mot proche mais différent, et à partir de 4 joueurs un Mr White peut n'avoir que le thème. Chacun donne un indice, deux tours de suite, puis on vote.</p>
@@ -142,8 +161,14 @@ function resultLines(R) {
   return l.map(([c, t], i) => i ? `<p class="big" style="color:${c};margin:8px 0 0">${t}</p>` : `<h2 style="margin-top:6px;color:${c}">${t}</h2>`).join("");
 }
 
-function lobbyExtras() {
-  const n = S.players.filter(p => p.on).length, taken = new Set(S.players.filter(p => p.on && p.pid !== S.me).map(p => p.av));
+// Haut du salon commun aux jeux : retour, code, lien d'invitation, joueurs et avatar.
+function lobbyTop(s, gameName) {
+  return `<div class="row" style="justify-content:space-between"><button class="back" data-act="leave"><span aria-hidden="true">←</span> Quitter la partie</button><span class="badge">${esc(gameName)} · partie ${esc(s.code)}</span></div><h2 style="margin-top:14px">Salon d'attente</h2><p class="mut">Envoie le lien d'invitation à tes amis, ou donne-leur le code à taper dans L'Imposteur.</p><div class="coderow"><div class="code">${esc(s.code)}</div><button class="invite ${copied ? "done" : ""}" data-act="invite"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>${copied ? "Lien copié ✓" : "Copier le lien d'invitation"}</span></button></div>${linkFallback ? `<input type="text" class="linkbox" readonly value="${esc(inviteUrl())}" aria-label="Lien d'invitation">` : ""}
+    <div class="pls">${s.players.filter(p => p.on).map(p => `<div class="pl">${av(p.av, 48)}<span class="nm">${esc(p.name)}</span><small>${[p.pid === s.me ? "toi" : "", p.host ? "hôte" : ""].filter(Boolean).join(" · ")}</small></div>`).join("")}</div>
+    ` + avatarSection();
+}
+function avatarSection() {
+  const taken = new Set(S.players.filter(p => p.on && p.pid !== S.me).map(p => p.av));
   const meP = S.players.find(p => p.pid === S.me) || {};
   let h = `<div class="row" style="margin:6px 0 4px"><button class="btn ghost" data-act="avtoggle">${av(meP.av, 28)} ${pickAv ? "Fermer" : "Changer d'avatar"}</button></div>`;
   if (pickAv) {
@@ -153,6 +178,11 @@ function lobbyExtras() {
     <div class="row"><button class="btn" data-act="avapply" ${pv === meP.av || taken.has(pv) ? "disabled" : ""}>Appliquer</button><button class="btn ghost" data-act="avcancel">Annuler</button></div></div>`;
     h += `<div class="avgrid">${A.all().map(a => `<button class="avopt ${a === pv ? "sel" : ""} ${a === meP.av ? "mine" : ""}" data-act="avpick" data-av="${esc(a)}" ${taken.has(a) ? "disabled" : ""} aria-label="${esc(A.name(a))}" aria-pressed="${a === pv}">${av(a, 46)}</button>`).join("")}</div>`;
   }
+  return h;
+}
+function lobbyExtras() {
+  const n = S.players.filter(p => p.on).length;
+  let h = "";
   if (S.isHost) {
     h += `<div class="opts"><label class="switch"><input type="checkbox" data-act="white" ${S.opt.white ? "checked" : ""} ${n < 4 ? "disabled" : ""}> <span>Mode <b>Mr White</b> ${n < 4 ? '<span class="mut small">(à partir de 4 joueurs)</span>' : ""}</span></label>
     <details ${S.customSet ? "open" : ""}><summary>Mots personnalisés pour la prochaine manche</summary>
@@ -167,6 +197,7 @@ function lobbyExtras() {
 }
 
 function onlineHTML() {
+  if (S && S.kind === "wk") return WK.game(S) + (err ? `<div class="err" style="margin-top:12px">${err}</div>` : "");
   if (!S) return `<p class="mut">Connexion à la partie…</p>`;
   const g = S.game, ps = S.players, name = id => (ps.find(p => p.pid === id) || {}).name || "?";
   const onN = ps.filter(p => p.on).length;
@@ -174,9 +205,7 @@ function onlineHTML() {
   const restart = S.isHost ? `<div class="row" style="justify-content:center"><button class="btn" data-act="ostart" ${onN < 3 ? "disabled" : ""}>Nouvelle manche</button><button class="btn ghost" data-act="olobby">Retour au salon</button></div>` : `<p class="note">En attente de l'hôte…</p>`;
   const errBox = err ? `<div class="err">${err}</div>` : "";
   if (g.phase === "lobby") {
-    return `<div class="row" style="justify-content:space-between"><button class="back" data-act="leave"><span aria-hidden="true">←</span> Quitter la partie</button>${badge}</div><h2 style="margin-top:14px">Salon d'attente</h2><p class="mut">Envoie le lien d'invitation à tes amis, ou donne-leur le code à taper dans L'Imposteur.</p><div class="coderow"><div class="code">${esc(S.code)}</div><button class="invite ${copied ? "done" : ""}" data-act="invite"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>${copied ? "Lien copié ✓" : "Copier le lien d'invitation"}</span></button></div>${linkFallback ? `<input type="text" class="linkbox" readonly value="${esc(inviteUrl())}" aria-label="Lien d'invitation">` : ""}
-    <div class="pls">${ps.filter(p => p.on).map(p => `<div class="pl">${av(p.av, 48)}<span class="nm">${esc(p.name)}</span><small>${[p.pid === S.me ? "toi" : "", p.host ? "hôte" : ""].filter(Boolean).join(" · ")}</small></div>`).join("")}</div>
-    ${lobbyExtras()}${errBox}
+    return lobbyTop(S, "L'Imposteur") + `${lobbyExtras()}${errBox}
     ${S.isHost ? `<button class="btn" data-act="ostart" ${onN < 3 ? "disabled" : ""}>Lancer la manche</button>${onN < 3 ? '<p class="small mut">Il faut au moins 3 joueurs.</p>' : ""}` : `<p class="note">En attente que l'hôte lance la manche…</p>`}
     ${Object.keys(S.sc || {}).length ? scoreBox(S.sc, ps.map(p => [esc(p.name), p.pid]), "Scores") : ""}`;
   }
@@ -284,22 +313,24 @@ window.addEventListener("popstate", e => {
   if (target === "local" && !L) target = "imp";
   leaveOnline(); fromPop = true; mode = target; render(); fromPop = false;
 });
-const NAVI = { hub: 0, imp: 1, local: 1, online: 1, rules: 2 };
+const NAVI = { hub: 0, imp: 1, wk: 1, local: 1, online: 1, rules: 2 };
 function setNav() {
   const bb = $("#backbtn"); if (bb) { bb.classList.toggle("hide", mode === "hub"); bb.tabIndex = mode === "hub" ? -1 : 0; }
-  const nav = mode === "local" || mode === "online" ? "imp" : mode;
+  const nav = mode === "wk" || (mode === "online" && S && S.kind === "wk") ? "" : mode === "local" || mode === "online" ? "imp" : mode;
   document.querySelectorAll(".navpill [data-nav]").forEach(b => { const on = b.dataset.nav === nav; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   placeNavInd();
 }
 let slideTok = 0;
 function placeNavInd() {
   const ind = $(".navind"), on = document.querySelector(".navpill button.on");
-  if (!ind || !on) return;
+  if (!ind) return;
+  if (!on) { ind.style.width = "0px"; return; }
   ind.style.transform = `translate3d(${on.offsetLeft - 6}px,0,0)`; ind.style.width = on.offsetWidth + "px";
 }
 window.addEventListener("resize", placeNavInd);
 document.fonts && document.fonts.ready.then(placeNavInd);
 function screenKey() {
+  if (mode === "online" && S && S.kind === "wk") { const p = S.game.phase; return "online:wk:" + (p === "power" || p === "geant" ? "play" : p) + ":" + (S.game.round || 0); }
   if (mode === "online") return "online:" + (S ? S.game.phase : "wait");
   if (mode === "local") return "local:" + (L ? L.step : "setup") + (L && L.step === "reveal" ? L.i + ":" + L.show : "");
   return mode;
@@ -311,9 +342,9 @@ function paint() {
   // Le contenu vit dans un « écran » (.scr) : pendant un glissement, l'ancien écran reste affiché à côté.
   let cur = card.querySelector(".scr.cur");
   if (!cur) { card.innerHTML = ""; cur = document.createElement("div"); cur.className = "scr cur"; card.appendChild(cur); }
-  cur.innerHTML = mode === "hub" ? hubHTML() : mode === "rules" ? rulesHTML() : mode === "imp" ? impHTML() : mode === "local" ? localHTML() : onlineHTML();
+  cur.innerHTML = mode === "hub" ? hubHTML() : mode === "rules" ? rulesHTML() : mode === "wk" ? wkHTML() : mode === "imp" ? impHTML() : mode === "local" ? localHTML() : onlineHTML();
   card.classList.toggle("bare", mode === "hub");
-  card.classList.toggle("wide", !!cur.querySelector(".board"));
+  card.classList.toggle("wide", !!cur.querySelector(".board,.wkt,.rend"));
   setNav();
   cur.querySelectorAll("input[type=text]").forEach(i => { if (drafts[i.id] != null) i.value = drafts[i.id]; });
   tick();
@@ -378,6 +409,8 @@ function render() {
 }
 const oneWord = s => s.trim().replace(/\s+/g, " ").slice(0, 24);
 A.ready.then(() => { if (pickAv || mode === "local") paint(); });
+// Wajin King : l'interface vit dans wajin.js, on lui passe ce dont elle a besoin.
+const WK = window.WajinUI({ esc, av, state: () => S, paint: () => paint(), send: (ev, v) => send(ev, v), timerHTML: () => timerHTML(), lobbyTop: (s, n) => lobbyTop(s, n) });
 
 document.addEventListener("input", e => { if (e.target.id && e.target.type === "text") drafts[e.target.id] = e.target.value; });
 document.addEventListener("change", e => {
@@ -417,11 +450,14 @@ document.addEventListener("click", e => {
   if (act === "rules") { leaveOnline(); mode = "rules"; render(); }
   if (act === "imp") { leaveOnline(); mode = "imp"; render(); }
   if (act === "create") enter(null);
-  if (act === "leave") { leaveOnline(); mode = "imp"; render(); }
+  if (act === "leave") { const k = S && S.kind; leaveOnline(); mode = k === "wk" ? "wk" : "imp"; render(); }
   if (act === "ostart") send("start");
   if (act === "olobby") send("lobby");
   if (act === "ovote") send("vote", b.dataset.id);
   if (act === "ovotew") send("votew", b.dataset.id);
+  if (WK.click(act, b)) return;
+  if (act === "wk") { leaveOnline(); mode = "wk"; render(); }
+  if (act === "wkcreate") enter(null, "wk");
   if (act === "invite") copyInvite();
   if (act === "noinvite") { inviteCode = ""; render(); }
   if (act === "avtoggle") { pickAv = !pickAv; previewAv = null; render(); }

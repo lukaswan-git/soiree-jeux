@@ -420,6 +420,58 @@ A.ready.then(() => { if (pickAv || mode === "local") paint(); });
 // Wajin King : l'interface vit dans wajin.js, on lui passe ce dont elle a besoin.
 const WK = window.WajinUI({ esc, av, state: () => S, paint: () => paint(), send: (ev, v) => send(ev, v), timerHTML: () => timerHTML(), lobbyTop: (s, n) => lobbyTop(s, n) });
 
+// ---------- Affiche de l'accueil : alterne entre les jeux ----------
+// Pour ajouter un jeu : ajoute une entrée dans HERO (numéro, grand mot, résumés à gauche, illustration au centre, texte et bouton).
+const IMP_SETS = [["PIZZA", "four", "italie", "fromage"], ["CHAT", "moustaches", "croquettes", "ronronne"], ["PLAGE", "sable", "serviette", "vagues"]];
+const WK_CARDS = [["king", "Pari : 2", "+30 pirate capturé", "Pli 3 / 5"], ["sirene2", "+40 Wajin King capturé", "Pari : 1", "Manche 4 / 10"], ["kraken", "Pli détruit !", "Pari : 0", "Pli 2 / 3"]];
+let impSet = 0, wkSet = 0;
+const HERO = [
+  {
+    act: "imp", num: "01", big: "IMPOSTEUR", btn: "Jouer à L'Imposteur",
+    text: "Un mot pour tous, un mot différent pour l'intrus, et un Mr White qui n'a que le thème.",
+    side: [["Comment jouer", "Chacun reçoit un mot secret. Un joueur, l'imposteur, a un mot proche mais différent, sans le savoir. Chacun donne un indice, deux tours de suite, puis on vote."],
+      ["Mode Mr White", "À partir de 4 joueurs, un Mr White n'a que le thème. S'il est démasqué, il a une chance de deviner le mot des innocents."],
+      ["Les points", "Innocents +1 si l'imposteur est démasqué, +1 si Mr White l'est sans deviner. Imposteur +2 s'il s'en sort. Mr White +3 s'il s'en sort ou devine."]],
+    stage: () => { const [w, a, b, c] = IMP_SETS[impSet]; return `<div class="glass wordcard"><span class="lbl">TON MOT</span><span class="w">${w}</span><span class="sub">Garde-le secret</span></div><span class="glass bubble float b1">« ${a} »</span><span class="glass bubble float2 b2">« ${b} »</span><span class="glass bubble float b3">« ${c} »</span>`; }
+  },
+  {
+    act: "wk", num: "02", big: "WAJIN KING", btn: "Jouer à Wajin King",
+    text: "Annonce combien de plis tu vas remporter, puis tiens ton pari : 10 manches, une carte de plus à chaque fois.",
+    side: [["Comment jouer", "À chaque manche, chacun parie en secret sur le nombre de plis qu'il va gagner, puis on joue les cartes une par une. Il faut suivre la couleur demandée."],
+      ["Les cartes spéciales", "Les Pirates battent les chiffres, le Wajin King bat les Pirates, les Sirènes battent le Wajin King. Et les extensions : Kraken, Baleine, Raie, Butin."],
+      ["Les points", "Pari réussi : +20 par pli et des bonus. Pari raté : −10 par pli d'écart. Pari de 0 : ±10 × la manche."]],
+    stage: () => { const [c, a, b, d] = WK_CARDS[wkSet]; return `<div class="wkhero">${WK.cardHTML(c, { w: 170 })}</div><span class="glass bubble float b1">${a}</span><span class="glass bubble float2 b2">${b}</span><span class="glass bubble float b3">${d}</span>`; }
+  }
+];
+let heroIdx = 0, heroTok = 0, heroPaused = false;
+function heroHTML(i) {
+  const h = HERO[i];
+  return `<div class="hero-side">${h.side.map(([t, d]) => `<details><summary>${t} <span aria-hidden="true">+</span></summary><p>${d}</p></details>`).join("")}</div>
+    <div class="stage" aria-hidden="true"><div class="bigword">${h.big}</div>${h.stage()}</div>
+    <div class="hero-intro"><div class="num">${h.num}</div><span class="rule"></span><p>${h.text}</p><button class="btn" data-act="${h.act}">${h.btn}</button></div>`;
+}
+function heroDots() {
+  $("#herodots").innerHTML = HERO.map((h, i) => `<button class="${i === heroIdx ? "on" : ""}" data-act="herogo" data-i="${i}" aria-label="Afficher ${esc(h.big)}" aria-current="${i === heroIdx}"></button>`).join("");
+}
+function heroShow(i, dir) {
+  const box = $("#heroslide"), tok = ++heroTok;
+  if (i === 0) impSet = (impSet + 1) % IMP_SETS.length;   // nouveau lot de mots à chaque retour de L'Imposteur
+  if (i === 1) wkSet = (wkSet + 1) % WK_CARDS.length;
+  const swap = () => { if (tok !== heroTok) return; heroIdx = i; box.innerHTML = heroHTML(i); heroDots(); if (!reduced()) { box.classList.remove("out-next", "out-prev"); void box.offsetWidth; box.classList.add("slide-" + dir); } };
+  if (reduced() || $("#hero").hidden) return swap();
+  box.classList.remove("slide-next", "slide-prev"); void box.offsetWidth; box.classList.add("out-" + dir);
+  setTimeout(swap, 260);
+}
+$("#heroslide").innerHTML = heroHTML(0); heroDots();
+// Changement automatique toutes les 8 secondes (en pause quand la souris est sur l'affiche ou qu'un résumé est ouvert).
+setInterval(() => {
+  if (mode !== "hub" || heroPaused || document.hidden || document.querySelector("#hero details[open]")) return;
+  heroShow((heroIdx + 1) % HERO.length, "next");
+}, 8000);
+// Pause au survol uniquement sur ordinateur (sur téléphone, un toucher déclencherait une pause sans fin).
+$("#hero").addEventListener("mouseenter", () => { if (matchMedia("(hover: hover)").matches) heroPaused = true; });
+$("#hero").addEventListener("mouseleave", () => { heroPaused = false; });
+
 document.addEventListener("input", e => { if (e.target.id && e.target.type === "text") drafts[e.target.id] = e.target.value; });
 document.addEventListener("change", e => {
   const act = e.target.dataset && e.target.dataset.act;
@@ -464,6 +516,7 @@ document.addEventListener("click", e => {
   if (act === "ovote") send("vote", b.dataset.id);
   if (act === "ovotew") send("votew", b.dataset.id);
   if (WK.click(act, b)) return;
+  if (act === "herogo") { const i = +b.dataset.i; if (i !== heroIdx) heroShow(i, i > heroIdx ? "next" : "prev"); return; }
   if (act === "wk") { leaveOnline(); mode = "wk"; render(); }
   if (act === "wkcreate") enter(null, "wk");
   if (act === "rulesgame") {

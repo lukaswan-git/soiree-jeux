@@ -28,7 +28,8 @@
   <button class="iconbtn glass" data-act="menu" aria-label="Retour au menu" title="Retour au menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 11.2 12 4l9 7.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></button></div>
 </header>
 
-<section class="hero" id="hero">
+<section class="hero" id="hero" aria-roledescription="carrousel" aria-label="Les jeux">
+<div class="heroslide" id="heroslide">
   <div class="hero-side">
     <details><summary>Comment jouer <span aria-hidden="true">+</span></summary><p>Chacun reçoit un mot secret. Un joueur, l'imposteur, a un mot proche mais différent, sans le savoir. Chacun donne un indice, deux tours de suite, puis on vote.</p></details>
     <details><summary>Mode Mr White <span aria-hidden="true">+</span></summary><p>À partir de 4 joueurs, un Mr White n'a que le thème. S'il est démasqué, il a une chance de deviner le mot des innocents.</p></details>
@@ -47,6 +48,8 @@
     <p>Un mot pour tous, un mot différent pour l'intrus, et un Mr White qui n'a que le thème.</p>
     <button class="btn" data-act="imp">Jouer à L'Imposteur</button>
   </div>
+</div>
+<div class="herodots" id="herodots"></div>
 </section>
 
 <main><div class="card" id="app"><p class="mut">Chargement…</p></div></main>

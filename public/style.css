@@ -348,3 +348,14 @@ details form{margin-top:8px}
 .rulesbody h2{margin-bottom:6px}
 .rules{overflow-x:clip}
 .navpill button{white-space:nowrap}@media(max-width:600px){.navpill button{padding:9px 4px;font-size:13px}}
+
+/* Affiche de l'accueil en carrousel */
+.hero{position:relative}
+.heroslide{display:flex;flex-wrap:wrap;gap:28px;align-items:center;width:100%}
+.herodots{position:absolute;left:50%;bottom:-6px;transform:translateX(-50%);display:flex;gap:8px}
+.herodots button{width:14px;height:6px;border-radius:3px;border:0;background:var(--line);cursor:pointer;padding:0;transition:width .45s var(--ease),background .3s}
+.herodots button.on{width:34px;background:var(--ink)}
+.herodots button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.wkhero{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) rotate(-5deg)}
+.wkhero .wcard{box-shadow:0 24px 50px rgba(43,18,16,.28)}
+@media(max-width:600px){.wkhero .wcard{--w:120px!important}}

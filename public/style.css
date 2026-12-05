@@ -12,6 +12,7 @@
   --bg:linear-gradient(160deg,#F27B4E 0%,#F49480 50%,#F2A9C0 100%);
   --ok:#14532D; --bad:#7F1D1D;
   --ease:cubic-bezier(.22,1,.36,1);
+  --slide:cubic-bezier(.65,.05,.25,1); /* courbe des glissements entre onglets */
 }
 *{box-sizing:border-box;min-width:0}
 html{background:#F49480}
@@ -37,10 +38,11 @@ a{color:var(--ink)}
 /* En-tête */
 .top{position:sticky;top:0;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;max-width:1240px;margin:0 auto;padding:18px 24px}
 .logo{background:none;border:0;padding:0;cursor:pointer;font-family:Anton,Impact,sans-serif;font-size:26px;letter-spacing:.5px}
-.navpill{display:flex;gap:4px;padding:6px;border-radius:999px}
-.navpill button{border:0;background:transparent;padding:10px 18px;border-radius:999px;font-style:italic;font-weight:800;font-size:15px;cursor:pointer;transition:background .35s var(--ease),color .35s var(--ease)}
+.navpill{position:relative;display:flex;gap:4px;padding:6px;border-radius:999px}
+.navind{position:absolute;top:6px;bottom:6px;left:6px;width:0;border-radius:999px;background:var(--cream);box-shadow:0 4px 14px rgba(90,30,20,.15);transition:left .6s var(--slide),width .6s var(--slide);pointer-events:none}
+.navpill button{position:relative;z-index:1;border:0;background:transparent;padding:10px 18px;border-radius:999px;font-style:italic;font-weight:800;font-size:15px;cursor:pointer;transition:background .35s var(--ease),color .35s var(--ease)}
 .navpill button:hover{background:rgba(255,255,255,.25)}
-.navpill button.on{background:var(--cream);box-shadow:0 4px 14px rgba(90,30,20,.15)}
+.navpill button.on:hover{background:transparent}
 
 /* Héros de l'accueil */
 .hero{max-width:1240px;margin:0 auto;padding:40px 24px 10px;display:flex;flex-wrap:wrap;gap:28px;align-items:center}
@@ -175,6 +177,14 @@ details form{margin-top:8px}
 @keyframes vt-out{to{opacity:0;transform:scale(.985);filter:blur(6px)}}
 @keyframes vt-in{from{opacity:0;transform:scale(1.015);filter:blur(8px)}}
 .enter{animation:vt-in .55s var(--ease) both}
+/* Glissement latéral entre les onglets du menu (Accueil → L'Imposteur → Règles) */
+/* L'ancien contenu glisse et s'efface, puis le nouveau arrive du côté opposé ; la pastille du menu glisse en même temps. */
+@keyframes sl-out-l{to{transform:translateX(-60px);opacity:0}}
+@keyframes sl-out-r{to{transform:translateX(60px);opacity:0}}
+@keyframes sl-in-r{from{transform:translateX(70px);opacity:0}}
+@keyframes sl-in-l{from{transform:translateX(-70px);opacity:0}}
+.out-next{animation:sl-out-l .3s cubic-bezier(.4,0,1,1) both}.out-prev{animation:sl-out-r .3s cubic-bezier(.4,0,1,1) both}
+.slide-next{animation:sl-in-r .65s var(--ease) both}.slide-prev{animation:sl-in-l .65s var(--ease) both}
 
 @media(max-width:760px){.foot{grid-template-columns:1fr}.foot .act,.foot .yellow{grid-column:1}.foot .yellow{justify-self:stretch}.board{grid-template-columns:repeat(auto-fill,minmax(130px,1fr))}.top{padding:12px 16px}.navpill button{padding:9px 12px;font-size:14px}.cta{display:none}}
 @media(max-width:420px){.board{grid-template-columns:repeat(2,minmax(0,1fr))}.logo{font-size:22px}}

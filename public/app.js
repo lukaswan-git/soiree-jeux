@@ -254,7 +254,21 @@ function localScore() {
 }
 
 // ---------- Affichage ----------
-let lastKey = "";
+let lastKey = "", lastMode = "";
+const NAVI = { hub: 0, imp: 1, local: 1, online: 1, rules: 2 };
+function setNav() {
+  const nav = mode === "local" || mode === "online" ? "imp" : mode;
+  document.querySelectorAll(".navpill [data-nav]").forEach(b => { const on = b.dataset.nav === nav; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  placeNavInd();
+}
+let slideTok = 0;
+function placeNavInd() {
+  const ind = $(".navind"), on = document.querySelector(".navpill button.on");
+  if (!ind || !on) return;
+  ind.style.left = on.offsetLeft + "px"; ind.style.width = on.offsetWidth + "px";
+}
+window.addEventListener("resize", placeNavInd);
+document.fonts && document.fonts.ready.then(placeNavInd);
 function screenKey() {
   if (mode === "online") return "online:" + (S ? S.game.phase : "wait");
   if (mode === "local") return "local:" + (L ? L.step : "setup") + (L && L.step === "reveal" ? L.i + ":" + L.show : "");
@@ -267,20 +281,43 @@ function paint() {
   card.className = "card" + (mode === "hub" ? " bare" : "");
   card.innerHTML = mode === "hub" ? hubHTML() : mode === "rules" ? rulesHTML() : mode === "imp" ? impHTML() : mode === "local" ? localHTML() : onlineHTML();
   if (card.querySelector(".board")) card.classList.add("wide");
-  const nav = mode === "local" || mode === "online" ? "imp" : mode;
-  document.querySelectorAll(".navpill [data-nav]").forEach(b => { const on = b.dataset.nav === nav; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  setNav();
   document.querySelectorAll("#app input[type=text]").forEach(i => { if (drafts[i.id] != null) i.value = drafts[i.id]; });
+  placeNavInd();
   tick();
   if (fid) { const i = document.getElementById(fid); if (i) { i.focus(); const l = i.value.length; try { i.setSelectionRange(l, l); } catch (e) {} } }
 }
 // Changement d'écran : transition douce (fondu + léger zoom), sinon simple mise à jour.
 function render() {
   const key = screenKey(), changed = key !== lastKey && lastKey !== "";
-  lastKey = key;
+  // Onglet différent : glissement vers la gauche ou la droite selon l'ordre du menu ; sinon fondu.
+  const a = NAVI[lastMode], b = NAVI[mode];
+  const dir = !changed || a === undefined || a === b ? "fade" : b > a ? "next" : "prev";
+  lastKey = key; lastMode = mode;
   const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
-  if (changed && !reduce && document.startViewTransition) { const t = document.startViewTransition(paint); [t.ready, t.finished, t.updateCallbackDone].forEach(pr => pr && pr.catch(() => {})); return; }
+  const els = () => [$("#app"), $("#hero")];
+  const clear = el => el.classList.remove("enter", "slide-next", "slide-prev", "out-next", "out-prev");
+  if (changed && !reduce && dir !== "fade") {
+    // Glissement entre onglets : sortie (0,3 s), puis entrée du nouvel écran (0,65 s).
+    const tok = ++slideTok;
+    setNav();
+    els().forEach(el => { clear(el); void el.offsetWidth; el.classList.add("out-" + dir); });
+    setTimeout(() => {
+      if (tok !== slideTok) return;
+      window.scrollTo(0, 0); paint();
+      els().forEach(el => { clear(el); void el.offsetWidth; el.classList.add("slide-" + dir); });
+    }, 290);
+    return;
+  }
+  slideTok++;
+  if (changed && !reduce && document.startViewTransition) {
+    const t = document.startViewTransition(paint);
+    [t.ready, t.updateCallbackDone, t.finished].forEach(pr => pr && pr.catch(() => {}));
+    return;
+  }
+  els().forEach(clear);
   paint();
-  if (changed && !reduce) { const c = $("#app"); c.classList.remove("enter"); void c.offsetWidth; c.classList.add("enter"); }
+  if (changed && !reduce) { const c = $("#app"); void c.offsetWidth; c.classList.add("enter"); }
 }
 const oneWord = s => s.trim().replace(/\s+/g, " ").slice(0, 24);
 A.ready.then(() => { if (pickAv) render(); });
@@ -316,9 +353,9 @@ document.addEventListener("submit", e => {
 });
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b || b.type === "checkbox") return; const act = b.dataset.act; err = "";
-  if (act === "menu") { leaveOnline(); mode = "hub"; window.scrollTo({ top: 0, behavior: "smooth" }); render(); }
-  if (act === "rules") { leaveOnline(); mode = "rules"; window.scrollTo({ top: 0, behavior: "smooth" }); render(); }
-  if (act === "imp") { leaveOnline(); mode = "imp"; window.scrollTo({ top: 0, behavior: "smooth" }); render(); }
+  if (act === "menu") { leaveOnline(); mode = "hub"; render(); }
+  if (act === "rules") { leaveOnline(); mode = "rules"; render(); }
+  if (act === "imp") { leaveOnline(); mode = "imp"; render(); }
   if (act === "create") enter(null);
   if (act === "leave") { leaveOnline(); mode = "imp"; render(); }
   if (act === "ostart") send("start");

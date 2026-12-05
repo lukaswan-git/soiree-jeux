@@ -63,7 +63,7 @@ window.BloksUI = ctx => {
   }
 
   // ---------- Affichage ----------
-  const mini = (pi, col, cs) => { const c = PIECES[pi], w = Math.max(...c.map(v => v[0])) + 1, h = Math.max(...c.map(v => v[1])) + 1;
+  const mini = (pi, col, cs, cells) => { const c = cells || PIECES[pi], w = Math.max(...c.map(v => v[0])) + 1, h = Math.max(...c.map(v => v[1])) + 1;
     return `<span class="bkmini" style="grid-template-columns:repeat(${w},${cs}px);grid-template-rows:repeat(${h},${cs}px)">${c.map(([x, y]) => `<i class="c${col}" style="grid-column:${x + 1};grid-row:${y + 1}"></i>`).join("")}</span>`; };
   function lobby(s) {
     const n = s.players.filter(p => p.on).length, ok = n === 2 || n === 4, cur = s.game.pal || "sorbet";
@@ -97,16 +97,16 @@ window.BloksUI = ctx => {
     if (!myCols.length) return `<div class="bktray"><p class="mut">Tu regardes la partie.</p></div>`;
     const col = myCol(s);
     const left = new Set(g.left[col]);
-    const pieces = PIECES.map((_, i) => `<button class="bkpiece ${sel === i ? "on" : ""} ${left.has(i) ? "" : "used"}" data-act="bksel" data-i="${i}" ${left.has(i) ? "" : "disabled"} aria-label="Pièce de ${PIECES[i].length} carré${PIECES[i].length > 1 ? "s" : ""}">${mini(i, col, 11)}</button>`).join("");
+    const pieces = PIECES.map((_, i) => `<button class="bkpiece ${sel === i ? "on" : ""} ${left.has(i) ? "" : "used"}" data-act="bksel" data-i="${i}" ${left.has(i) ? "" : "disabled"} aria-label="Pièce de ${PIECES[i].length} carré${PIECES[i].length > 1 ? "s" : ""}">${mini(i, col, 11, sel === i ? shape(i) : null)}</button>`).join("");
     const touch = !hoverDevice();
     const R = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const F = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v18M8 7l-5 5 5 5M16 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const ghostOk = g.mine && pinned && sel != null && valid(g, ghostCells(pinned));
     return `<div class="bktray"><div class="bktrayhead"><b>${g.mine ? `Tes pièces · <span class="sw c${col}"></span> ${NAMES[col]}` : `Tes pièces (${NAMES[col]})`}</b>
-      <div class="row"><button class="btn ghost sm" data-act="bkrot" ${sel == null ? "disabled" : ""}>${R} <span class="bklbl">Tourner</span>${touch ? "" : " <kbd>R</kbd>"}</button><button class="btn ghost sm" data-act="bkflip" ${sel == null ? "disabled" : ""}>${F} <span class="bklbl">Retourner</span>${touch ? "" : " <kbd>F</kbd>"}</button>
+      <div class="row"><button class="btn ghost sm" data-act="bkrot" ${sel == null ? "disabled" : ""}>${R} <span class="bklbl2">Tourner</span>${touch ? "" : " <kbd>R</kbd>"}</button><button class="btn ghost sm ${flip ? "on" : ""}" data-act="bkflip" ${sel == null ? "disabled" : ""} aria-pressed="${flip}">${F} <span class="bklbl2">Miroir</span>${touch ? "" : " <kbd>F</kbd>"}</button>
       ${touch ? `<button class="btn ghost sm" data-act="bkcancel" ${pinned ? "" : "disabled"}>Annuler</button><button class="btn sm" data-act="bkput" ${ghostOk ? "" : "disabled"}>Poser la pièce</button>` : ""}</div></div>
       <div class="bkpieces">${pieces}</div>
-      <p class="small mut bkhelp" style="margin:6px 0 0">${g.mine ? (touch ? "Choisis une pièce, touche une case pour la placer en aperçu, puis pose-la." : "Choisis une pièce, survole le plateau, molette ou R pour tourner, F pour retourner, clic pour poser, Échap pour annuler.") : "Pas ton tour : essaie tes pièces en fantôme pour préparer ton coup."}</p></div>`;
+      <p class="small mut bkhelp" style="margin:6px 0 0">${g.mine ? (touch ? "Choisis une pièce, touche une case pour la placer en aperçu, puis pose-la." : "Choisis une pièce, survole le plateau : molette ou R pour tourner, clic droit ou F pour le miroir, clic pour poser, Échap pour annuler.") : "Pas ton tour : essaie tes pièces en fantôme pour préparer ton coup."}</p></div>`;
   }
   function end(s) {
     const g = s.game, rank = [...g.players].sort((a, b) => b.score - a.score);
@@ -153,11 +153,13 @@ window.BloksUI = ctx => {
   }
   document.addEventListener("mouseover", e => { const c = e.target.closest && e.target.closest(".bkc"); if (!c || !hoverDevice()) return; hover = [+c.dataset.x, +c.dataset.y]; drawGhost(); });
   document.addEventListener("mouseout", e => { if (e.target.closest && e.target.closest("#bkboard") && !(e.relatedTarget && e.relatedTarget.closest && e.relatedTarget.closest("#bkboard"))) { hover = null; drawGhost(); } });
-  document.addEventListener("wheel", e => { if (sel == null || !(e.target.closest && e.target.closest("#bkboard"))) return; e.preventDefault(); rot = (rot + (e.deltaY > 0 ? 1 : 3)) % 4; drawGhost(); }, { passive: false });
+  document.addEventListener("wheel", e => { if (sel == null || !(e.target.closest && e.target.closest("#bkboard"))) return; e.preventDefault(); rot = (rot + (e.deltaY > 0 ? 1 : 3)) % 4; ctx.paint(); }, { passive: false });
+  // Clic droit sur le plateau : retourne la pièce en miroir.
+  document.addEventListener("contextmenu", e => { if (sel == null || !(e.target.closest && e.target.closest("#bkboard"))) return; e.preventDefault(); flip = !flip; ctx.paint(); });
   document.addEventListener("keydown", e => {
     const s = S(); if (!s || s.kind !== "bk" || !s.game || s.game.phase !== "play" || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
-    if ((e.key === "r" || e.key === "R") && sel != null) { rot = (rot + 1) % 4; drawGhost(); }
-    else if ((e.key === "f" || e.key === "F") && sel != null) { flip = !flip; drawGhost(); }
+    if ((e.key === "r" || e.key === "R") && sel != null) { rot = (rot + 1) % 4; ctx.paint(); }
+    else if ((e.key === "f" || e.key === "F") && sel != null) { flip = !flip; ctx.paint(); }
     else if (e.key === "Escape" && sel != null) { sel = null; pinned = null; ctx.paint(); }
   });
   function click(act, b) {

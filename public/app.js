@@ -115,6 +115,7 @@ function rulesHTML() {
   <p>2 ou 4 joueurs, en ligne, sur un plateau de 20 × 20 cases. 4 couleurs (orange, bleu, violet, vert-bleu), 21 pièces par couleur. À 4, chacun a une couleur ; à 2, chacun en joue deux en alternant.</p>
   <h3>Poser une pièce</h3><p>La première pièce de chaque couleur doit couvrir son coin de départ. Ensuite, chaque pièce doit toucher au moins une pièce de la même couleur <b>par un coin</b>, et jamais par un côté. Contre les autres couleurs, on peut se coller comme on veut.</p>
   <h3>Tourner et retourner</h3><p>Sur ordinateur : molette ou R pour tourner, clic droit ou F pour le miroir, clic pour poser. Sur téléphone : boutons Tourner et Miroir, puis « Poser la pièce ».</p>
+  <h3>Qui commence</h3><p>La couleur qui joue en premier est tirée au hasard, puis on tourne dans l'ordre des couleurs.</p>
   <h3>Chrono et fin de partie</h3><p>40 secondes par tour, sinon on passe son tour. Une couleur qui ne peut plus rien poser est bloquée jusqu'à la fin. La partie s'arrête quand plus personne ne peut jouer.</p>
   <h3>Les points</h3><ul><li>−1 par carré qui reste dans ta réserve.</li><li>+15 si tu as posé toutes tes pièces.</li><li>+5 de plus si ta dernière pièce était le carré seul.</li></ul>
   <div class="row" style="margin-top:20px"><button class="btn" data-act="bk">Jouer à Wajin Bloks</button></div>`;
@@ -175,6 +176,8 @@ function tick() {
   if (!els.length || !deadline) return;
   const left = Math.max(0, deadline - Date.now()), s = Math.ceil(left / 1000);
   els.forEach(el => { el.querySelector("b").textContent = s; el.style.setProperty("--p", (left / turnMs * 100).toFixed(1)); el.classList.toggle("low", s <= 10); });
+  // Plus que 5 secondes et c'est à moi : petit tremblement pour presser le joueur.
+  if (left > 0 && s <= 5 && (mode === "online" || peek)) { const k = turnKey(S); if (k && k !== lowShakeKey) { lowShakeKey = k; shake(); } }
   // Mode un seul téléphone : temps écoulé, le joueur passe son tour.
   if (mode === "local" && L && L.step === "clues" && left === 0) { const n = names.length, i = (L.first + L.t) % n; L.cl[i].push("—"); nextLocalTurn(); render(); }
 }
@@ -622,7 +625,8 @@ render();
 })();
 
 // ---------- Alerte « à toi de jouer » : petit tremblement de l'écran + son doux ----------
-let lastTurnKey = null, actx = null;
+let lastTurnKey = null, actx = null, lowShakeKey = null;
+function shake() { const m = document.querySelector("main"); if (m && !matchMedia("(prefers-reduced-motion: reduce)").matches) { m.classList.remove("turnshake"); void m.offsetWidth; m.classList.add("turnshake"); } }
 function turnKey(st) {
   const g = st && st.game, me = st && st.me;
   if (!g) return null;
@@ -654,9 +658,7 @@ function chime() {
 function turnAlert(st) {
   const k = turnKey(st);
   if (k && k !== lastTurnKey) {
-    chime();
-    const m = document.querySelector("main");
-    if (m && !matchMedia("(prefers-reduced-motion: reduce)").matches) { m.classList.remove("turnshake"); void m.offsetWidth; m.classList.add("turnshake"); }
+    chime(); shake();
   }
   lastTurnKey = k;
 }

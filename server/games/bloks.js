@@ -81,7 +81,7 @@ function newGame(room) {
   room.bk = {
     id: Date.now().toString(36), order, owner, board: Array.from({ length: N }, () => Array(N).fill(-1)),
     left: COLORS.map(() => PIECES.map((_, i) => i)), placed: COLORS.map(() => 0), out: COLORS.map(() => false),
-    pal: (room.bkOpt && room.bkOpt.pal) || "sorbet", last: COLORS.map(() => null), lastMove: null, turn: 0, moveNo: 1, phase: "play", deadline: Date.now() + TURN_MS
+    pal: (room.bkOpt && room.bkOpt.pal) || "sorbet", last: COLORS.map(() => null), lastMove: null, turn: Math.floor(Math.random() * 4), moveNo: 1, phase: "play", deadline: Date.now() + TURN_MS
   };
   return true;
 }

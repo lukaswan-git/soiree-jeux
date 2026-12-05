@@ -64,7 +64,7 @@ function hubHTML() {
   <h2>TOUS LES JEUX</h2>
   <div class="games">
     <button class="game glass" data-act="imp"><span class="n">01</span><h3>L'IMPOSTEUR</h3><p>3 à 10 joueurs · en ligne ou sur un seul téléphone</p><span class="go">Jouer</span></button>
-    <div class="game glass"><span class="n">02</span><h3>SKULL KING</h3><p>Le jeu de plis des pirates : annonce combien de plis tu vas remporter, puis tiens ton pari</p><span class="soonpill">Bientôt</span></div>
+    <div class="game glass"><span class="n">02</span><h3>WAJIN KING</h3><p>Le jeu de plis des pirates : annonce combien de plis tu vas remporter, puis tiens ton pari</p><span class="soonpill">Bientôt</span></div>
   </div>`;
 }
 function rulesHTML() {

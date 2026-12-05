@@ -55,10 +55,17 @@ window.WajinUI = ctx => {
     const ladder = small && !two ? [-2, -1, 0, 1, 2].map((d, i) => { const k = n + d; if (k < 1 || k > 15) return ""; return `<text x="16" y="${296 + i * 13}" font-size="${d ? 10 : 12}" font-weight="${d ? 500 : 800}" opacity="${d ? (Math.abs(d) > 1 ? .45 : .7) : 1}">${FR[k]}</text>`; }).join("") : "";
     return `<svg class="wnumsvg" viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><clipPath id="${id}o"><polygon points="${zo}"/></clipPath><clipPath id="${id}w"><polygon points="${zw}"/></clipPath></defs>
       <rect width="${W}" height="${H}" fill="#fff"/><polygon points="${zo}" fill="${col}"/>
-      <g clip-path="url(#${id}o)">${big("#fff")}</g><g clip-path="url(#${id}w)">${big(col)}</g>
+      ${two ? cross(id, String(n), col) : `<g clip-path="url(#${id}o)">${big("#fff")}</g><g clip-path="url(#${id}w)">${big(col)}</g>`}
       <text x="16" y="${small ? 40 : 62}" font-size="${small ? 30 : 56}" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif">${n}</text>
-      ${small ? `<text transform="translate(28 ${two ? 150 : 206}) rotate(-90)" font-size="11" font-weight="800" letter-spacing="2.2" fill="#fff" font-family="Plus Jakarta Sans,sans-serif">${FR[n].toUpperCase()}</text>
+      ${small ? `<text transform="${two ? "translate(222 24) rotate(90)" : "translate(28 206) rotate(-90)"}" font-size="11" font-weight="800" letter-spacing="2.2" fill="#fff" font-family="Plus Jakarta Sans,sans-serif">${FR[n].toUpperCase()}</text>
       <g fill="${col}" font-family="Plus Jakarta Sans,sans-serif">${ladder}</g>` : ""}</svg>`;
+  }
+  // 10 à 14 : les deux chiffres se chevauchent, leur croisement s'inverse.
+  function cross(id, n, col) {
+    const F = 'font-family="Archivo Black,Anton,Impact,sans-serif" font-size="300" text-anchor="middle"';
+    const t1 = `x="110" y="250" ${F}`, t2 = `x="170" y="352" ${F}`;
+    const zone = (base, ink) => `<text ${t1} fill="${ink}">${n[0]}</text><text ${t2} fill="${ink}">${n[1]}</text><g clip-path="url(#${id}d)"><text ${t2} fill="${base}">${n[1]}</text></g>`;
+    return `<defs><clipPath id="${id}d"><text ${t1}>${n[0]}</text></clipPath></defs><g clip-path="url(#${id}o)">${zone(col, "#fff")}</g><g clip-path="url(#${id}w)">${zone("#fff", col)}</g>`;
   }
   function cardHTML(id, o = {}) {
     const c = kindOf(id), w = o.w || 96;

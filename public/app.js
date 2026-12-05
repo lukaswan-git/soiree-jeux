@@ -35,6 +35,8 @@ let L = null, localWhite = store.get("imp-white", "0") === "1";
 
 // ---------- Connexion au serveur ----------
 const socket = typeof io === "function" ? io() : null;
+// Musique partagée du salon (en bas à gauche).
+const MU = window.MusicUI ? window.MusicUI({ esc: v => esc(v), send: (ev, val, cb) => socket && socket.emit(ev, val, cb || (() => {})) }) : null;
 const send = (ev, val) => socket && socket.emit(ev, val, r => { if (r && r.error) { err = esc(r.error); render(); } });
 if (socket) {
   socket.on("state", st => {
@@ -45,6 +47,7 @@ if (socket) {
     if (mode === "online") render();
     if (mode === "online" || peek) turnAlert(st);
   });
+  socket.on("music", m => MU && MU.set(m));
   socket.on("disconnect", () => { if (mode === "online") $("#banner").hidden = false; });
   socket.on("connect", () => {
     $("#banner").hidden = true;
@@ -65,7 +68,7 @@ function enter(c, kind) {
 }
 // peek : on lit les règles depuis un salon, sans le quitter.
 let peek = false;
-function leaveOnline() { if (socket && (mode === "online" || peek)) socket.emit("leave"); peek = false; S = null; code = ""; pickAv = false; previewAv = null; }
+function leaveOnline() { if (socket && (mode === "online" || peek)) socket.emit("leave"); peek = false; if (MU) MU.reset(); S = null; code = ""; pickAv = false; previewAv = null; }
 
 // ---------- Morceaux d'écran ----------
 function hubHTML() {
@@ -381,6 +384,7 @@ function paint() {
   card.classList.toggle("bare", mode === "hub");
   card.classList.toggle("wide", !!cur.querySelector(".board,.wkt,.rend,.bkwrap"));
   setNav();
+  if (MU) MU.show((mode === "online" || peek) && !!S);
   cur.querySelectorAll("input[type=text]").forEach(i => { if (drafts[i.id] != null) i.value = drafts[i.id]; });
   tick();
   if (mode === "online" && S && S.kind === "bk") BK.after();

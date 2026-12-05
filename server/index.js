@@ -7,6 +7,7 @@ const { Server } = require("socket.io");
 const imposteur = require("./games/imposteur");
 const wajin = require("./games/wajin");
 const bloks = require("./games/bloks");
+const music = require("./music");
 const WORDS = require("./words");
 
 const PUBLIC = path.join(__dirname, "..", "public");
@@ -123,6 +124,7 @@ io.on("connection", socket => {
     }
     if (r.timer) { clearTimeout(r.timer); r.timer = null; }
     room = r; me = p; socket.join(r.code);
+    socket.emit("music", music.view(r));
     return null;
   }
 
@@ -220,6 +222,18 @@ io.on("connection", socket => {
       r.timer = setTimeout(() => rooms.delete(r.code), 10 * 60 * 1000);
     } else broadcast(r);
   }
+  // Musique partagée : tout joueur du salon peut proposer, mettre en pause ou passer un morceau.
+  const sendMusic = r => io.to(r.code).emit("music", music.view(r));
+  socket.on("mu:add", async (d, ack) => {
+    const r = room; if (!r || !me) return;
+    const err = await music.add(r, d && d.url, me.name);
+    if (typeof ack === "function") ack({ error: err });
+    if (!err) sendMusic(r);
+  });
+  socket.on("mu:toggle", () => { if (room) { music.toggle(room); sendMusic(room); } });
+  socket.on("mu:skip", () => { if (room) { music.next(room); sendMusic(room); } });
+  socket.on("mu:ended", n => { if (room) { music.ended(room, n); sendMusic(room); } });
+  socket.on("mu:remove", i => { if (room) { music.remove(room, i); sendMusic(room); } });
   socket.on("leave", () => leave(true));
   socket.on("disconnect", () => leave(false));
 });

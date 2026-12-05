@@ -15,7 +15,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 let mode = "hub"; // hub | imp | local | online
 let err = "", S = null, code = "", pickAv = false;
 const drafts = { pseudo: store.get("imp-name", "") };
-let myAv = store.get("imp-av", "h0");
+let myAv = store.get("imp-av", "");
 let pid = store.get("imp-pid", "");
 if (!/^[a-z0-9]{8,32}$/.test(pid)) { pid = Array.from(crypto.getRandomValues(new Uint8Array(12)), b => (b % 36).toString(36)).join(""); store.set("imp-pid", pid); }
 let names = []; try { names = JSON.parse(store.get("imp-names", "[]")); if (!Array.isArray(names)) names = []; } catch (e) { names = []; }
@@ -67,7 +67,7 @@ function rulesHTML() {
   <div class="row" style="margin-top:20px"><button class="btn" data-act="imp">Jouer à L'Imposteur</button></div></div>`;
 }
 function impHTML() {
-  return `<button class="back" data-act="menu"><span aria-hidden="true">←</span> Accueil</button><h2>L'Imposteur</h2><p class="mut">Chacun reçoit un mot. Un joueur a un mot proche mais différent, et à partir de 4 joueurs un Mr White peut n'avoir que le thème. Chacun donne un indice, deux tours de suite, puis on vote.</p>
+  return `<h2>L'Imposteur</h2><p class="mut">Chacun reçoit un mot. Un joueur a un mot proche mais différent, et à partir de 4 joueurs un Mr White peut n'avoir que le thème. Chacun donne un indice, deux tours de suite, puis on vote.</p>
   <div class="modes">
     <div class="mode"><h3>En ligne, chacun son appareil</h3>
       <label for="pseudo">Ton pseudo</label><input type="text" id="pseudo" maxlength="16" autocomplete="off">
@@ -102,7 +102,7 @@ function board(cols) {
     ${p.btns || ""}</div>`).join("")}</div>`;
 }
 const timerHTML = () => `<div class="timer" data-timer><span class="ring"></span><b>40</b></div>`;
-function foot(center) { return `<div class="foot"><div class="act">${center}</div><button class="btn yellow" data-act="menu">Retour au menu</button></div>`; }
+function foot(center) { return `<div class="foot"><div class="act">${center}</div></div>`; }
 function clueZone(mine, who, id, round, white) {
   return mine
     ? `<form data-form="${id === "clue" ? "oclue" : "lclue"}" class="stackc"><label for="${id}">${who ? esc(who) + ", à" : "À"} toi ! Ton indice (un seul mot) · tour ${round} sur 2</label><div class="row">${timerHTML()}<input type="text" id="${id}" class="grow" maxlength="24" autocomplete="off"><button class="btn">Valider</button></div>${err ? `<div class="err">${err}</div>` : ""}</form>`
@@ -199,11 +199,12 @@ function localStart() {
   L = Object.assign(L || { sc: {} }, { d, step: "reveal", i: 0, show: false, cl: names.map(() => []), t: 0, first, out: null, outW: null, guess: null, guessOk: false });
 }
 function nextLocalTurn() { L.t++; drafts.lclue = ""; err = ""; if (L.t >= 2 * names.length) L.step = "vote"; else startTimer(turnMs, 40000); }
-const lAv = i => "h" + (i % A.count);
+const lOff = Math.floor(Math.random() * 100); // avatars différents d'une session à l'autre
+const lAv = i => A.at(i + lOff);
 function localHTML() {
   const badge = `<span class="badge">L'Imposteur · un seul téléphone</span>`;
   if (!L || L.step === "setup") {
-    return `<div class="row" style="justify-content:space-between"><button class="back" data-act="imp"><span aria-hidden="true">←</span> Retour</button>${badge}</div>
+    return `<div class="row">${badge}</div>
     <h2 style="margin-top:14px">Qui joue&nbsp;?</h2><p class="mut">Ajoute de 3 à 10 joueurs. Vous vous passerez le téléphone.</p>
     <form data-form="addname" class="row" style="margin-top:10px"><input type="text" id="newname" class="grow" maxlength="16" placeholder="Pseudo" autocomplete="off" aria-label="Pseudo du joueur"><button class="btn ghost" ${names.length >= 10 ? "disabled" : ""}>Ajouter</button></form>
     <div class="pls">${names.map((n, i) => `<button class="pl" data-act="rmname" data-i="${i}" aria-label="Retirer ${esc(n)}">${av(lAv(i), 44)}<span class="nm">${esc(n)}</span><small>retirer</small></button>`).join("")}</div>
@@ -265,6 +266,7 @@ window.addEventListener("popstate", e => {
 });
 const NAVI = { hub: 0, imp: 1, local: 1, online: 1, rules: 2 };
 function setNav() {
+  const bb = $("#backbtn"); if (bb) { bb.classList.toggle("hide", mode === "hub"); bb.tabIndex = mode === "hub" ? -1 : 0; }
   const nav = mode === "local" || mode === "online" ? "imp" : mode;
   document.querySelectorAll(".navpill [data-nav]").forEach(b => { const on = b.dataset.nav === nav; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   placeNavInd();
@@ -355,7 +357,7 @@ function render() {
   pushSlide(back);
 }
 const oneWord = s => s.trim().replace(/\s+/g, " ").slice(0, 24);
-A.ready.then(() => { if (pickAv) render(); });
+A.ready.then(() => { if (pickAv || mode === "local") paint(); });
 
 document.addEventListener("input", e => { if (e.target.id && e.target.type === "text") drafts[e.target.id] = e.target.value; });
 document.addEventListener("change", e => {
@@ -390,6 +392,7 @@ document.addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b || b.type === "checkbox") return; const act = b.dataset.act; err = "";
   if (["leave", "lsetup", "olobby"].includes(act) || (act === "imp" && (mode === "local" || mode === "online"))) goBack = true;
   if (act === "menu") { leaveOnline(); mode = "hub"; render(); }
+  if (act === "back") { if (mode !== "hub") { try { history.back(); } catch (x) { leaveOnline(); mode = "hub"; render(); } } }
   if (act === "rules") { leaveOnline(); mode = "rules"; render(); }
   if (act === "imp") { leaveOnline(); mode = "imp"; render(); }
   if (act === "create") enter(null);

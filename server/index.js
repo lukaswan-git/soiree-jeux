@@ -20,8 +20,7 @@ function customAvatars() {
   try { return fs.readdirSync(AV_DIR).filter(f => /^[\w.-]+\.(png|jpe?g|webp|gif)$/i.test(f)).sort(); } catch (e) { return []; }
 }
 const AVATARS = customAvatars();
-const HEROES = 12; // nombre d'avatars de héros dessinés (h0 à h11)
-const validAv = a => typeof a === "string" && ((/^h\d{1,2}$/.test(a) && +a.slice(1) < HEROES) || (a.startsWith("img:") && AVATARS.includes(a.slice(4))));
+const validAv = a => typeof a === "string" && a.startsWith("img:") && AVATARS.includes(a.slice(4));
 app.get("/api/avatars", (req, res) => res.json(AVATARS));
 app.get("/api/words", (req, res) => res.json(WORDS));
 
@@ -38,10 +37,12 @@ function newCode() {
   return c;
 }
 
-function freeHero(room) {
-  const used = new Set(room.players.map(p => p.av));
-  for (let i = 0; i < HEROES; i++) if (!used.has("h" + i)) return "h" + i;
-  return "h0";
+// Un avatar libre au hasard parmi les images (si toutes sont prises, on en réutilise une).
+function freeAvatar(room) {
+  const used = new Set(room.players.filter(p => p.on).map(p => p.av));
+  const free = AVATARS.filter(f => !used.has("img:" + f));
+  const pool = free.length ? free : AVATARS;
+  return pool.length ? "img:" + pool[Math.floor(Math.random() * pool.length)] : null;
 }
 
 function ensureHost(room) {
@@ -85,7 +86,7 @@ io.on("connection", socket => {
     let p = r.players.find(x => x.pid === pid);
     if (!p) {
       if (r.players.filter(x => x.on).length >= MAX_PLAYERS) return "La partie est pleine (10 joueurs maximum).";
-      p = { pid, name, av: validAv(av) && !r.players.some(x => x.av === av) ? av : freeHero(r), on: true, sid: socket.id };
+      p = { pid, name, av: validAv(av) && !r.players.some(x => x.on && x.av === av) ? av : freeAvatar(r), on: true, sid: socket.id };
       r.players.push(p);
     } else {
       p.on = true; p.sid = socket.id; if (name) p.name = name;

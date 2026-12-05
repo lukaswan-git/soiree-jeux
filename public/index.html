@@ -3,23 +3,46 @@
 <head>
 <meta charset="utf-8">
 <meta name="viewport" content="width=device-width,initial-scale=1">
+<meta name="theme-color" content="#F27B4E">
 <title>Soirée Jeux</title>
 <meta name="description" content="Jeux d'ambiance en ligne entre amis : L'Imposteur et bientôt d'autres.">
 <link rel="preconnect" href="https://fonts.googleapis.com">
 <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<link href="https://fonts.googleapis.com/css2?family=Anton&family=Plus+Jakarta+Sans:ital,wght@0,400;0,600;0,800;1,700;1,800&display=swap" rel="stylesheet">
 <link rel="stylesheet" href="style.css">
 </head>
 <body>
-<header>
-  <button class="logo" data-act="menu" aria-label="Retour au menu"><b>?</b>Soirée Jeux</button>
-  <div class="row"><span class="tag">Jeux d'ambiance entre amis</span><button class="btn ghost menu" data-act="menu">&#8962; Menu</button></div>
+<div class="orbs" aria-hidden="true"><span class="orb o1"></span><span class="orb o2"></span><span class="orb o3"></span></div>
+
+<header class="top">
+  <button class="logo" data-act="menu" aria-label="Retour à l'accueil">SOIRÉE JEUX</button>
+  <nav class="glass navpill" aria-label="Navigation principale">
+    <button data-act="menu" data-nav="hub">Accueil</button>
+    <button data-act="imp" data-nav="imp">L'Imposteur</button>
+    <button data-act="rules" data-nav="rules">Règles</button>
+  </nav>
+  <button class="btn glass cta" data-act="imp">Créer une partie</button>
 </header>
 
 <section class="hero" id="hero">
-  <div class="wall"><svg id="lineup" viewBox="0 0 1000 375" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Une rangée de suspects devant une toise, l'un d'eux porte un chapeau"></svg></div>
-  <h1>Des jeux pour vos soirées. <span>Qui ment&nbsp;?</span></h1>
-  <p>Créez une partie, partagez le code, et jouez chacun sur votre téléphone ou votre PC.</p>
+  <div class="hero-side">
+    <details><summary>Comment jouer <span aria-hidden="true">+</span></summary><p>Chacun reçoit un mot secret. Un joueur, l'imposteur, a un mot proche mais différent, sans le savoir. Chacun donne un indice, deux tours de suite, puis on vote.</p></details>
+    <details><summary>Mode Mr White <span aria-hidden="true">+</span></summary><p>À partir de 4 joueurs, un Mr White n'a que le thème. S'il est démasqué, il a une chance de deviner le mot des innocents.</p></details>
+    <details><summary>Les points <span aria-hidden="true">+</span></summary><p>Innocents +1 si l'imposteur est démasqué, +1 si Mr White l'est sans deviner. Imposteur +2 s'il s'en sort. Mr White +3 s'il s'en sort ou devine.</p></details>
+  </div>
+  <div class="stage" aria-hidden="true">
+    <div class="bigword">IMPOSTEUR</div>
+    <div class="glass wordcard"><span class="lbl">TON MOT</span><span class="w">PIZZA</span><span class="sub">Garde-le secret</span></div>
+    <span class="glass bubble float b1">« four »</span>
+    <span class="glass bubble float2 b2">« italie »</span>
+    <span class="glass bubble float b3">« fromage »</span>
+  </div>
+  <div class="hero-intro">
+    <div class="num">01</div>
+    <span class="rule"></span>
+    <p>Un mot pour tous, un mot différent pour l'intrus, et un Mr White qui n'a que le thème.</p>
+    <button class="btn" data-act="imp">Jouer à L'Imposteur</button>
+  </div>
 </section>
 
 <main><div class="card" id="app"><p class="mut">Chargement…</p></div></main>

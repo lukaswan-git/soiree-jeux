@@ -11,13 +11,6 @@ let PAIRS = [["chat", "chien", "Animaux"], ["café", "thé", "Boissons"], ["pizz
 fetch("/api/words").then(r => r.ok ? r.json() : null).then(l => { if (Array.isArray(l) && l.length) PAIRS = l.filter(p => Array.isArray(p) && p.length >= 2); }).catch(() => {});
 const pick = a => a[Math.floor(Math.random() * a.length)];
 
-// Héros du line-up de l'accueil
-{
-  let s = ""; for (let i = 0; i <= 6; i++) { const y = 375 - i * 55; s += `<line x1="0" x2="1000" y1="${y}" y2="${y}" stroke="#ffd23f" stroke-opacity="${i % 2 ? ".18" : ".35"}" stroke-width="${i % 2 ? 1 : 2}"/><text x="16" y="${y - 8}" fill="#ffd23f" fill-opacity=".55" font-family="Outfit" font-size="16">${140 + i * 10} cm</text>`; }
-  [150, 300, 450, 600, 750, 880].forEach((x, i) => { const dy = (i % 2) * 14; s += `<svg x="${x - 75}" y="${120 + dy}" width="150" height="240" viewBox="0 0 60 70">${A.hero([0, 2, 4, 9, 1, 7][i])}</svg><rect x="${x - 26}" y="${300 + dy}" width="52" height="24" rx="4" fill="#0b1f36"/><text x="${x}" y="${317 + dy}" text-anchor="middle" fill="#f3f6fa" font-family="Outfit" font-weight="800" font-size="14">N°${i + 1}</text>`; });
-  $("#lineup").innerHTML = s;
-}
-
 // ---------- État ----------
 let mode = "hub"; // hub | imp | local | online
 let err = "", S = null, code = "", pickAv = false;
@@ -55,12 +48,23 @@ function leaveOnline() { if (socket && mode === "online") socket.emit("leave"); 
 
 // ---------- Morceaux d'écran ----------
 function hubHTML() {
-  return `<h2>Choisis un jeu</h2>
+  return `<div class="dotsrow"><i class="on"></i><i></i><i></i><span>01 / 03 · LES JEUX</span></div>
+  <h2>TOUS LES JEUX</h2>
   <div class="games">
-    <button class="game" data-act="imp"><span class="ico">${av("h9", 52)}</span><h3>L'Imposteur</h3><span class="mut small">Tout le monde a le même mot, sauf un. Démasquez-le !</span></button>
-    <div class="game soon"><span class="ico">${av("h4", 52)}</span><h3>Quiz culture</h3><span class="mut small">Bientôt disponible</span></div>
-    <div class="game soon"><span class="ico">${av("h3", 52)}</span><h3>Géo quiz</h3><span class="mut small">Bientôt disponible</span></div>
+    <button class="game glass" data-act="imp"><span class="n">01</span><h3>L'IMPOSTEUR</h3><p>3 à 10 joueurs · en ligne ou sur un seul téléphone</p><span class="go">Jouer</span></button>
+    <div class="game glass"><span class="n">02</span><h3>QUIZ CULTURE</h3><p>Culture générale en temps réel</p><span class="soonpill">Bientôt</span></div>
+    <div class="game glass"><span class="n">03</span><h3>GÉO QUIZ</h3><p>Drapeaux, capitales et cartes</p><span class="soonpill">Bientôt</span></div>
   </div>`;
+}
+function rulesHTML() {
+  return `<div class="rules"><h2>RÈGLES DE L'IMPOSTEUR</h2>
+  <p>De 3 à 10 joueurs, en ligne (chacun sur son appareil) ou sur un seul téléphone qu'on se passe.</p>
+  <h3>Le principe</h3><p>Tout le monde reçoit le même mot secret, sauf l'imposteur, qui reçoit un mot proche (par exemple « pizza » et « burger »). L'imposteur ne sait pas qu'il est l'imposteur.</p>
+  <h3>Mr White</h3><p>À partir de 4 joueurs, l'hôte peut ajouter un Mr White : il n'a pas de mot, seulement le thème (par exemple « Nourriture »). Il ne commence jamais.</p>
+  <h3>Les indices</h3><p>Chacun son tour, chaque joueur écrit un indice d'un seul mot, deux tours de suite. Il a 40 secondes, sinon il passe son tour. Interdit de donner son propre mot.</p>
+  <h3>Le vote</h3><p>Chacun désigne l'imposteur, et s'il y a un Mr White, un autre joueur comme Mr White. Si Mr White est démasqué, il a une seule chance de deviner le mot des innocents.</p>
+  <h3>Les points</h3><ul><li>Innocents : +1 chacun si l'imposteur est démasqué, et +1 si Mr White est démasqué sans deviner le mot.</li><li>Imposteur : +2 s'il s'en sort.</li><li>Mr White : +3 s'il s'en sort ou s'il devine le mot.</li></ul>
+  <div class="row" style="margin-top:20px"><button class="btn" data-act="imp">Jouer à L'Imposteur</button></div></div>`;
 }
 function impHTML() {
   return `<h2>L'Imposteur</h2><p class="mut">Chacun reçoit un mot. Un joueur a un mot proche mais différent, et à partir de 4 joueurs un Mr White peut n'avoir que le thème. Chacun donne un indice, deux tours de suite, puis on vote.</p>
@@ -119,8 +123,8 @@ function voteBtns(id, myI, myW, needW) {
 }
 function resultLines(R) {
   const l = [];
-  l.push(R.found ? ["var(--ok)", `Imposteur démasqué : c'était ${esc(R.impName)} !`] : ["var(--co)", `L'imposteur s'en sort : c'était ${esc(R.impName)}.`]);
-  if (R.white) l.push(R.whiteFound ? (R.guessOk ? ["var(--y)", `Mr White (${esc(R.whiteName)}) a été démasqué… mais il a deviné le mot !`] : ["var(--ok)", `Mr White démasqué : c'était ${esc(R.whiteName)} !`]) : ["var(--co)", `Mr White s'en sort : c'était ${esc(R.whiteName)}.`]);
+  l.push(R.found ? ["var(--ok)", `Imposteur démasqué : c'était ${esc(R.impName)} !`] : ["var(--bad)", `L'imposteur s'en sort : c'était ${esc(R.impName)}.`]);
+  if (R.white) l.push(R.whiteFound ? (R.guessOk ? ["var(--ink)", `Mr White (${esc(R.whiteName)}) a été démasqué… mais il a deviné le mot !`] : ["var(--ok)", `Mr White démasqué : c'était ${esc(R.whiteName)} !`]) : ["var(--bad)", `Mr White s'en sort : c'était ${esc(R.whiteName)}.`]);
   return l.map(([c, t], i) => i ? `<p class="big" style="color:${c};margin:8px 0 0">${t}</p>` : `<h2 style="margin-top:6px;color:${c}">${t}</h2>`).join("");
 }
 
@@ -250,13 +254,33 @@ function localScore() {
 }
 
 // ---------- Affichage ----------
-function render() {
+let lastKey = "";
+function screenKey() {
+  if (mode === "online") return "online:" + (S ? S.game.phase : "wait");
+  if (mode === "local") return "local:" + (L ? L.step : "setup") + (L && L.step === "reveal" ? L.i + ":" + L.show : "");
+  return mode;
+}
+function paint() {
   const a = document.activeElement, fid = a && a.id && a.tagName === "INPUT" && a.type === "text" ? a.id : null;
   $("#hero").hidden = mode !== "hub";
-  $("#app").innerHTML = mode === "hub" ? hubHTML() : mode === "imp" ? impHTML() : mode === "local" ? localHTML() : onlineHTML();
+  const card = $("#app");
+  card.className = "card" + (mode === "hub" ? " bare" : "");
+  card.innerHTML = mode === "hub" ? hubHTML() : mode === "rules" ? rulesHTML() : mode === "imp" ? impHTML() : mode === "local" ? localHTML() : onlineHTML();
+  if (card.querySelector(".board")) card.classList.add("wide");
+  const nav = mode === "local" || mode === "online" ? "imp" : mode;
+  document.querySelectorAll(".navpill [data-nav]").forEach(b => { const on = b.dataset.nav === nav; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   document.querySelectorAll("#app input[type=text]").forEach(i => { if (drafts[i.id] != null) i.value = drafts[i.id]; });
   tick();
   if (fid) { const i = document.getElementById(fid); if (i) { i.focus(); const l = i.value.length; try { i.setSelectionRange(l, l); } catch (e) {} } }
+}
+// Changement d'écran : transition douce (fondu + léger zoom), sinon simple mise à jour.
+function render() {
+  const key = screenKey(), changed = key !== lastKey && lastKey !== "";
+  lastKey = key;
+  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+  if (changed && !reduce && document.startViewTransition) { const t = document.startViewTransition(paint); [t.ready, t.finished, t.updateCallbackDone].forEach(pr => pr && pr.catch(() => {})); return; }
+  paint();
+  if (changed && !reduce) { const c = $("#app"); c.classList.remove("enter"); void c.offsetWidth; c.classList.add("enter"); }
 }
 const oneWord = s => s.trim().replace(/\s+/g, " ").slice(0, 24);
 A.ready.then(() => { if (pickAv) render(); });
@@ -292,8 +316,9 @@ document.addEventListener("submit", e => {
 });
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b || b.type === "checkbox") return; const act = b.dataset.act; err = "";
-  if (act === "menu") { leaveOnline(); mode = "hub"; window.scrollTo(0, 0); render(); }
-  if (act === "imp") { leaveOnline(); mode = "imp"; render(); }
+  if (act === "menu") { leaveOnline(); mode = "hub"; window.scrollTo({ top: 0, behavior: "smooth" }); render(); }
+  if (act === "rules") { leaveOnline(); mode = "rules"; window.scrollTo({ top: 0, behavior: "smooth" }); render(); }
+  if (act === "imp") { leaveOnline(); mode = "imp"; window.scrollTo({ top: 0, behavior: "smooth" }); render(); }
   if (act === "create") enter(null);
   if (act === "leave") { leaveOnline(); mode = "imp"; render(); }
   if (act === "ostart") send("start");

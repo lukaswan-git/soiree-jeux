@@ -101,10 +101,10 @@ window.BloksUI = ctx => {
     const F = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v18M8 7l-5 5 5 5M16 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const ghostOk = pinned && sel != null && valid(g, ghostCells(pinned));
     return `<div class="bktray"><div class="bktrayhead"><b>${g.mine ? `Tes pièces · <span class="sw c${col}"></span> ${NAMES[col]}` : `Tes pièces (${NAMES[col]})`}</b>
-      <div class="row"><button class="btn ghost sm" data-act="bkrot" ${sel == null ? "disabled" : ""}>${R} Tourner${touch ? "" : " <kbd>R</kbd>"}</button><button class="btn ghost sm" data-act="bkflip" ${sel == null ? "disabled" : ""}>${F} Retourner${touch ? "" : " <kbd>F</kbd>"}</button>
+      <div class="row"><button class="btn ghost sm" data-act="bkrot" ${sel == null ? "disabled" : ""}>${R} <span class="bklbl">Tourner</span>${touch ? "" : " <kbd>R</kbd>"}</button><button class="btn ghost sm" data-act="bkflip" ${sel == null ? "disabled" : ""}>${F} <span class="bklbl">Retourner</span>${touch ? "" : " <kbd>F</kbd>"}</button>
       ${touch ? `<button class="btn ghost sm" data-act="bkcancel" ${pinned ? "" : "disabled"}>Annuler</button><button class="btn sm" data-act="bkput" ${ghostOk ? "" : "disabled"}>Poser la pièce</button>` : ""}</div></div>
       <div class="bkpieces">${pieces}</div>
-      <p class="small mut" style="margin:6px 0 0">${g.mine ? (touch ? "Choisis une pièce, touche une case pour la placer en aperçu, puis pose-la." : "Choisis une pièce, survole le plateau, molette ou R pour tourner, F pour retourner, clic pour poser, Échap pour annuler.") : "Attends ton tour."}</p></div>`;
+      <p class="small mut bkhelp" style="margin:6px 0 0">${g.mine ? (touch ? "Choisis une pièce, touche une case pour la placer en aperçu, puis pose-la." : "Choisis une pièce, survole le plateau, molette ou R pour tourner, F pour retourner, clic pour poser, Échap pour annuler.") : "Attends ton tour."}</p></div>`;
   }
   function end(s) {
     const g = s.game, rank = [...g.players].sort((a, b) => b.score - a.score);

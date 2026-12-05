@@ -338,7 +338,7 @@ window.addEventListener("popstate", e => {
   if (target === "local" && !L) target = "imp";
   leaveOnline(); fromPop = true; mode = target; render(); fromPop = false;
 });
-const NAVI = { hub: 0, imp: 1, local: 1, wk: 2, bk: 2.5, rules: 3 };
+const NAVI = { hub: 0, imp: 1, local: 1, wk: 2, bk: 3, rules: 4 };
 const navKey = () => mode === "online" ? (S && (S.kind === "wk" || S.kind === "bk") ? S.kind : "imp") : mode === "local" ? "imp" : mode;
 function setNav() {
   const bb = $("#backbtn"); if (bb) { bb.classList.toggle("hide", mode === "hub"); bb.tabIndex = mode === "hub" ? -1 : 0; }

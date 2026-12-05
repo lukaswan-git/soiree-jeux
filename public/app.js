@@ -13,7 +13,7 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 
 // ---------- État ----------
 let mode = "hub"; // hub | imp | local | online
-let err = "", S = null, code = "", pickAv = false;
+let err = "", S = null, code = "", pickAv = false, previewAv = null;
 const drafts = { pseudo: store.get("imp-name", "") };
 let myAv = store.get("imp-av", "");
 let pid = store.get("imp-pid", "");
@@ -44,7 +44,7 @@ function enter(c) {
     code = r.code; err = ""; mode = "online"; render();
   });
 }
-function leaveOnline() { if (socket && mode === "online") socket.emit("leave"); S = null; code = ""; pickAv = false; }
+function leaveOnline() { if (socket && mode === "online") socket.emit("leave"); S = null; code = ""; pickAv = false; previewAv = null; }
 
 // ---------- Morceaux d'écran ----------
 function hubHTML() {
@@ -132,7 +132,13 @@ function lobbyExtras() {
   const n = S.players.filter(p => p.on).length, taken = new Set(S.players.filter(p => p.on && p.pid !== S.me).map(p => p.av));
   const meP = S.players.find(p => p.pid === S.me) || {};
   let h = `<div class="row" style="margin:6px 0 4px"><button class="btn ghost" data-act="avtoggle">${av(meP.av, 28)} ${pickAv ? "Fermer" : "Changer d'avatar"}</button></div>`;
-  if (pickAv) h += `<div class="avgrid">${A.all().map(a => `<button class="avopt ${a === meP.av ? "sel" : ""}" data-act="avpick" data-av="${esc(a)}" ${taken.has(a) ? "disabled" : ""} aria-label="Avatar">${av(a, 46)}</button>`).join("")}</div>`;
+  if (pickAv) {
+    // Aperçu : un clic choisit l'avatar à prévisualiser, « Appliquer » le valide.
+    const pv = previewAv || meP.av, name = A.name(pv);
+    h += `<div class="avpreview"><div class="avbig">${av(pv, 96)}</div><div class="avinfo"><b>${esc(name)}</b><span class="small mut">${pv === meP.av ? "Ton avatar actuel" : "Aperçu"}</span></div>
+    <div class="row"><button class="btn" data-act="avapply" ${pv === meP.av || taken.has(pv) ? "disabled" : ""}>Appliquer</button><button class="btn ghost" data-act="avcancel">Annuler</button></div></div>`;
+    h += `<div class="avgrid">${A.all().map(a => `<button class="avopt ${a === pv ? "sel" : ""} ${a === meP.av ? "mine" : ""}" data-act="avpick" data-av="${esc(a)}" ${taken.has(a) ? "disabled" : ""} aria-label="${esc(A.name(a))}" aria-pressed="${a === pv}">${av(a, 46)}</button>`).join("")}</div>`;
+  }
   if (S.isHost) {
     h += `<div class="opts"><label class="switch"><input type="checkbox" data-act="white" ${S.opt.white ? "checked" : ""} ${n < 4 ? "disabled" : ""}> <span>Mode <b>Mr White</b> ${n < 4 ? '<span class="mut small">(à partir de 4 joueurs)</span>' : ""}</span></label>
     <details ${S.customSet ? "open" : ""}><summary>Mots personnalisés pour la prochaine manche</summary>
@@ -401,8 +407,10 @@ document.addEventListener("click", e => {
   if (act === "olobby") send("lobby");
   if (act === "ovote") send("vote", b.dataset.id);
   if (act === "ovotew") send("votew", b.dataset.id);
-  if (act === "avtoggle") { pickAv = !pickAv; render(); }
-  if (act === "avpick") { myAv = b.dataset.av; store.set("imp-av", myAv); pickAv = false; send("avatar", myAv); render(); }
+  if (act === "avtoggle") { pickAv = !pickAv; previewAv = null; render(); }
+  if (act === "avpick") { previewAv = b.dataset.av; render(); }
+  if (act === "avapply" && previewAv) { myAv = previewAv; store.set("imp-av", myAv); pickAv = false; previewAv = null; send("avatar", myAv); render(); }
+  if (act === "avcancel") { pickAv = false; previewAv = null; render(); }
   if (act === "customclear") send("custom", null);
   if (act === "local") { mode = "local"; L = L || { sc: {}, step: "setup" }; if (!L.d) L.step = "setup"; render(); }
   if (act === "rmname") { names.splice(+b.dataset.i, 1); store.set("imp-names", JSON.stringify(names)); render(); }

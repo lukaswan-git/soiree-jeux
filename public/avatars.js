@@ -13,5 +13,6 @@ window.Avatars = (() => {
   }
   const all = () => list.map(f => "img:" + f);
   const at = i => list.length ? "img:" + list[((i % list.length) + list.length) % list.length] : null;
-  return { html, all, at, ready, count: () => list.length };
+  const name = av => typeof av === "string" && av.startsWith("img:") ? label(av.slice(4)) : "";
+  return { html, all, at, ready, name, count: () => list.length };
 })();

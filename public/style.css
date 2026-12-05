@@ -38,7 +38,7 @@ a{color:var(--ink)}
 /* En-tête */
 .top{position:relative;z-index:20;display:flex;align-items:center;justify-content:space-between;gap:12px;flex-wrap:wrap;max-width:none;margin:0;padding:18px clamp(16px,3vw,48px)}
 .logo{background:none;border:0;padding:0;cursor:pointer;font-family:Anton,Impact,sans-serif;font-size:26px;letter-spacing:.5px}
-.navpill{position:relative;display:flex;gap:4px;padding:6px;border-radius:999px;flex:0 1 530px}
+.navpill{position:relative;display:flex;gap:4px;padding:6px;border-radius:999px;flex:0 1 600px}
 .navpill button{flex:1}
 .navind{position:absolute;top:6px;bottom:6px;left:6px;width:0;border-radius:999px;background:var(--cream);box-shadow:0 4px 14px rgba(90,30,20,.15);transition:transform .6s var(--slide),width .6s var(--slide);will-change:transform;pointer-events:none}
 .navpill button{position:relative;z-index:1;border:0;background:transparent;padding:10px 18px;border-radius:999px;font-style:italic;font-weight:800;font-size:15px;cursor:pointer;transition:background .35s var(--ease),color .35s var(--ease)}
@@ -347,3 +347,4 @@ details form{margin-top:8px}
 .seg2 button:focus-visible{outline:3px solid var(--ink);outline-offset:2px}
 .rulesbody h2{margin-bottom:6px}
 .rules{overflow-x:clip}
+.navpill button{white-space:nowrap}@media(max-width:600px){.navpill button{padding:9px 4px;font-size:13px}}

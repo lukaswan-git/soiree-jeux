@@ -311,7 +311,7 @@ function localScore() {
 }
 
 // ---------- Affichage ----------
-let lastKey = "", lastMode = "", fromPop = false;
+let lastKey = "", lastMode = "", lastNav = "", fromPop = false;
 // Bouton « précédent » du navigateur ou du téléphone : on revient à l'écran d'avant.
 try { history.replaceState({ mode: "hub" }, ""); if (mode !== "hub") history.pushState({ mode }, ""); } catch (e) {}
 window.addEventListener("popstate", e => {
@@ -320,10 +320,11 @@ window.addEventListener("popstate", e => {
   if (target === "local" && !L) target = "imp";
   leaveOnline(); fromPop = true; mode = target; render(); fromPop = false;
 });
-const NAVI = { hub: 0, imp: 1, wk: 1, local: 1, online: 1, rules: 2 };
+const NAVI = { hub: 0, imp: 1, local: 1, wk: 2, rules: 3 };
+const navKey = () => mode === "online" ? (S && S.kind === "wk" ? "wk" : "imp") : mode === "local" ? "imp" : mode;
 function setNav() {
   const bb = $("#backbtn"); if (bb) { bb.classList.toggle("hide", mode === "hub"); bb.tabIndex = mode === "hub" ? -1 : 0; }
-  const nav = mode === "wk" || (mode === "online" && S && S.kind === "wk") ? "" : mode === "local" || mode === "online" ? "imp" : mode;
+  const nav = navKey();
   document.querySelectorAll(".navpill [data-nav]").forEach(b => { const on = b.dataset.nav === nav; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   placeNavInd();
 }
@@ -389,10 +390,10 @@ function render() {
   if (!fromPop && mode !== lastMode && lastMode !== "") { try { history.pushState({ mode }, ""); } catch (e) {} }
   const key = screenKey(), changed = key !== lastKey && lastKey !== "";
   // Onglet différent : glissement de toute la page selon l'ordre du menu ; même onglet : glissement iOS dans la carte.
-  const a = NAVI[lastMode], b = NAVI[mode];
+  const a = NAVI[lastNav], b = NAVI[navKey()];
   const tab = changed && a !== undefined && a !== b;
   const back = goBack || fromPop; goBack = false;
-  lastKey = key; lastMode = mode;
+  lastKey = key; lastMode = mode; lastNav = navKey();
   const els = () => [$("#app"), $("#hero")];
   const clear = el => el.classList.remove("slide-next", "slide-prev", "out-next", "out-prev");
   if (!changed || reduced()) { slideTok++; els().forEach(clear); document.body.classList.remove("sliding"); return paint(); }

@@ -81,7 +81,7 @@ function newGame(room) {
   room.bk = {
     id: Date.now().toString(36), order, owner, board: Array.from({ length: N }, () => Array(N).fill(-1)),
     left: COLORS.map(() => PIECES.map((_, i) => i)), placed: COLORS.map(() => 0), out: COLORS.map(() => false),
-    last: COLORS.map(() => null), lastMove: null, turn: 0, moveNo: 1, phase: "play", deadline: Date.now() + TURN_MS
+    pal: (room.bkOpt && room.bkOpt.pal) || "sorbet", last: COLORS.map(() => null), lastMove: null, turn: 0, moveNo: 1, phase: "play", deadline: Date.now() + TURN_MS
   };
   return true;
 }
@@ -136,11 +136,11 @@ function scores(B) {
 
 function view(room, pid) {
   const B = room.bk;
-  if (!B) return { phase: "lobby" };
+  if (!B) return { phase: "lobby", pal: (room.bkOpt && room.bkOpt.pal) || "sorbet" };
   const P = id => room.players.find(p => p.pid === id) || {};
   const sc = scores(B);
   const v = {
-    phase: B.phase, id: B.id, board: B.board, turn: B.turn, moveNo: B.moveNo, owner: B.owner, out: B.out, lastMove: B.lastMove,
+    phase: B.phase, id: B.id, pal: B.pal, board: B.board, turn: B.turn, moveNo: B.moveNo, owner: B.owner, out: B.out, lastMove: B.lastMove,
     left: B.left, colors: COLORS, corners: CORNERS, two: B.order.length === 2,
     players: B.order.map(p => ({ pid: p, name: P(p).name || "?", av: P(p).av, on: !!P(p).on, score: sc.per[p] })),
     colLeft: sc.col.map(c => c.left), colPts: sc.col.map(c => c.pts),

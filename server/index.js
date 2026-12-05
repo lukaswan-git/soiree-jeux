@@ -131,7 +131,7 @@ io.on("connection", socket => {
     const name = clean(d && d.name, 16), pid = d && d.pid;
     if (!name || !validPid(pid)) return ack({ error: "Choisis un pseudo." });
     const kind = d && (d.kind === "wk" || d.kind === "bk") ? d.kind : "imp";
-    const r = { kind, code: newCode(), host: pid, players: [], g: null, sc: {}, scored: null, timer: null, opt: { white: false }, custom: null, wk: null, bk: null, wkOpt: { kraken: true, baleine: true, raie: true, butin: true } };
+    const r = { kind, code: newCode(), host: pid, players: [], g: null, sc: {}, scored: null, timer: null, opt: { white: false }, custom: null, wk: null, bk: null, wkOpt: { kraken: true, baleine: true, raie: true, butin: true, as: false }, bkOpt: { pal: "sorbet" } };
     rooms.set(r.code, r);
     attach(r, pid, name, d.av);
     ack({ code: r.code, kind: r.kind });
@@ -158,6 +158,7 @@ io.on("connection", socket => {
   }));
   socket.on("lobby", hostOnly(() => { room.g = null; room.wk = null; room.bk = null; clearTimeout(room.wkT); }));
   // Wajin Bloks
+  socket.on("bk:opt", hostOnly(d => { if (room.kind === "bk" && !room.bk && d && ["sorbet", "pastel", "soleil", "ocean"].includes(d.pal)) room.bkOpt.pal = d.pal; }));
   socket.on("bk:place", (val, ack) => {
     if (!room || !me || room.kind !== "bk" || !room.bk) return;
     const err = bloks.place(room, me.pid, val);

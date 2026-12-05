@@ -47,8 +47,9 @@ window.WajinUI = ctx => {
     const c = kindOf(id), w = o.w || 96;
     const [col, bg, name] = c.num ? SUITS[c.k] : SPEC[c.k];
     const label = c.num ? name : (c.k === "pirate" ? PIR[c.power] : c.k === "tigresse" && o.as ? `Tigresse · ${o.as === "pirate" ? "Pirate" : "Fuite"}` : name);
-    const corner = c.num ? `<span class="cn" style="color:${col}">${c.n}</span>` : icon(c.k, Math.round(w * .18), col);
-    const mid = c.num ? `<span class="cbig" style="color:${col}">${c.n}</span>${icon(c.k, Math.round(w * .26), col)}` : icon(c.k, Math.round(w * .46), col);
+    const n = o.v || c.n;
+    const corner = c.num ? `<span class="cn" style="color:${col}">${n}</span>` : icon(c.k, Math.round(w * .18), col);
+    const mid = c.num ? `<span class="cbig" style="color:${col}">${n}</span>${icon(c.k, Math.round(w * .26), col)}` : icon(c.k, Math.round(w * .46), col);
     return `<div class="wcard ${o.cls || ""}" style="--w:${w}px;--c:${col};background:${bg}"><div class="ctop">${corner}</div><div class="cmid">${mid}</div><div class="cfoot" style="color:${col}">${esc(label)}</div></div>`;
   }
   const back = w => `<div class="wback" style="--w:${w}px"><span>WK</span></div>`;
@@ -83,11 +84,13 @@ window.WajinUI = ctx => {
   function lobby(s) {
     const g = s.game, onN = s.players.filter(p => p.on).length;
     const EXT = [["kraken", "Kraken", "Le pli est détruit"], ["baleine", "Baleine blanche", "Le plus gros chiffre gagne"], ["raie", "Raie", "Le plus petit chiffre gagne"], ["butin", "Butin (×2)", "Alliance : +20 chacun si les deux paris sont réussis"]];
+    const asRow = s.isHost ? `<label class="wopt"><span class="wmini">${cardHTML("n1", { w: 34 })}</span><span class="grow"><b>Variante As</b><span class="small mut">Le 1 de chaque couleur vaut 1 ou 15, au choix au moment de le jouer</span></span><input type="checkbox" class="tgl" data-wkopt="as" ${s.wkOpt.as ? "checked" : ""}></label>`
+      : `<div class="wopt"><span class="wmini">${cardHTML("n1", { w: 34 })}</span><span class="grow"><b>Variante As</b><span class="small mut">Le 1 vaut 1 ou 15 au choix</span></span><span class="badge">${s.wkOpt.as ? "Activée" : "Désactivée"}</span></div>`;
     const opts = EXT.map(([k, n, d]) => s.isHost
       ? `<label class="wopt"><span class="wmini">${cardHTML(k === "butin" ? "butin1" : k, { w: 34 })}</span><span class="grow"><b>${n}</b><span class="small mut">${d}</span></span><input type="checkbox" class="tgl" data-wkopt="${k}" ${s.wkOpt[k] ? "checked" : ""}></label>`
       : `<div class="wopt"><span class="wmini">${cardHTML(k === "butin" ? "butin1" : k, { w: 34 })}</span><span class="grow"><b>${n}</b><span class="small mut">${d}</span></span><span class="badge">${s.wkOpt[k] ? "Activée" : "Désactivée"}</span></div>`).join("");
     return ctx.lobbyTop(s, "Wajin King") +
-      `<div class="opts"><b>Extensions</b><span class="small mut" style="margin-top:-6px">Les cartes de base et les pouvoirs des pirates sont toujours en jeu.</span>${opts}</div>` +
+      `<div class="opts"><b>Extensions</b><span class="small mut" style="margin-top:-6px">Les cartes de base et les pouvoirs des pirates sont toujours en jeu.</span>${opts}<b style="margin-top:6px">Variante</b>${asRow}</div>` +
       (s.isHost ? `<button class="btn" data-act="ostart" ${onN < 2 ? "disabled" : ""}>Lancer la partie</button>${onN < 2 ? '<p class="small mut">Il faut au moins 2 joueurs.</p>' : ""}` : `<p class="note">En attente que l'hôte lance la partie…</p>`);
   }
 
@@ -119,7 +122,7 @@ window.WajinUI = ctx => {
       cards = g.lastTrick.cards; win = g.lastTrick.winner;
       msg = g.lastTrick.destroyed ? MODE[g.lastTrick.mode] || "Pli défaussé." : `Pli terminé · ${g.leader === s.me ? "tu commences le suivant" : esc(nameOf(s, g.leader)) + " commence le suivant"}`;
     } else if (g.phase === "play") msg = g.lead ? `Couleur demandée : ${leadName[g.lead]}` : (cards.length ? "Pas de couleur imposée" : `${g.turn === s.me ? "À toi de commencer le pli" : esc(nameOf(s, g.turn)) + " commence le pli"}`);
-    const slots = cards.map(e => `<div class="slot">${cardHTML(e.c, { w: 116, as: e.as })}<span class="tag ${e.pid === win ? "win" : ""}">${esc(e.pid === s.me ? "Toi" : nameOf(s, e.pid))}</span></div>`).join("");
+    const slots = cards.map(e => `<div class="slot">${cardHTML(e.c, { w: 116, as: e.as, v: e.v })}<span class="tag ${e.pid === win ? "win" : ""}">${esc(e.pid === s.me ? "Toi" : nameOf(s, e.pid))}</span></div>`).join("");
     const waiting = g.phase === "play" && g.trick.length ? `<div class="slot"><div class="wempty">${esc(g.turn === s.me ? "À toi…" : nameOf(s, g.turn) + "…")}</div><span class="tag">&nbsp;</span></div>` : "";
     return `<div class="trick"><div class="tmsg">${msg}</div><div class="slots">${slots}${waiting}</div></div>`;
   }
@@ -144,6 +147,7 @@ window.WajinUI = ctx => {
         <button class="btn" data-act="wkbid" ${sel == null ? "disabled" : ""}>Valider mon pari</button><span class="small mut">Les paris sont révélés en même temps.</span></div>`;
     }
     if (g.phase === "play") {
+      if (tig && tig !== "tigresse") return `<div class="tigbox"><b>Ton As : il vaut combien ?</b><div class="row"><button class="tigb esc" data-act="wktig" data-as="1">Vaut 1</button><button class="tigb pir" data-act="wktig" data-as="15">Vaut 15</button><button class="linkbtn" data-act="wktigno">Annuler</button></div></div>`;
       if (tig) return `<div class="tigbox"><b>Jouer la Tigresse comme…</b><div class="row"><button class="tigb pir" data-act="wktig" data-as="pirate">${icon("pirate", 20, "#B4381A")} Pirate</button><button class="tigb esc" data-act="wktig" data-as="fuite">${icon("fuite", 20, "#5E5652")} Fuite</button><button class="linkbtn" data-act="wktigno">Annuler</button></div></div>`;
       return `<div class="row">${timer}<b>${g.turn === s.me ? "À toi de jouer : choisis une carte" : "Au tour de " + esc(nameOf(s, g.turn))}</b>${g.turn === s.me ? '<span class="small mut">Survole une carte spéciale pour voir son effet.</span>' : ""}</div>`;
     }
@@ -192,10 +196,10 @@ window.WajinUI = ctx => {
     if (act === "wkplay") {
       const c = b.dataset.card;
       if (!g || g.phase !== "play" || g.turn !== s.me || !g.playable.includes(c)) return true;
-      if (c === "tigresse") { tig = c; ctx.paint(); return true; }
+      if (c === "tigresse" || (g.opts.as && /^[vjpn]1$/.test(c))) { tig = c; ctx.paint(); return true; }
       ctx.send("wk:play", { card: c }); return true;
     }
-    if (act === "wktig") { ctx.send("wk:play", { card: "tigresse", as: b.dataset.as }); tig = null; return true; }
+    if (act === "wktig") { ctx.send("wk:play", { card: tig, as: b.dataset.as }); tig = null; return true; }
     if (act === "wktigno") { tig = null; ctx.paint(); return true; }
     if (act === "wknav") { ctx.send("wk:power", { leader: b.dataset.id }); return true; }
     if (act === "wkdisc") { const c = b.dataset.card, P = g.pending; if (banditSel.includes(c)) banditSel = banditSel.filter(x => x !== c); else if (banditSel.length < P.k) banditSel.push(c); ctx.paint(); return true; }

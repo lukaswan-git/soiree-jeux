@@ -10,7 +10,7 @@ const ROUNDS = 10;
 const MIN_PLAYERS = 2, MAX_PLAYERS = 8;
 const TIME = { bid: 30000, play: 30000, power: 30000, geant: 30000, roundEnd: 25000 }; // 30 s max par joueur et par action
 const PIRATES = ["nav", "bandit", "parieur", "voyante", "geant"];
-const EXT = ["kraken", "baleine", "raie", "butin"];
+const EXT = ["kraken", "baleine", "raie", "butin", "as"]; // "as" : variante où le 1 vaut 1 ou 15 au choix
 
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
@@ -37,6 +37,8 @@ function info(id) {
   return { t: id }; // tigresse, king, kraken, baleine, raie
 }
 // Type effectif dans un pli : la Tigresse devient pirate ou fuite, le Butin se comporte comme une fuite.
+// Valeur d'une carte numérotée dans le pli (variante As : un 1 peut valoir 15).
+const val = e => e.v || info(e.c).n;
 const eff = e => { const i = info(e.c); if (i.t === "tigresse") return e.as === "pirate" ? "pirate" : "fuite"; return i.t; };
 
 // Couleur demandée : la première carte numérotée, sauf si un personnage (Pirate, Wajin King, Sirène) a été posé avant.
@@ -65,13 +67,13 @@ function normalWinner(trick) {
   let best = -1;
   for (let i = 0; i < trick.length; i++) {           // l'atout noir d'abord
     const c = info(trick[i].c);
-    if (eff(trick[i]) === "num" && c.s === "n" && (best < 0 || c.n > info(trick[best].c).n)) best = i;
+    if (eff(trick[i]) === "num" && c.s === "n" && (best < 0 || val(trick[i]) > val(trick[best]))) best = i;
   }
   if (best >= 0) return best;
   const s = leadSuit(trick);
   for (let i = 0; i < trick.length; i++) {
     const c = info(trick[i].c);
-    if (eff(trick[i]) === "num" && c.s === s && (best < 0 || c.n > info(trick[best].c).n)) best = i;
+    if (eff(trick[i]) === "num" && c.s === s && (best < 0 || val(trick[i]) > val(trick[best]))) best = i;
   }
   return best >= 0 ? best : 0;                       // que des fuites : le premier joueur gagne
 }
@@ -96,8 +98,8 @@ function resolve(trick) {
     let best = -1;
     trick.forEach((e, i) => {
       if (eff(e) !== "num") return;
-      const n = info(e.c).n;
-      if (best < 0 || (big ? n > info(trick[best].c).n : n < info(trick[best].c).n)) best = i;
+      const n = val(e);
+      if (best < 0 || (big ? n > val(trick[best]) : n < val(trick[best]))) best = i;
     });
     if (best < 0) return { winner: null, leader: first.pid, destroyed: true, mode: eff(first), bonus: 0 };
     return { winner: trick[best].pid, leader: trick[best].pid, destroyed: false, mode: eff(first), bonus: bonus14(trick), winCard: trick[best].c };
@@ -167,6 +169,7 @@ function play(room, pid, card, as) {
   if (!legal(hand, W.trick).includes(card)) return "Tu dois suivre la couleur demandée.";
   const e = { pid, c: card };
   if (card === "tigresse") e.as = as === "pirate" ? "pirate" : "fuite";
+  if (W.opts.as && /^[vjpn]1$/.test(card) && String(as) === "15") e.v = 15;
   hand.splice(hand.indexOf(card), 1);
   W.trick.push(e);
   W.lastTrick = null;
@@ -301,9 +304,9 @@ function view(room, pid) {
       pid: p, name: P(p).name || "?", av: P(p).av, on: !!P(p).on, score: W.scores[p], hist: W.hist[p],
       bid: W.phase === "bid" ? null : W.bids[p], hasBid: p in W.bids, tricks: W.tricks[p], cards: (W.hands[p] || []).length
     })),
-    trick: W.trick.map(e => ({ pid: e.pid, c: e.c, as: e.as })),
+    trick: W.trick.map(e => ({ pid: e.pid, c: e.c, as: e.as, v: e.v })),
     winning: live && !live.destroyed ? live.winner : null,
-    lastTrick: W.lastTrick ? { cards: W.lastTrick.cards.map(e => ({ pid: e.pid, c: e.c, as: e.as })), winner: W.lastTrick.winner, destroyed: W.lastTrick.destroyed, mode: W.lastTrick.mode } : null,
+    lastTrick: W.lastTrick ? { cards: W.lastTrick.cards.map(e => ({ pid: e.pid, c: e.c, as: e.as, v: e.v })), winner: W.lastTrick.winner, destroyed: W.lastTrick.destroyed, mode: W.lastTrick.mode } : null,
     lead: leadSuit(W.trick)
   };
   if (v.inGame) {

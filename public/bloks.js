@@ -4,7 +4,15 @@ window.BloksUI = ctx => {
   const { esc, av } = ctx;
   const S = () => ctx.state();
   const N = 20;
-  const NAMES = ["orange", "bleu", "violet", "vert-bleu"];
+  // 4 palettes de 4 couleurs, au choix de l'hôte dans le salon.
+  const PALS = {
+    sorbet: ["Sorbet", ["orange", "bleu", "violet", "vert-bleu"], ["#EE6A1F", "#2F6FE0", "#7C4DDB", "#0F9AA0"]],
+    pastel: ["Pastel", ["pêche", "ciel", "lilas", "menthe"], ["#F29A6E", "#7FAEF0", "#B196EC", "#6CCBBA"]],
+    soleil: ["Coucher de soleil", ["jaune", "orange", "corail", "prune"], ["#E9A80F", "#EE6A1F", "#E2445C", "#8E3B8E"]],
+    ocean: ["Océan", ["lagon", "turquoise", "bleu", "marine"], ["#22B89F", "#1595B8", "#2F6FE0", "#26408E"]]
+  };
+  let NAMES = PALS.sorbet[1];
+  const palStyle = k => PALS[k][2].map((c, i) => `--k${i}:${c}`).join(";");
   const PIECES = [
     [[0, 0]], [[0, 0], [1, 0]], [[0, 0], [1, 0], [2, 0]], [[0, 0], [1, 0], [1, 1]],
     [[0, 0], [1, 0], [2, 0], [3, 0]], [[0, 0], [1, 0], [2, 0], [2, 1]], [[0, 0], [1, 0], [2, 0], [1, 1]], [[0, 0], [1, 0], [0, 1], [1, 1]], [[0, 0], [1, 0], [1, 1], [2, 1]],
@@ -56,8 +64,9 @@ window.BloksUI = ctx => {
   const mini = (pi, col, cs) => { const c = PIECES[pi], w = Math.max(...c.map(v => v[0])) + 1, h = Math.max(...c.map(v => v[1])) + 1;
     return `<span class="bkmini" style="grid-template-columns:repeat(${w},${cs}px);grid-template-rows:repeat(${h},${cs}px)">${c.map(([x, y]) => `<i class="c${col}" style="grid-column:${x + 1};grid-row:${y + 1}"></i>`).join("")}</span>`; };
   function lobby(s) {
-    const n = s.players.filter(p => p.on).length, ok = n === 2 || n === 4;
-    return ctx.lobbyTop(s, "Wajin Bloks") + `<div class="opts"><b>2 ou 4 joueurs</b><span class="small mut">À 4, chacun a une couleur. À 2, chacun joue deux couleurs en alternant (orange et violet contre bleu et vert-bleu).</span></div>` +
+    const n = s.players.filter(p => p.on).length, ok = n === 2 || n === 4, cur = s.game.pal || "sorbet";
+    const pals = Object.entries(PALS).map(([k, [name, , cols]]) => `<button class="bkpal ${k === cur ? "on" : ""}" data-act="bkpal" data-pal="${k}" ${s.isHost ? "" : "disabled"} aria-pressed="${k === cur}"><span class="row" style="gap:4px">${cols.map(c => `<i style="background:${c}"></i>`).join("")}</span><b>${name}</b></button>`).join("");
+    return ctx.lobbyTop(s, "Wajin Bloks") + `<div class="opts"><b>Couleurs des pièces</b><span class="small mut" style="margin-top:-6px">${s.isHost ? "Choisis la palette de la partie." : "Choisie par l'hôte."}</span><div class="bkpals">${pals}</div></div><div class="opts"><b>2 ou 4 joueurs</b><span class="small mut">À 4, chacun a une couleur. À 2, chacun joue deux couleurs en alternant (la 1ʳᵉ et la 3ᵉ contre la 2ᵉ et la 4ᵉ).</span></div>` +
       (s.isHost ? `<button class="btn" data-act="ostart" ${ok ? "" : "disabled"}>Lancer la partie</button>${ok ? "" : `<p class="small mut">Il faut exactement 2 ou 4 joueurs (vous êtes ${n}).</p>`}` : `<p class="note">En attente que l'hôte lance la partie…</p>`);
   }
   function players(s) {
@@ -108,6 +117,11 @@ window.BloksUI = ctx => {
   }
   function game(s) {
     const g = s.game;
+    NAMES = PALS[g.pal || "sorbet"][1];
+    return `<div class="bkpalwrap" style="${palStyle(g.pal || "sorbet")}">${inner(s)}</div>`;
+  }
+  function inner(s) {
+    const g = s.game;
     if (g.phase === "lobby") return lobby(s);
     const turnName = (g.players.find(p => p.pid === g.owner[g.turn]) || {}).name || "?";
     const status = g.phase === "end" ? "Partie terminée" : g.mine ? `À toi de jouer · <span class="sw c${g.turn}"></span> ${NAMES[g.turn]}` : `Au tour de ${esc(turnName)} · <span class="sw c${g.turn}"></span> ${NAMES[g.turn]}`;
@@ -145,6 +159,7 @@ window.BloksUI = ctx => {
   });
   function click(act, b) {
     const s = S(), g = s && s.game;
+    if (act === "bkpal") { ctx.send("bk:opt", { pal: b.dataset.pal }); return true; }
     if (act === "bksel") { const i = +b.dataset.i; sel = sel === i ? null : i; rot = 0; flip = false; ctx.paint(); return true; }
     if (act === "bkrot") { rot = (rot + 1) % 4; ctx.paint(); return true; }
     if (act === "bkflip") { flip = !flip; ctx.paint(); return true; }

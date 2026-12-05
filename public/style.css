@@ -204,6 +204,15 @@ details form{margin-top:8px}
 .back:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 .row .back{margin-bottom:0}
 
+/* Lien d'invitation (discret, à côté du code) */
+.coderow{display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:4px 0 6px}
+.coderow .code{margin:0}
+.invite{display:inline-flex;align-items:center;gap:8px;min-height:40px;padding:8px 14px;border-radius:999px;border:1px solid var(--glass-border);background:rgba(255,255,255,.18);font-weight:700;font-size:14px;cursor:pointer;transition:background .25s,transform .35s var(--ease)}
+.invite:hover{background:rgba(255,255,255,.32);transform:translateY(-1px)}
+.invite.done{background:var(--ink);color:var(--cream);border-color:var(--ink)}
+.invite:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+.linkbox{margin:6px 0 4px;font-size:14px!important;min-height:42px!important}
+
 /* Règles */
 .rules h3{font-size:26px;margin:22px 0 6px}.rules p,.rules li{color:var(--soft)}.rules ul{padding-left:20px;margin:6px 0}
 

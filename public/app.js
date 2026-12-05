@@ -14,6 +14,17 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 // ---------- État ----------
 let mode = "hub"; // hub | imp | local | online
 let err = "", S = null, code = "", pickAv = false, previewAv = null;
+// Lien d'invitation : https://ton-site/?partie=CODE
+let copied = false, linkFallback = false, copyTimer = 0;
+let inviteCode = (() => { try { const c = new URLSearchParams(location.search).get("partie"); return c && /^[A-Za-z0-9]{3,8}$/.test(c) ? c.toUpperCase() : ""; } catch (e) { return ""; } })();
+if (inviteCode) { mode = "imp"; try { history.replaceState(null, "", location.pathname); } catch (e) {} }
+const inviteUrl = () => location.origin + "/?partie=" + encodeURIComponent((S && S.code) || code);
+function copyInvite() {
+  const url = inviteUrl();
+  const ok = () => { copied = true; linkFallback = false; clearTimeout(copyTimer); copyTimer = setTimeout(() => { copied = false; if (mode === "online") paint(); }, 2000); paint(); };
+  const fallback = () => { try { const t = document.createElement("textarea"); t.value = url; t.style.cssText = "position:fixed;opacity:0"; document.body.appendChild(t); t.select(); const r = document.execCommand("copy"); t.remove(); if (r) return ok(); } catch (e) {} linkFallback = true; paint(); const i = $(".linkbox"); if (i) { i.focus(); i.select(); } };
+  if (navigator.clipboard && window.isSecureContext) navigator.clipboard.writeText(url).then(ok, fallback); else fallback();
+}
 const drafts = { pseudo: store.get("imp-name", "") };
 let myAv = store.get("imp-av", "");
 let pid = store.get("imp-pid", "");
@@ -31,6 +42,7 @@ if (socket) {
   socket.on("connect", () => {
     $("#banner").hidden = true;
     // Après une coupure (téléphone verrouillé, réseau), on rejoint automatiquement la même partie.
+    if (inviteCode && mode === "imp" && (drafts.pseudo || "").trim()) { const c = inviteCode; inviteCode = ""; return enter(c); }
     if (mode === "online" && code) socket.emit("join", { code, name: drafts.pseudo, pid, av: myAv }, r => { if (r && r.error) { err = esc(r.error); mode = "imp"; render(); } });
   });
 }
@@ -40,7 +52,7 @@ function enter(c) {
   if (!socket || !socket.connected) { err = "Pas de connexion au serveur. Réessaie dans quelques secondes."; return render(); }
   store.set("imp-name", name);
   socket.emit(c ? "join" : "create", { code: c, name, pid, av: myAv }, r => {
-    if (!r || r.error) { err = esc((r && r.error) || "Erreur inconnue."); return render(); }
+    if (!r || r.error) { err = esc((r && r.error) || "Erreur inconnue."); if (c && !code) mode = "imp"; return render(); }
     code = r.code; err = ""; mode = "online"; render();
   });
 }
@@ -67,6 +79,9 @@ function rulesHTML() {
   <div class="row" style="margin-top:20px"><button class="btn" data-act="imp">Jouer à L'Imposteur</button></div></div>`;
 }
 function impHTML() {
+  if (inviteCode) return `<h2>Tu es invité&nbsp;!</h2><p class="mut">Une partie de L'Imposteur t'attend (code <b>${esc(inviteCode)}</b>). Choisis ton pseudo pour la rejoindre.</p>
+    <form data-form="invitejoin" class="stackc" style="margin-top:14px"><label for="pseudo">Ton pseudo</label><input type="text" id="pseudo" maxlength="16" autocomplete="off"><button class="btn">Rejoindre la partie</button>
+    <button type="button" class="linkbtn" data-act="noinvite" style="justify-self:start">Non merci, voir les autres options</button></form>${err ? `<div class="err" style="margin-top:14px">${err}</div>` : ""}`;
   return `<h2>L'Imposteur</h2><p class="mut">Chacun reçoit un mot. Un joueur a un mot proche mais différent, et à partir de 4 joueurs un Mr White peut n'avoir que le thème. Chacun donne un indice, deux tours de suite, puis on vote.</p>
   <div class="modes">
     <div class="mode"><h3>En ligne, chacun son appareil</h3>
@@ -160,7 +175,7 @@ function onlineHTML() {
   const restart = S.isHost ? `<div class="row" style="justify-content:center"><button class="btn" data-act="ostart" ${onN < 3 ? "disabled" : ""}>Nouvelle manche</button><button class="btn ghost" data-act="olobby">Retour au salon</button></div>` : `<p class="note">En attente de l'hôte…</p>`;
   const errBox = err ? `<div class="err">${err}</div>` : "";
   if (g.phase === "lobby") {
-    return `<div class="row" style="justify-content:space-between"><button class="back" data-act="leave"><span aria-hidden="true">←</span> Quitter la partie</button>${badge}</div><h2 style="margin-top:14px">Salon d'attente</h2><p class="mut">Donne ce code à tes amis : ils vont sur le site, choisissent L'Imposteur et le tapent.</p><div class="code">${esc(S.code)}</div>
+    return `<div class="row" style="justify-content:space-between"><button class="back" data-act="leave"><span aria-hidden="true">←</span> Quitter la partie</button>${badge}</div><h2 style="margin-top:14px">Salon d'attente</h2><p class="mut">Envoie le lien d'invitation à tes amis, ou donne-leur le code à taper dans L'Imposteur.</p><div class="coderow"><div class="code">${esc(S.code)}</div><button class="invite ${copied ? "done" : ""}" data-act="invite"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>${copied ? "Lien copié ✓" : "Copier le lien d'invitation"}</span></button></div>${linkFallback ? `<input type="text" class="linkbox" readonly value="${esc(inviteUrl())}" aria-label="Lien d'invitation">` : ""}
     <div class="pls">${ps.filter(p => p.on).map(p => `<div class="pl">${av(p.av, 48)}<span class="nm">${esc(p.name)}</span><small>${[p.pid === S.me ? "toi" : "", p.host ? "hôte" : ""].filter(Boolean).join(" · ")}</small></div>`).join("")}</div>
     ${lobbyExtras()}${errBox}
     ${S.isHost ? `<button class="btn" data-act="ostart" ${onN < 3 ? "disabled" : ""}>Lancer la manche</button>${onN < 3 ? '<p class="small mut">Il faut au moins 3 joueurs.</p>' : ""}` : `<p class="note">En attente que l'hôte lance la manche…</p>`}
@@ -263,7 +278,7 @@ function localScore() {
 // ---------- Affichage ----------
 let lastKey = "", lastMode = "", fromPop = false;
 // Bouton « précédent » du navigateur ou du téléphone : on revient à l'écran d'avant.
-try { history.replaceState({ mode: "hub" }, ""); } catch (e) {}
+try { history.replaceState({ mode: "hub" }, ""); if (mode !== "hub") history.pushState({ mode }, ""); } catch (e) {}
 window.addEventListener("popstate", e => {
   let target = (e.state && e.state.mode) || "hub";
   if (target === "online") target = "imp";             // une partie quittée ne se reprend pas par « précédent »
@@ -373,6 +388,7 @@ document.addEventListener("change", e => {
 });
 document.addEventListener("submit", e => {
   e.preventDefault(); const f = e.target.dataset.form; err = "";
+  if (f === "invitejoin") { const c = inviteCode; if (!(drafts.pseudo || "").trim()) { err = "Choisis un pseudo pour jouer."; return render(); } inviteCode = ""; enter(c); return; }
   if (f === "join") { const c = (drafts.joincode || "").trim().toUpperCase(); if (!/^[A-Z0-9]{3,8}$/.test(c)) { err = "Le code doit faire 3 à 8 lettres ou chiffres."; return render(); } enter(c); }
   if (f === "addname") { const n = (drafts.newname || "").trim().slice(0, 16); if (n && names.length < 10 && !names.includes(n)) { names.push(n); store.set("imp-names", JSON.stringify(names)); } drafts.newname = ""; render(); }
   if (f === "custom") {
@@ -407,6 +423,8 @@ document.addEventListener("click", e => {
   if (act === "olobby") send("lobby");
   if (act === "ovote") send("vote", b.dataset.id);
   if (act === "ovotew") send("votew", b.dataset.id);
+  if (act === "invite") copyInvite();
+  if (act === "noinvite") { inviteCode = ""; render(); }
   if (act === "avtoggle") { pickAv = !pickAv; previewAv = null; render(); }
   if (act === "avpick") { previewAv = b.dataset.av; render(); }
   if (act === "avapply" && previewAv) { myAv = previewAv; store.set("imp-av", myAv); pickAv = false; previewAv = null; send("avatar", myAv); render(); }

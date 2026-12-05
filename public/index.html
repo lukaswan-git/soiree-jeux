@@ -1,0 +1,31 @@
+<!DOCTYPE html>
+<html lang="fr">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Soirée Jeux</title>
+<meta name="description" content="Jeux d'ambiance en ligne entre amis : L'Imposteur et bientôt d'autres.">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bowlby+One&family=Outfit:wght@400;600;800&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<header>
+  <button class="logo" data-act="menu" aria-label="Retour au menu"><b>?</b>Soirée Jeux</button>
+  <div class="row"><span class="tag">Jeux d'ambiance entre amis</span><button class="btn ghost menu" data-act="menu">&#8962; Menu</button></div>
+</header>
+
+<section class="hero" id="hero">
+  <div class="wall"><svg id="lineup" viewBox="0 0 1000 375" preserveAspectRatio="xMidYMax slice" role="img" aria-label="Une rangée de suspects devant une toise, l'un d'eux porte un chapeau"></svg></div>
+  <h1>Des jeux pour vos soirées. <span>Qui ment&nbsp;?</span></h1>
+  <p>Créez une partie, partagez le code, et jouez chacun sur votre téléphone ou votre PC.</p>
+</section>
+
+<main><div class="card" id="app"><p class="mut">Chargement…</p></div></main>
+<div class="banner" id="banner" hidden>Reconnexion…</div>
+
+<script src="/socket.io/socket.io.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

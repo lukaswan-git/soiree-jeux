@@ -1,4 +1,4 @@
-# Soirée Jeux
+# WGames
 
 Site de jeux d'ambiance en ligne :
 - **L'Imposteur** (en ligne, chacun sur son appareil, ou sur un seul téléphone)

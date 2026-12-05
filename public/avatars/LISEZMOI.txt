@@ -1,0 +1,6 @@
+Dépose ici tes images d'avatars (PNG, JPG, WEBP ou GIF).
+
+- Format conseillé : image carrée, environ 256 x 256 pixels, moins de 200 Ko.
+- Nom de fichier : lettres sans accents, chiffres, tirets ou points, sans espaces.
+  Exemples : heros-rouge.png, ninja_2.jpg
+- Elles apparaissent automatiquement dans le choix des avatars après la mise à jour du site.

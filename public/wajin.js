@@ -43,8 +43,27 @@ window.WajinUI = ctx => {
     if (c.k === "tigresse") return as ? `Tigresse (${as === "pirate" ? "Pirate" : "Fuite"})` : "Tigresse";
     return SPEC[c.k][2];
   };
+  // Cartes numérotées : grand chiffre coupé, deux tons (couleur de la famille + blanc).
+  const FR = ["", "un", "deux", "trois", "quatre", "cinq", "six", "sept", "huit", "neuf", "dix", "onze", "douze", "treize", "quatorze", "quinze"];
+  let uid = 0;
+  function numSVG(n, col, w, suit) {
+    const id = "wk" + (++uid), W = 240, H = 360, yl = 238, yr = 150;
+    const zo = `0,0 ${W},0 ${W},${yr} 0,${yl}`, zw = `0,${yl} ${W},${yr} ${W},${H} 0,${H}`;
+    const two = String(n).length > 1, fs = two ? 270 : 470, x = two ? 146 : (n === 1 ? 150 : 172), y = two ? 345 : 388, ls = two ? -30 : 0;
+    const big = col2 => `<text x="${x}" y="${y}" font-size="${fs}" letter-spacing="${ls}" text-anchor="middle" fill="${col2}" font-family="Archivo Black,Anton,Impact,sans-serif">${n}</text>`;
+    const small = w >= 70;
+    const ladder = small && !two ? [-2, -1, 0, 1, 2].map((d, i) => { const k = n + d; if (k < 1 || k > 15) return ""; return `<text x="16" y="${296 + i * 13}" font-size="${d ? 10 : 12}" font-weight="${d ? 500 : 800}" opacity="${d ? (Math.abs(d) > 1 ? .45 : .7) : 1}">${FR[k]}</text>`; }).join("") : "";
+    return `<svg class="wnumsvg" viewBox="0 0 ${W} ${H}" aria-hidden="true"><defs><clipPath id="${id}o"><polygon points="${zo}"/></clipPath><clipPath id="${id}w"><polygon points="${zw}"/></clipPath></defs>
+      <rect width="${W}" height="${H}" fill="#fff"/><polygon points="${zo}" fill="${col}"/>
+      <g clip-path="url(#${id}o)">${big("#fff")}</g><g clip-path="url(#${id}w)">${big(col)}</g>
+      <text x="16" y="${small ? 40 : 62}" font-size="${small ? 30 : 56}" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif">${n}</text>
+      ${small ? `<text transform="translate(28 ${two ? 150 : 206}) rotate(-90)" font-size="11" font-weight="800" letter-spacing="2.2" fill="#fff" font-family="Plus Jakarta Sans,sans-serif">${FR[n].toUpperCase()}</text>
+      <g fill="${col}" font-family="Plus Jakarta Sans,sans-serif">${ladder}</g>` : ""}</svg>`;
+  }
   function cardHTML(id, o = {}) {
     const c = kindOf(id), w = o.w || 96;
+    if (c.num) { const [col, , name] = SUITS[c.k], n = o.v || c.n;
+      return `<div class="wcard wnum ${o.cls || ""}" style="--w:${w}px;--c:${col}" role="img" aria-label="${n} ${esc(name)}">${numSVG(n, col, w, name)}</div>`; }
     const [col, bg, name] = c.num ? SUITS[c.k] : SPEC[c.k];
     const label = c.num ? name : (c.k === "pirate" ? PIR[c.power] : c.k === "tigresse" && o.as ? `Tigresse · ${o.as === "pirate" ? "Pirate" : "Fuite"}` : name);
     const n = o.v || c.n;

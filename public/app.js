@@ -40,6 +40,7 @@ if (socket) {
   socket.on("state", st => {
     S = st;
     if (st.kind === "wk") { WK.onState(st); if (st.game && st.game.left) startTimer(st.game.left, st.game.total); }
+    else if (st.kind === "bk") { BK.onState(st); if (st.game && st.game.left_ms) startTimer(st.game.left_ms, st.game.total); }
     else if (st.game && st.game.phase === "clues") startTimer(st.game.left, st.game.turnMs);
     if (mode === "online") render();
   });
@@ -65,11 +66,12 @@ function leaveOnline() { if (socket && mode === "online") socket.emit("leave"); 
 
 // ---------- Morceaux d'écran ----------
 function hubHTML() {
-  return `<div class="dotsrow"><i class="on"></i><i></i><span>01 / 02 · LES JEUX</span></div>
+  return `<div class="dotsrow"><i class="on"></i><i></i><i></i><span>01 / 03 · LES JEUX</span></div>
   <h2>TOUS LES JEUX</h2>
   <div class="games">
     <button class="game glass" data-act="imp"><span class="n">01</span><h3>L'IMPOSTEUR</h3><p>3 à 10 joueurs · en ligne ou sur un seul téléphone</p><span class="go">Jouer</span></button>
     <button class="game glass" data-act="wk"><span class="n">02</span><h3>WAJIN KING</h3><p>Le jeu de plis des pirates : annonce combien de plis tu vas remporter, puis tiens ton pari. 2 à 8 joueurs.</p><span class="go">Jouer</span></button>
+    <button class="game glass" data-act="bk"><span class="n">03</span><h3>WAJIN BLOKS</h3><p>Place tes pièces coin contre coin et bloque les autres. 2 ou 4 joueurs.</p><span class="go">Jouer</span></button>
   </div>`;
 }
 function wkHTML() {
@@ -80,6 +82,13 @@ function wkHTML() {
   </div>${err ? `<div class="err" style="margin-top:14px">${err}</div>` : ""}`;
 }
 let rulesGame = "imp";
+function bkHTML() {
+  return `<h2>Wajin Bloks</h2><p class="mut">Pose tes pièces sur le plateau : chacune doit toucher ta couleur par un coin, jamais par un côté. Celui à qui il reste le moins de carrés gagne. 2 ou 4 joueurs, en ligne.</p>
+  <div class="modes">
+    <div class="mode"><h3>Créer une partie</h3><label for="pseudo">Ton pseudo</label><input type="text" id="pseudo" maxlength="16" autocomplete="off"><button class="btn" data-act="bkcreate">Créer une partie</button></div>
+    <div class="mode"><h3>Rejoindre</h3><p class="mut small" style="margin:0">Tape le code donné par l'hôte, ou ouvre directement son lien d'invitation.</p><form data-form="join" class="row"><input type="text" id="joincode" class="grow" maxlength="8" placeholder="Code" autocomplete="off" aria-label="Code de la partie" style="text-transform:uppercase"><button class="btn ghost">Rejoindre</button></form></div>
+  </div>${err ? `<div class="err" style="margin-top:14px">${err}</div>` : ""}`;
+}
 function rulesHTML() {
   // Sélecteur en haut : on choisit le jeu dont on veut lire les règles.
   const imp = `<h2>RÈGLES DE L'IMPOSTEUR</h2>
@@ -98,10 +107,17 @@ function rulesHTML() {
   <h3>Les extensions (au choix de l'hôte)</h3><ul><li>Kraken : le pli est détruit.</li><li>Baleine blanche : le plus gros chiffre gagne.</li><li>Raie : le plus petit chiffre gagne.</li><li>Butin : alliance avec le gagnant du pli, +20 chacun si vos deux paris sont réussis.</li></ul>
   <h3>Les points</h3><ul><li>Pari réussi : +20 par pli, plus les bonus (14 capturé +10, 14 noir +20, Pirate capturé par le Wajin King +30, Sirène capturée par un Pirate +20, Wajin King capturé par une Sirène +40).</li><li>Pari raté : −10 par pli d'écart, sans bonus.</li><li>Pari de 0 : +10 × le numéro de la manche s'il est réussi, −10 × le numéro de la manche sinon.</li></ul>
 <div class="row" style="margin-top:20px"><button class="btn" data-act="wk">Jouer à Wajin King</button></div>`;
-  return `<div class="rules"><div class="seg2" role="tablist" aria-label="Choisir le jeu"><span class="segind ${rulesGame === "wk" ? "r" : ""}" aria-hidden="true"></span>
-    <button role="tab" aria-selected="${rulesGame === "imp"}" class="${rulesGame === "imp" ? "on" : ""}" data-act="rulesgame" data-g="imp">L'Imposteur</button>
-    <button role="tab" aria-selected="${rulesGame === "wk"}" class="${rulesGame === "wk" ? "on" : ""}" data-act="rulesgame" data-g="wk">Wajin King</button></div>
-    <div class="rulesbody">${rulesGame === "wk" ? wk : imp}</div></div>`;
+  const bk = `<h2>RÈGLES DE WAJIN BLOKS</h2>
+  <p>2 ou 4 joueurs, en ligne, sur un plateau de 20 × 20 cases. 4 couleurs (orange, bleu, violet, vert-bleu), 21 pièces par couleur. À 4, chacun a une couleur ; à 2, chacun en joue deux en alternant.</p>
+  <h3>Poser une pièce</h3><p>La première pièce de chaque couleur doit couvrir son coin de départ. Ensuite, chaque pièce doit toucher au moins une pièce de la même couleur <b>par un coin</b>, et jamais par un côté. Contre les autres couleurs, on peut se coller comme on veut.</p>
+  <h3>Tourner et retourner</h3><p>Sur ordinateur : molette ou R pour tourner, F pour retourner, clic pour poser. Sur téléphone : boutons Tourner et Retourner, puis « Poser la pièce ».</p>
+  <h3>Chrono et fin de partie</h3><p>40 secondes par tour, sinon on passe son tour. Une couleur qui ne peut plus rien poser est bloquée jusqu'à la fin. La partie s'arrête quand plus personne ne peut jouer.</p>
+  <h3>Les points</h3><ul><li>−1 par carré qui reste dans ta réserve.</li><li>+15 si tu as posé toutes tes pièces.</li><li>+5 de plus si ta dernière pièce était le carré seul.</li></ul>
+  <div class="row" style="margin-top:20px"><button class="btn" data-act="bk">Jouer à Wajin Bloks</button></div>`;
+  const G = [["imp", "L'Imposteur"], ["wk", "Wajin King"], ["bk", "Wajin Bloks"]], idx = G.findIndex(x => x[0] === rulesGame);
+  return `<div class="rules"><div class="seg2" role="tablist" aria-label="Choisir le jeu"><span class="segind" style="transform:translateX(${idx * 100}%)" aria-hidden="true"></span>
+    ${G.map(([k, n]) => `<button role="tab" aria-selected="${rulesGame === k}" class="${rulesGame === k ? "on" : ""}" data-act="rulesgame" data-g="${k}">${n}</button>`).join("")}</div>
+    <div class="rulesbody">${rulesGame === "wk" ? wk : rulesGame === "bk" ? bk : imp}</div></div>`;
 }
 function impHTML() {
   if (inviteCode) return `<h2>Tu es invité&nbsp;!</h2><p class="mut">Une partie t'attend (code <b>${esc(inviteCode)}</b>). Choisis ton pseudo pour la rejoindre.</p>
@@ -205,6 +221,7 @@ function lobbyExtras() {
 
 function onlineHTML() {
   if (S && S.kind === "wk") return WK.game(S) + (err ? `<div class="err" style="margin-top:12px">${err}</div>` : "");
+  if (S && S.kind === "bk") return BK.game(S) + (err ? `<div class="err" style="margin-top:12px">${err}</div>` : "");
   if (!S) return `<p class="mut">Connexion à la partie…</p>`;
   const g = S.game, ps = S.players, name = id => (ps.find(p => p.pid === id) || {}).name || "?";
   const onN = ps.filter(p => p.on).length;
@@ -320,8 +337,8 @@ window.addEventListener("popstate", e => {
   if (target === "local" && !L) target = "imp";
   leaveOnline(); fromPop = true; mode = target; render(); fromPop = false;
 });
-const NAVI = { hub: 0, imp: 1, local: 1, wk: 2, rules: 3 };
-const navKey = () => mode === "online" ? (S && S.kind === "wk" ? "wk" : "imp") : mode === "local" ? "imp" : mode;
+const NAVI = { hub: 0, imp: 1, local: 1, wk: 2, bk: 2.5, rules: 3 };
+const navKey = () => mode === "online" ? (S && (S.kind === "wk" || S.kind === "bk") ? S.kind : "imp") : mode === "local" ? "imp" : mode;
 function setNav() {
   const bb = $("#backbtn"); if (bb) { bb.classList.toggle("hide", mode === "hub"); bb.tabIndex = mode === "hub" ? -1 : 0; }
   const nav = navKey();
@@ -339,6 +356,7 @@ window.addEventListener("resize", placeNavInd);
 document.fonts && document.fonts.ready.then(placeNavInd);
 function screenKey() {
   if (mode === "online" && S && S.kind === "wk") { const p = S.game.phase; return "online:wk:" + (p === "power" || p === "geant" ? "play" : p) + ":" + (S.game.round || 0); }
+  if (mode === "online" && S && S.kind === "bk") return "online:bk:" + S.game.phase;
   if (mode === "online") return "online:" + (S ? S.game.phase : "wait");
   if (mode === "local") return "local:" + (L ? L.step : "setup") + (L && L.step === "reveal" ? L.i + ":" + L.show : "");
   return mode;
@@ -350,12 +368,13 @@ function paint() {
   // Le contenu vit dans un « écran » (.scr) : pendant un glissement, l'ancien écran reste affiché à côté.
   let cur = card.querySelector(".scr.cur");
   if (!cur) { card.innerHTML = ""; cur = document.createElement("div"); cur.className = "scr cur"; card.appendChild(cur); }
-  cur.innerHTML = mode === "hub" ? hubHTML() : mode === "rules" ? rulesHTML() : mode === "wk" ? wkHTML() : mode === "imp" ? impHTML() : mode === "local" ? localHTML() : onlineHTML();
+  cur.innerHTML = mode === "hub" ? hubHTML() : mode === "rules" ? rulesHTML() : mode === "wk" ? wkHTML() : mode === "bk" ? bkHTML() : mode === "imp" ? impHTML() : mode === "local" ? localHTML() : onlineHTML();
   card.classList.toggle("bare", mode === "hub");
-  card.classList.toggle("wide", !!cur.querySelector(".board,.wkt,.rend"));
+  card.classList.toggle("wide", !!cur.querySelector(".board,.wkt,.rend,.bkwrap"));
   setNav();
   cur.querySelectorAll("input[type=text]").forEach(i => { if (drafts[i.id] != null) i.value = drafts[i.id]; });
   tick();
+  if (mode === "online" && S && S.kind === "bk") BK.after();
   if (fid) { const i = cur.querySelector("#" + CSS.escape(fid)); if (i) { i.focus({ preventScroll: true }); const l = i.value.length; try { i.setSelectionRange(l, l); } catch (e) {} } }
 }
 let goBack = false, pushTok = 0;
@@ -419,12 +438,19 @@ const oneWord = s => s.trim().replace(/\s+/g, " ").slice(0, 24);
 A.ready.then(() => { if (pickAv || mode === "local") paint(); });
 // Wajin King : l'interface vit dans wajin.js, on lui passe ce dont elle a besoin.
 const WK = window.WajinUI({ esc, av, state: () => S, paint: () => paint(), send: (ev, v) => send(ev, v), timerHTML: () => timerHTML(), lobbyTop: (s, n) => lobbyTop(s, n) });
+const BK = window.BloksUI({ esc, av, state: () => S, paint: () => paint(), send: (ev, v) => send(ev, v), timerHTML: () => timerHTML(), lobbyTop: (s, n) => lobbyTop(s, n) });
 
 // ---------- Affiche de l'accueil : alterne entre les jeux ----------
 // Pour ajouter un jeu : ajoute une entrée dans HERO (numéro, grand mot, résumés à gauche, illustration au centre, texte et bouton).
 const IMP_SETS = [["PIZZA", "four", "italie", "fromage"], ["CHAT", "moustaches", "croquettes", "ronronne"], ["PLAGE", "sable", "serviette", "vagues"]];
 const WK_CARDS = [["king", "Pari : 2", "+30 pirate capturé", "Pli 3 / 5"], ["sirene2", "+40 Wajin King capturé", "Pari : 1", "Manche 4 / 10"], ["kraken", "Pli détruit !", "Pari : 0", "Pli 2 / 3"]];
-let impSet = 0, wkSet = 0;
+let impSet = 0, wkSet = 0, bkSet = 0;
+// Petits plateaux d'exemple pour l'affiche de Wajin Bloks (3 positions qui tournent).
+const BK_DEMO = [
+  [[0, 0, 0], [1, 0, 0], [1, 1, 0], [2, 1, 0], [3, 2, 0], [3, 3, 0], [4, 3, 0], [7, 0, 1], [6, 0, 1], [6, 1, 1], [5, 2, 1], [5, 3, 1], [7, 7, 2], [6, 7, 2], [6, 6, 2], [5, 5, 2], [0, 7, 3], [0, 6, 3], [1, 6, 3], [2, 5, 3], [2, 4, 3]],
+  [[0, 0, 0], [0, 1, 0], [1, 2, 0], [2, 2, 0], [2, 3, 0], [7, 0, 1], [7, 1, 1], [7, 2, 1], [6, 3, 1], [7, 7, 2], [7, 6, 2], [6, 5, 2], [5, 5, 2], [4, 4, 2], [0, 7, 3], [1, 7, 3], [2, 6, 3], [3, 6, 3], [3, 5, 3]],
+  [[0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 1, 0], [3, 2, 0], [4, 3, 0], [7, 0, 1], [7, 1, 1], [6, 2, 1], [6, 3, 1], [5, 4, 1], [7, 7, 2], [6, 7, 2], [5, 6, 2], [4, 5, 2], [0, 7, 3], [0, 6, 3], [0, 5, 3], [1, 4, 3], [2, 4, 3], [2, 3, 3]]
+];
 const HERO = [
   {
     act: "imp", num: "01", big: "IMPOSTEUR", btn: "Jouer à L'Imposteur",
@@ -441,6 +467,15 @@ const HERO = [
       ["Les cartes spéciales", "Les Pirates battent les chiffres, le Wajin King bat les Pirates, les Sirènes battent le Wajin King. Et les extensions : Kraken, Baleine, Raie, Butin."],
       ["Les points", "Pari réussi : +20 par pli et des bonus. Pari raté : −10 par pli d'écart. Pari de 0 : ±10 × la manche."]],
     stage: () => { const [c, a, b, d] = WK_CARDS[wkSet]; return `<div class="wkhero">${WK.cardHTML(c, { w: 170 })}</div><span class="glass bubble float b1">${a}</span><span class="glass bubble float2 b2">${b}</span><span class="glass bubble float b3">${d}</span>`; }
+  },
+  {
+    act: "bk", num: "03", big: "BLOKS", btn: "Jouer à Wajin Bloks",
+    text: "Place tes pièces coin contre coin, prends de la place et bloque les autres. 2 ou 4 joueurs.",
+    side: [["Comment jouer", "Chaque pièce doit toucher ta couleur par un coin, jamais par un côté. La première couvre ton coin de départ."],
+      ["2 ou 4 joueurs", "À 4, une couleur chacun. À 2, chacun joue deux couleurs en alternant."],
+      ["Les points", "−1 par carré restant, +15 si tout est posé, +5 si la dernière pièce était le carré seul."]],
+    stage: () => { const cells = new Map(BK_DEMO[bkSet].map(([x, y, c]) => [x + "," + y, c])); let g = ""; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const c = cells.get(x + "," + y); g += `<i class="${c != null ? "c" + c : ""}"></i>`; }
+      return `<div class="bkhero glass">${g}</div><span class="glass bubble float b1">Coin contre coin</span><span class="glass bubble float2 b2">−3 carrés</span><span class="glass bubble float b3">+15 tout posé !</span>`; }
   }
 ];
 let heroIdx = 0, heroTok = 0, heroPaused = false;
@@ -457,6 +492,7 @@ function heroShow(i, dir) {
   const box = $("#heroslide"), tok = ++heroTok;
   if (i === 0) impSet = (impSet + 1) % IMP_SETS.length;   // nouveau lot de mots à chaque retour de L'Imposteur
   if (i === 1) wkSet = (wkSet + 1) % WK_CARDS.length;
+  if (i === 2) bkSet = (bkSet + 1) % BK_DEMO.length;
   const swap = () => { if (tok !== heroTok) return; heroIdx = i; box.innerHTML = heroHTML(i); heroDots(); if (!reduced()) { box.classList.remove("out-next", "out-prev"); void box.offsetWidth; box.classList.add("slide-" + dir); } };
   if (reduced() || $("#hero").hidden) return swap();
   box.classList.remove("slide-next", "slide-prev"); void box.offsetWidth; box.classList.add("out-" + dir);
@@ -510,32 +546,30 @@ document.addEventListener("click", e => {
   if (act === "rules") { leaveOnline(); mode = "rules"; render(); }
   if (act === "imp") { leaveOnline(); mode = "imp"; render(); }
   if (act === "create") enter(null);
-  if (act === "leave") { const k = S && S.kind; leaveOnline(); mode = k === "wk" ? "wk" : "imp"; render(); }
+  if (act === "leave") { const k = S && S.kind; leaveOnline(); mode = k === "wk" || k === "bk" ? k : "imp"; render(); }
   if (act === "ostart") send("start");
   if (act === "olobby") send("lobby");
   if (act === "ovote") send("vote", b.dataset.id);
   if (act === "ovotew") send("votew", b.dataset.id);
-  if (WK.click(act, b)) return;
+  if (WK.click(act, b) || BK.click(act, b)) return;
+  if (act === "bk") { leaveOnline(); mode = "bk"; render(); }
+  if (act === "bkcreate") enter(null, "bk");
   if (act === "herogo") { const i = +b.dataset.i; if (i !== heroIdx) heroShow(i, i > heroIdx ? "next" : "prev"); return; }
   if (act === "wk") { leaveOnline(); mode = "wk"; render(); }
   if (act === "wkcreate") enter(null, "wk");
   if (act === "rulesgame") {
     // Changement de jeu dans les règles : glissement latéral, comme entre les onglets du menu.
     if (rulesGame === b.dataset.g) return;
-    const prev = rulesGame, dir = b.dataset.g === "wk" ? "next" : "prev", body = document.querySelector(".rulesbody");
+    const ORD = ["imp", "wk", "bk"], dir = ORD.indexOf(b.dataset.g) > ORD.indexOf(rulesGame) ? "next" : "prev", body = document.querySelector(".rulesbody");
     rulesGame = b.dataset.g;
-    const ind = document.querySelector(".segind"); if (ind) ind.classList.toggle("r", rulesGame === "wk");
+    const ind = document.querySelector(".segind"); if (ind) ind.style.transform = `translateX(${ORD.indexOf(rulesGame) * 100}%)`;
     document.querySelectorAll(".seg2 button").forEach(x => { const on = x.dataset.g === rulesGame; x.classList.toggle("on", on); x.setAttribute("aria-selected", on); });
-    const swap = () => {
-      const tok = (window.__rulesTok = (window.__rulesTok || 0) + 1);
-      return () => {
-        if (tok !== window.__rulesTok) return;
-        paint();
-        const ind2 = document.querySelector(".segind"); if (ind2) { ind2.style.transition = "none"; ind2.classList.toggle("r", rulesGame === "wk"); void ind2.offsetWidth; ind2.style.transition = ""; }
-        const nb = document.querySelector(".rulesbody"); if (nb && !reduced()) { void nb.offsetWidth; nb.classList.add("slide-" + dir); }
-      };
+    const tok = (window.__rulesTok = (window.__rulesTok || 0) + 1);
+    const done = () => {
+      if (tok !== window.__rulesTok) return;
+      paint();
+      const nb = document.querySelector(".rulesbody"); if (nb && !reduced()) { void nb.offsetWidth; nb.classList.add("slide-" + dir); }
     };
-    const done = swap();
     if (body && !reduced()) { body.classList.add("out-" + dir); setTimeout(done, 260); } else done();
     return;
   }

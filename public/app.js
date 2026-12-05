@@ -286,47 +286,73 @@ function paint() {
   const a = document.activeElement, fid = a && a.id && a.tagName === "INPUT" && a.type === "text" ? a.id : null;
   $("#hero").hidden = mode !== "hub";
   const card = $("#app");
-  card.className = "card" + (mode === "hub" ? " bare" : "");
-  card.innerHTML = mode === "hub" ? hubHTML() : mode === "rules" ? rulesHTML() : mode === "imp" ? impHTML() : mode === "local" ? localHTML() : onlineHTML();
-  if (card.querySelector(".board")) card.classList.add("wide");
+  // Le contenu vit dans un « écran » (.scr) : pendant un glissement, l'ancien écran reste affiché à côté.
+  let cur = card.querySelector(".scr.cur");
+  if (!cur) { card.innerHTML = ""; cur = document.createElement("div"); cur.className = "scr cur"; card.appendChild(cur); }
+  cur.innerHTML = mode === "hub" ? hubHTML() : mode === "rules" ? rulesHTML() : mode === "imp" ? impHTML() : mode === "local" ? localHTML() : onlineHTML();
+  card.classList.toggle("bare", mode === "hub");
+  card.classList.toggle("wide", !!cur.querySelector(".board"));
   setNav();
-  document.querySelectorAll("#app input[type=text]").forEach(i => { if (drafts[i.id] != null) i.value = drafts[i.id]; });
-  placeNavInd();
+  cur.querySelectorAll("input[type=text]").forEach(i => { if (drafts[i.id] != null) i.value = drafts[i.id]; });
   tick();
-  if (fid) { const i = document.getElementById(fid); if (i) { i.focus(); const l = i.value.length; try { i.setSelectionRange(l, l); } catch (e) {} } }
+  if (fid) { const i = cur.querySelector("#" + CSS.escape(fid)); if (i) { i.focus({ preventScroll: true }); const l = i.value.length; try { i.setSelectionRange(l, l); } catch (e) {} } }
 }
-// Changement d'écran : transition douce (fondu + léger zoom), sinon simple mise à jour.
+let goBack = false, pushTok = 0;
+const reduced = () => window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
+// Glissement façon iOS à l'intérieur de la carte : le nouvel écran arrive de la droite et pousse l'ancien
+// (l'inverse pour « retour »). Seuls transform et opacity bougent, le flou des panneaux est coupé pendant
+// le mouvement et la hauteur de la carte suit en douceur : c'est ce qui évite les saccades.
+function pushSlide(back) {
+  const card = $("#app"), old = card.querySelector(".scr.cur");
+  if (!old) return paint();
+  const tok = ++pushTok;
+  card.querySelectorAll(".scr.leaving").forEach(n => n.remove());
+  const h0 = card.offsetHeight;
+  old.classList.remove("cur", "in-n", "in-p"); old.classList.add("leaving");
+  old.querySelectorAll("[id]").forEach(n => n.removeAttribute("id"));
+  paint();
+  const nu = card.querySelector(".scr.cur");
+  card.prepend(nu);                       // le nouvel écran reste dans le flux, l'ancien passe par-dessus en absolu
+  const h1 = card.offsetHeight;
+  card.classList.add("sliding");
+  card.style.height = h0 + "px"; void card.offsetHeight;
+  card.style.height = h1 + "px";
+  old.classList.add(back ? "out-p" : "out-n");
+  nu.classList.add(back ? "in-p" : "in-n");
+  setTimeout(() => {
+    if (tok !== pushTok) return;
+    old.remove(); nu.classList.remove("in-n", "in-p");
+    card.classList.remove("sliding"); card.style.height = "";
+  }, 520);
+}
 function render() {
   if (!fromPop && mode !== lastMode && lastMode !== "") { try { history.pushState({ mode }, ""); } catch (e) {} }
   const key = screenKey(), changed = key !== lastKey && lastKey !== "";
-  // Onglet différent : glissement vers la gauche ou la droite selon l'ordre du menu ; sinon fondu.
+  // Onglet différent : glissement de toute la page selon l'ordre du menu ; même onglet : glissement iOS dans la carte.
   const a = NAVI[lastMode], b = NAVI[mode];
-  const dir = !changed || a === undefined || a === b ? "fade" : b > a ? "next" : "prev";
+  const tab = changed && a !== undefined && a !== b;
+  const back = goBack || fromPop; goBack = false;
   lastKey = key; lastMode = mode;
-  const reduce = window.matchMedia && matchMedia("(prefers-reduced-motion: reduce)").matches;
   const els = () => [$("#app"), $("#hero")];
-  const clear = el => el.classList.remove("enter", "slide-next", "slide-prev", "out-next", "out-prev");
-  if (changed && !reduce && dir !== "fade") {
-    // Glissement entre onglets : sortie (0,3 s), puis entrée du nouvel écran (0,65 s).
-    const tok = ++slideTok;
+  const clear = el => el.classList.remove("slide-next", "slide-prev", "out-next", "out-prev");
+  if (!changed || reduced()) { slideTok++; els().forEach(clear); document.body.classList.remove("sliding"); return paint(); }
+  if (tab) {
+    const dir = b > a ? "next" : "prev", tok = ++slideTok;
     setNav();
+    document.body.classList.add("sliding");
     els().forEach(el => { clear(el); void el.offsetWidth; el.classList.add("out-" + dir); });
     setTimeout(() => {
       if (tok !== slideTok) return;
       window.scrollTo(0, 0); paint();
       els().forEach(el => { clear(el); void el.offsetWidth; el.classList.add("slide-" + dir); });
-    }, 290);
+      setTimeout(() => { if (tok === slideTok) document.body.classList.remove("sliding"); }, 560);
+    }, 260);
     return;
   }
-  slideTok++;
-  if (changed && !reduce && document.startViewTransition) {
-    const t = document.startViewTransition(paint);
-    [t.ready, t.updateCallbackDone, t.finished].forEach(pr => pr && pr.catch(() => {}));
-    return;
-  }
-  els().forEach(clear);
-  paint();
-  if (changed && !reduce) { const c = $("#app"); void c.offsetWidth; c.classList.add("enter"); }
+  slideTok++; els().forEach(clear);
+  const top = $("#app").getBoundingClientRect().top;
+  if (top < 0) window.scrollTo({ top: window.scrollY + top - 90, behavior: "smooth" });
+  pushSlide(back);
 }
 const oneWord = s => s.trim().replace(/\s+/g, " ").slice(0, 24);
 A.ready.then(() => { if (pickAv) render(); });
@@ -362,6 +388,7 @@ document.addEventListener("submit", e => {
 });
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b || b.type === "checkbox") return; const act = b.dataset.act; err = "";
+  if (["leave", "lsetup", "olobby"].includes(act) || (act === "imp" && (mode === "local" || mode === "online"))) goBack = true;
   if (act === "menu") { leaveOnline(); mode = "hub"; render(); }
   if (act === "rules") { leaveOnline(); mode = "rules"; render(); }
   if (act === "imp") { leaveOnline(); mode = "imp"; render(); }

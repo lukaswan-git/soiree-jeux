@@ -483,3 +483,19 @@ main:has(.bkwrap){padding-top:8px;padding-bottom:10px}
 .munote2{margin:10px 0 0}
 @media(max-width:600px){.mu{left:10px;bottom:10px}.mubtn{max-width:52px;padding:6px}.mubtn .mulabel{display:none}.mu.open .mubtn{display:none}.mupanel{width:calc(100vw - 20px)}.muplayer{width:100%}}
 .mu [hidden]{display:none!important}
+/* ---------- Roulette (petit bouton en haut) ---------- */
+.wheelbtn{width:40px;height:40px;opacity:.8}.wheelbtn:hover,.wheelbtn[aria-expanded="true"]{opacity:1}
+.wheelpop{position:fixed;top:84px;right:max(4vw,16px);z-index:70;width:300px;max-width:calc(100vw - 24px);max-height:calc(100vh - 100px);overflow:auto;border-radius:24px;padding:14px;border:1px solid var(--glass-border);animation:muin .35s var(--ease);transform-origin:top right}
+.wheelpop[hidden]{display:none}
+.whead{display:flex;justify-content:space-between;align-items:center;margin-bottom:8px}
+.wwrap{position:relative;width:220px;height:220px;margin:4px auto 6px}
+.wsvg{width:100%;height:100%;display:block;filter:drop-shadow(0 10px 22px rgba(90,30,20,.22))}
+.wrot{transform-origin:0 0}
+.wptr{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:20px solid var(--ink);z-index:2;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+.wspin{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);width:58px;height:58px;border-radius:50%;border:0;background:var(--ink);color:#fff;font-weight:800;font-size:12px;letter-spacing:.5px;cursor:pointer;box-shadow:0 6px 16px rgba(43,18,16,.3)}
+.wspin:active{transform:translate(-50%,-50%) scale(.95)}
+.wres{min-height:22px;margin:4px 0 10px;text-align:center;display:grid;gap:2px}.wres span{font-size:11px;font-weight:800;letter-spacing:2px;color:var(--soft);text-transform:uppercase}.wres b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:26px;line-height:1.1}
+.wres.pop{animation:pop .45s var(--ease)}
+.wheelpop textarea{width:100%;margin-top:4px;padding:9px 12px;border-radius:12px;border:1px solid var(--glass-border);background:rgba(255,255,255,.6);font:inherit;font-size:14px;resize:vertical}
+@media(max-width:600px){.wheelpop{top:70px;right:12px}.wheelbtn{width:36px;height:36px}}
+.mu[hidden]{display:none!important}

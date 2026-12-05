@@ -64,7 +64,7 @@ a{color:var(--ink)}
 .wordcard .w{font-family:Anton,Impact,sans-serif;font-size:44px;line-height:1}
 .wordcard .sub{font-size:13px;color:var(--soft)}
 .bubble{position:absolute;padding:12px 18px;border-radius:16px;font-weight:800;font-size:15px;backdrop-filter:none!important;-webkit-backdrop-filter:none!important;background:rgba(255,255,255,.34)!important;will-change:transform}
-.b1{left:6%;top:12%}.b2{right:8%;top:20%}.b3{right:14%;bottom:10%}
+.b1{left:18%;top:22%}.b2{right:15%;top:30%}.b3{right:22%;bottom:19%}
 .hero-intro{flex:1 1 220px;display:flex;flex-direction:column;gap:16px;position:relative;z-index:2}
 .hero-intro .num{font-family:Anton,Impact,sans-serif;font-size:96px;line-height:1}
 .hero-intro .rule{width:60px;height:2px;background:var(--ink)}
@@ -231,3 +231,4 @@ details form{margin-top:8px}
 .btn .avimg{display:inline-block;vertical-align:middle;margin:-8px 8px -8px -10px}
 @media(max-width:760px){.navpill{order:3;flex-basis:100%}}
 @media(max-width:760px){.top{position:relative}}
+@media(max-width:600px){.stage{height:360px}.b1{left:2%;top:10%}.b2{right:2%;top:24%}.b3{right:4%;bottom:8%}}

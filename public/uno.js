@@ -92,9 +92,9 @@ window.UnoUI = ctx => {
   // Version Wizz : la première case des effets est en haut, les autres suivent dans le sens horaire.
   const FX0 = -90;
   let fxOn = null, fxLock = 0;
-  function fxIcon(k, x, y) {
-    const T = (t, fs) => `<text x="${x.toFixed(1)}" y="${(y + .5).toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="${fs}" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif" pointer-events="none">${t}</text>`;
-    const g = inner => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" pointer-events="none">${inner}</g>`;
+  function fxIcon(k, x, y, sc = 1) {
+    const T = (t, fs) => `<text x="${x.toFixed(1)}" y="${(y + .5).toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="${fs * sc}" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif" pointer-events="none">${t}</text>`;
+    const g = inner => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${sc})" pointer-events="none">${inner}</g>`;
     if (k === "d2") return T("+2", 9);
     if (k === "d4") return T("+4", 9);
     if (k === "skip") return g(`<circle r="5.4" fill="none" stroke="#fff" stroke-width="2"/><path d="M-3.8,-3.8 L3.8,3.8" stroke="#fff" stroke-width="2"/>`);
@@ -110,21 +110,19 @@ window.UnoUI = ctx => {
     const g = s.game, n = g.players.length, mine = g.turn === s.me && g.phase === "play", canDraw = mine && !g.drawn, sp = 360 / n;
     // Les cases de la roue, une par joueur. Version Wizz : les joueurs passent sur une bande extérieure fine,
     // et une bande intérieure porte les malus et bonus, chacun résumé par un symbole.
-    const wz = !!g.wheel, r0 = wz ? 83 : 66, disc = wz ? 58 : 64;
-    const wedges = g.players.map((p, i) => {
-      const a = seatAngle(s, p.pid), turn = g.phase === "play" && g.turn === p.pid;
-      return `<path d="${wedge(a - sp / 2 + .8, a + sp / 2 - .8, r0, 96)}" fill="${WC[i % 4]}" class="unwedge ${turn ? "on" : ""}"/>`;
-    }).join("") + (wz ? g.wheel.map((w, i) => {
-      const a = FX0 + i * 360 / g.wheel.length, h = 180 / g.wheel.length, [ix, iy] = pt(71.5, a), on = fxOn && fxOn.seg === i && fxOn.until > Date.now();
-      return `<path d="${wedge(a - h + .8, a + h - .8, disc + 1, r0 - 2)}" fill="${w.bad ? (i % 2 ? "#B4232A" : "#D93A42") : (i % 2 ? "#1C8C5C" : "#2A63CC")}" class="unfx ${on ? "on" : ""}" data-fx="${i}"><title>${esc(w.t)}</title></path>${fxIcon(w.k, ix, iy)}`;
-    }).join("") : "");
-    const wav = g.players.map(p => { const [x, y] = pt(wz ? 44.8 : 40.5, seatAngle(s, p.pid)); return `<span class="unwav ${wz ? "sm" : ""} ${g.turn === p.pid ? "on" : ""}" style="left:${(50 + x).toFixed(2)}%;top:${(50 + y).toFixed(2)}%">${av(p.av, wz ? 22 : 30)}</span>`; }).join("");
+    // La roue ne montre plus qui joue : en version Wizz elle porte les malus et bonus, sinon quatre cases aux couleurs du jeu.
+    const wz = !!g.wheel, r0 = 96, disc = 64;
+    const wedges = wz ? g.wheel.map((w, i) => {
+      const a = FX0 + i * 360 / g.wheel.length, h = 180 / g.wheel.length, [ix, iy] = pt(80, a), on = fxOn && fxOn.seg === i && fxOn.until > Date.now();
+      return `<path d="${wedge(a - h + .8, a + h - .8, disc + 1, r0 - 2)}" fill="${w.bad ? (i % 2 ? "#B4232A" : "#D93A42") : (i % 2 ? "#1C8C5C" : "#2A63CC")}" class="unfx ${on ? "on" : ""}" data-fx="${i}"><title>${esc(w.t)}</title></path>${fxIcon(w.k, ix, iy, 1.5)}`;
+    }).join("") : WC.map((c, i) => `<path d="${wedge(-135 + i * 90 + .8, -45 + i * 90 - .8, 66, 96)}" fill="${c}" class="unwedge on"/>`).join("");
+    const wav = "";
     const chev = Array.from({ length: 24 }, (_, i) => `<i class="unchev" style="--i:${i}"></i>`).join("");
     const wheel = `<div class="unwheel" id="unwheel"><svg viewBox="-100 -100 200 200" aria-hidden="true">
         <circle r="99" fill="#fff"/><circle r="97" fill="#211C27"/>${wedges}
         <circle r="${disc}" fill="var(--col)" class="undiscbg"/><circle r="${disc}" fill="url(#unshine)"/><defs><radialGradient id="unshine" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
         <circle r="${disc}" fill="none" stroke="#fff" stroke-width="2.5"/>
-        <g id="unarrow" class="unarrow"><path d="M-34,-5 L46,-5 L46,-11 L64,0 L46,11 L46,5 L-34,5 L-40,11 L-46,11 L-40,0 L-46,-11 L-40,-11 Z" fill="#E5484D" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><circle r="6" fill="#fff"/><circle r="3" fill="#211C27"/></g></svg>
+        <g id="unarrow" class="unarrow" ${wz ? "" : 'style="display:none"'}><path d="M-34,-5 L46,-5 L46,-11 L64,0 L46,11 L46,5 L-34,5 L-40,11 L-46,11 L-40,0 L-46,-11 L-40,-11 Z" fill="#E5484D" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><circle r="6" fill="#fff"/><circle r="3" fill="#211C27"/></g></svg>
         <div class="unchevs">${chev}</div>${wav}</div>`;
     // Les joueurs autour de la roue (sauf moi : ma main est en dessous).
     const seats = g.players.filter(p => p.pid !== s.me).map(p => {
@@ -246,7 +244,7 @@ window.UnoUI = ctx => {
       else { ptrAng = ((target % 360) + 360) % 360; fxOn = { seg, until: Date.now() + 1800 }; const el = document.querySelector(`.unfx[data-fx="${seg}"]`); if (el) el.classList.add("on"); }
     };
     raf = requestAnimationFrame(step);
-    setTimeout(() => { fxLock = 0; ptrKey = ""; document.querySelectorAll(".unfx.on").forEach(e => e.classList.remove("on")); after(); }, dur + 1850);
+    setTimeout(() => { fxLock = 0; document.querySelectorAll(".unfx.on").forEach(e => e.classList.remove("on")); }, dur + 1850);
   }
   function after() {
     const s = S(), g = s && s.game;
@@ -258,10 +256,9 @@ window.UnoUI = ctx => {
     const target = seatAngle(s, g.turn);
     // La roulette tourne jusqu'au joueur suivant, dans le sens du jeu.
     const turnKey = key + ":" + g.turn + ":" + g.pile + ":" + g.deck;
-    if (ptrKey.split(":").slice(0, 2).join(":") !== key) { ptrAng = null; }
-    if (Date.now() < fxLock) placePtr(ptrAng == null ? target : ptrAng);
-    else if (turnKey !== ptrKey) { const same = prev && prev.turn === g.turn && prev.pile !== g.pile; spinTo(target, g.dir, same); ptrKey = turnKey; }
-    else placePtr(ptrAng == null ? target : ptrAng);
+    if (ptrKey !== key) { ptrAng = null; ptrKey = key; }
+    // La flèche ne bouge que pour la roue Wizz ; elle reste sur la dernière case tirée.
+    placePtr(ptrAng == null ? FX0 : ptrAng);
     // Pioche et carte jouée : petites cartes qui volent entre la table et les joueurs.
     if (prev && prev.key === key) {
       const piles = [...document.querySelectorAll(".unpile")], pileFor = r => { if (!r || piles.length < 2) return rectOf(piles[0]); const cx = r.left + r.width / 2, a = rectOf(piles[0]), b = rectOf(piles[1]); return Math.abs(a.left - cx) < Math.abs(b.left - cx) ? a : b; };

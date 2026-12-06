@@ -5,8 +5,14 @@
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
   // Couleurs des parts selon le thème : orange-rose (Sorbet) ou bleus (Lagon).
   const PAL = {
-    sorbet: ["#EE6A1F", "#F2896A", "#E84A5F", "#F29BB5", "#B14DB8", "#7C4DDB", "#FF9E4A", "#D9575E"],
-    lagon: ["#2F6FE0", "#4FA3F7", "#1C3F99", "#38B6D8", "#5B5FE0", "#1E88C7", "#7FB8F5", "#2A4FB8"]
+    // 24 teintes chaudes (orange, corail, rose, framboise, violet, or) : jamais deux fois la même, jusqu'à 24 choix.
+    sorbet: ["#EE6A1F", "#C2185B", "#F2896A", "#7C4DDB", "#E84A5F", "#D98A1F", "#B14DB8", "#F06A8A",
+             "#B7471A", "#E05A9C", "#9A3FB0", "#F08A3A", "#D23C4E", "#C9739A", "#8E44AD", "#E0782F",
+             "#A8325E", "#F2A04A", "#D4568C", "#6A3FC0", "#CC5A2E", "#B8407A", "#E27A6A", "#9C4FD0"],
+    // 24 teintes froides (bleu roi, ciel, nuit, turquoise, indigo, pervenche).
+    lagon: ["#2F6FE0", "#0E8C9E", "#1C3F99", "#4FA3F7", "#5B5FE0", "#1E88C7", "#2A4FB8", "#38B6D8",
+            "#3A2FA8", "#5C8FF0", "#0F6E8C", "#7A6FE8", "#1B5BC4", "#2BA3B8", "#24308A", "#4A86E8",
+            "#6F5BD8", "#1679B8", "#3550C8", "#1FA0C9", "#2C2A8F", "#5AA0E8", "#127A96", "#4E46C8"]
   };
   const cols = () => PAL[document.documentElement.dataset.theme === "lagon" ? "lagon" : "sorbet"];
   let text = store.get("wheel-choices", "Pizza\nSushi\nBurger\nTacos"), angle = 0, spinning = false, result = "";

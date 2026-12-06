@@ -49,6 +49,7 @@ if (socket) {
     if (mode === "online" || peek) turnAlert(st);
   });
   socket.on("music", m => MU && MU.set(m));
+  window.addEventListener("wg-mute", () => MU && MU.mute(window.WG_MUTED));
   socket.on("disconnect", () => { if (mode === "online") $("#banner").hidden = false; });
   socket.on("connect", () => {
     $("#banner").hidden = true;
@@ -698,6 +699,7 @@ function turnKey(st) {
   return null;
 }
 function chime() {
+  if (window.WG_MUTED) return;
   try {
     actx = actx || new (window.AudioContext || window.webkitAudioContext)();
     if (actx.state === "suspended") actx.resume();

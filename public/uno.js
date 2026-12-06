@@ -226,14 +226,14 @@ window.UnoUI = ctx => {
     const unoBtn = g.inGame && g.hand && (g.hand.length === 1 ? !me.called : g.hand.length === 2 && mine && !me.called) ? `<button class="btn unobtn" data-act="uncall">UNO !</button>` : "";
     if (pick && pick.need === "color") return `<div class="stackc"><b>Quelle couleur pour ton ${info(pick.card).v === "d4" ? "+4" : "Joker"} ?</b><div class="row">${["r", "y", "g", "b"].map(c => `<button class="uncolb" style="--c:${COL[c][0]}" data-act="uncolor" data-c="${c}">${COL[c][1]}</button>`).join("")}<button class="linkbtn" data-act="unpickno">Annuler</button></div></div>`;
     if (pick && pick.need === "target") return `<div class="stackc"><b>Le 7 : avec qui échanges-tu ta main ?</b><div class="row">${g.players.filter(p => p.pid !== s.me).map(p => `<button class="btn ghost" data-act="untarget" data-id="${esc(p.pid)}">${esc(p.name)} (${p.cards})</button>`).join("")}<button class="linkbtn" data-act="unpickno">Annuler</button></div></div>`;
-    if (!mine) return `${logLine(g)}<div class="row">${timer}<b>${g.inGame ? "Au tour de " + esc(nameOf(s, g.turn)) : "Tu regardes la partie"}</b>${unoBtn}</div>`;
-    let msg = narrow() ? "À toi ! Même couleur ou même symbole, sinon pioche." : "À toi de jouer : pose une carte de la même couleur ou du même symbole, ou pioche.", btns = "";
+    if (!mine) return `<div class="row">${timer}<b>${g.inGame ? "Au tour de " + esc(nameOf(s, g.turn)) : "Tu regardes la partie"}</b>${unoBtn}</div>`;
+    let msg = "À toi de jouer", btns = "";
     if (g.stack > 0) {
-      msg = g.opts.stack ? (narrow() ? `+${g.stack} pour toi : pioche ou renvoie.` : `Tu dois piocher ${g.stack} cartes, ou renvoyer avec un ${g.stackType === "d2" ? "+2 ou un +4" : "+4"}.`) : `Tu as reçu un +4.`;
+      msg = `+${g.stack} pour toi`;
       btns = `<button class="btn" data-act="undraw">Piocher ${g.stack}</button>${g.canChallenge ? `<button class="btn ghost" data-act="unchal">Contester le +4</button>` : ""}`;
-    } else if (g.drawn) { msg = "Tu peux jouer la carte piochée, ou passer."; btns = `<button class="btn ghost" data-act="unpass">Passer</button>`; }
-    else if (!g.playable.length) { msg = "Aucune carte ne se pose : pioche."; btns = `<button class="btn" data-act="undraw">Piocher</button>`; }
-    return `${logLine(g)}<div class="row">${timer}<b>${msg}</b>${btns}${unoBtn}</div>`;
+    } else if (g.drawn) { msg = "Joue la carte piochée ou passe"; btns = `<button class="btn ghost" data-act="unpass">Passer</button>`; }
+    else if (!g.playable.length) { msg = "À toi de jouer"; btns = `<button class="btn" data-act="undraw">Piocher</button>`; }
+    return `<div class="row">${timer}<b>${msg}</b>${btns}${unoBtn}</div>`;
   }
   // Sur téléphone, la dernière action s'affiche au-dessus de la barre d'action.
   const logLine = g => narrow() && g.log.length ? `<p class="unlogm">${esc(g.log[g.log.length - 1])}</p>` : "";

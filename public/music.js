@@ -48,7 +48,7 @@ window.MusicUI = function (ctx) {
       width: 280, height: 200,
       playerVars: { autoplay: 1, controls: 0, disablekb: 1, modestbranding: 1, playsinline: 1, rel: 0, fs: 0 },
       events: {
-        onReady: () => { ready = true; player.setVolume(vol); sync(); },
+        onReady: () => { ready = true; player.setVolume(vol); if (window.WG_MUTED) player.mute(); sync(); },
         onStateChange: e => {
           if (e.data === 0 && M && M.cur) send("mu:ended", M.cur.n);       // fin du morceau
           if (e.data === 1) { needTap = false; paint(); }
@@ -119,6 +119,7 @@ window.MusicUI = function (ctx) {
   return {
     set(m) { const prevId = M && M.cur && M.cur.id; M = m; recvAt = Date.now(); if (!m.cur || m.cur.id !== prevId) needTap = false; sync(); paint(); },
     show(v) { if (v === visible) return; visible = v; if (!v) { open = false; sync(); } paint(); },
-    reset() { M = null; open = false; err = ""; sync(); visible = false; paint(); }
+    reset() { M = null; open = false; err = ""; sync(); visible = false; paint(); },
+    mute(m) { if (ready && player) { try { m ? player.mute() : player.unMute(); } catch (e) {} } }
   };
 };

@@ -3,7 +3,12 @@
 (function () {
   const store = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
   const esc = s => String(s).replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" }[c]));
-  const COLS = ["#EE6A1F", "#F2896A", "#E84A5F", "#F29BB5", "#B14DB8", "#7C4DDB", "#FF9E4A", "#D9575E"];
+  // Couleurs des parts selon le thème : orange-rose (Sorbet) ou bleus (Lagon).
+  const PAL = {
+    sorbet: ["#EE6A1F", "#F2896A", "#E84A5F", "#F29BB5", "#B14DB8", "#7C4DDB", "#FF9E4A", "#D9575E"],
+    lagon: ["#2F6FE0", "#4FA3F7", "#1C3F99", "#38B6D8", "#5B5FE0", "#1E88C7", "#7FB8F5", "#2A4FB8"]
+  };
+  const cols = () => PAL[document.documentElement.dataset.theme === "lagon" ? "lagon" : "sorbet"];
   let text = store.get("wheel-choices", "Pizza\nSushi\nBurger\nTacos"), angle = 0, spinning = false, result = "";
   const choices = () => text.split("\n").map(s => s.trim()).filter(Boolean).slice(0, 24);
 
@@ -33,7 +38,7 @@
     let h = `<g class="wrot" style="transform:rotate(${angle}deg)">`;
     c.forEach((t, i) => {
       const a0 = i * seg, a1 = a0 + seg, mid = a0 + seg / 2, large = seg > 180 ? 1 : 0;
-      const path = n === 1 ? `<circle r="96" fill="${COLS[0]}"/>` : `<path d="M0,0 L${pt(a0, 96)} A96,96 0 ${large} 1 ${pt(a1, 96)} Z" fill="${COLS[i % COLS.length]}" stroke="#fff" stroke-width="1.2"/>`;
+      const C = cols(), path = n === 1 ? `<circle r="96" fill="${C[0]}"/>` : `<path d="M0,0 L${pt(a0, 96)} A96,96 0 ${large} 1 ${pt(a1, 96)} Z" fill="${C[i % C.length]}" stroke="#fff" stroke-width="1.2"/>`;
       const fs = Math.max(6, Math.min(12, 120 / n + 2)), label = t.length > 16 ? t.slice(0, 15) + "…" : t;
       h += path + `<text transform="rotate(${mid - 90}) translate(58 0)" text-anchor="middle" dominant-baseline="central" font-size="${fs}" font-weight="800" fill="#fff">${esc(label)}</text>`;
     });
@@ -65,5 +70,7 @@
     else if (k === "shuffle" && !spinning) { const c = choices(); for (let i = c.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [c[i], c[j]] = [c[j], c[i]]; } text = c.join("\n"); ta.value = text; store.set("wheel-choices", text); draw(); }
     else if (k === "drop" && !spinning && result) { const c = choices(), i = c.indexOf(result); if (i >= 0) c.splice(i, 1); text = c.join("\n"); ta.value = text; store.set("wheel-choices", text); result = ""; res.textContent = ""; draw(); }
   });
+  // Changement de thème : la roue se recolore.
+  new MutationObserver(() => { if (!pop.hidden && !spinning) draw(); }).observe(document.documentElement, { attributes: true, attributeFilter: ["data-theme"] });
   ta.addEventListener("input", () => { if (spinning) return; text = ta.value; store.set("wheel-choices", text); draw(); });
 })();

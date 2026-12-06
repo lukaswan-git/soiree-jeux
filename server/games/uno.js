@@ -12,8 +12,8 @@
 //   drawUntil : on pioche jusqu'à pouvoir jouer
 //   show      : version Show, avec des +6 et des +10 (jokers) en plus dans le paquet.
 //               Règle de pitié : un joueur qui atteint 25 cartes est éliminé de la manche.
-//   wizz      : version Wizz, certaines cartes portent un tourbillon : le joueur suivant doit tourner la roue
-//               (malus et bonus) avant de jouer. Ces cartes ont un « s » à la fin : "r-3-2s".
+//   wizz      : version Wizz, 12 cartes numérotées tirées au hasard à chaque partie portent un tourbillon :
+//               le joueur suivant doit tourner la roue (malus et bonus) avant de jouer. Elles ont un « s » à la fin : "r-3-2s".
 
 const ROUNDS = 7;
 const MIN_PLAYERS = 2, MAX_PLAYERS = 10;
@@ -32,12 +32,11 @@ const HAND = 7;
 
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 
-function buildDeck(opts = {}) {
-  const d = [];
+function buildDeck(opts = {}, whirl = []) {
+  const d = [], w = id => whirl.includes(id) ? id + "s" : id;
   for (const c of COLORS) {
-    d.push(`${c}-0-1`);
-    // Wizz : dans chaque couleur, le second 2, 5 et 8 portent un tourbillon (12 cartes en tout).
-    for (let n = 1; n <= 9; n++) d.push(`${c}-${n}-1`, `${c}-${n}-2${opts.wizz && [2, 5, 8].includes(n) ? "s" : ""}`);
+    d.push(w(`${c}-0-1`));
+    for (let n = 1; n <= 9; n++) d.push(w(`${c}-${n}-1`), w(`${c}-${n}-2`));
     for (const v of ["skip", "rev", "d2"]) d.push(`${c}-${v}-1`, `${c}-${v}-2`);
   }
   for (let i = 1; i <= 4; i++) d.push(`w-wild-${i}`, `w-d4-${i}`);
@@ -54,14 +53,17 @@ function newGame(room) {
   const order = shuffle(players);
   const scores = {}, hist = {};
   order.forEach(p => { scores[p] = 0; hist[p] = []; });
-  room.uno = { id: Date.now().toString(36), order, scores, hist, round: 0, opts: Object.assign({}, room.unoOpt), first: Math.floor(Math.random() * order.length) };
+  const opts = Object.assign({}, room.unoOpt);
+  // Wizz : 12 cartes numérotées au hasard reçoivent un tourbillon, différentes à chaque partie.
+  const whirl = opts.wizz ? shuffle(buildDeck().filter(c => /^\d$/.test(info(c).v))).slice(0, 12) : [];
+  room.uno = { id: Date.now().toString(36), order, scores, hist, round: 0, opts, whirl, first: Math.floor(Math.random() * order.length) };
   startRound(room.uno);
   return true;
 }
 
 function startRound(U) {
   U.round++;
-  U.deck = shuffle(buildDeck(U.opts));
+  U.deck = shuffle(buildDeck(U.opts, U.whirl || []));
   U.total = U.deck.length;
   U.hands = {};
   for (const p of U.order) U.hands[p] = U.deck.splice(0, HAND);

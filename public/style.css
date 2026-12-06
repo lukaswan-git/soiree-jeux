@@ -712,3 +712,7 @@ main:has(.unot){padding:4px clamp(6px,1.2vw,18px) 8px}
 .unspinres b{font-family:Anton,Impact,sans-serif;font-size:30px;font-weight:400}
 .unspin.done .unspinres{opacity:1;transform:translate(-50%,-50%) scale(1)}
 .unspinbtn{background:#F0B000;color:#211C27}
+.unfx{opacity:.85;transition:opacity .3s,filter .3s}
+.unfx.on{opacity:1;filter:brightness(1.35) drop-shadow(0 0 5px #fff);animation:unfxblink .45s ease-in-out 3}
+@keyframes unfxblink{50%{filter:brightness(1.8) drop-shadow(0 0 8px #fff)}}
+.unwav.sm{box-shadow:0 0 0 1.5px #fff}

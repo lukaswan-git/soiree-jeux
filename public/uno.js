@@ -56,7 +56,7 @@ window.UnoUI = ctx => {
     ["sevenZero", "Règle du 7 et du 0", "Un 7 fait échanger ta main avec le joueur de ton choix, un 0 fait tourner toutes les mains."],
     ["drawUntil", "Pioche jusqu'à jouer", "Quand tu ne peux pas jouer, tu pioches jusqu'à tomber sur une carte jouable."],
     ["show", "Version Show : +6 et +10", "Ajoute 4 jokers +6, 2 jokers +10 et un +2 de plus par couleur. Règle de pitié : à 25 cartes, tu es éliminé de la manche."],
-    ["wizz", "Version Wizz : tourbillons et roue", "Le second 2, 5 et 8 de chaque couleur porte un tourbillon : le joueur suivant doit tourner la roue (malus ou bonus) avant de jouer."]];
+    ["wizz", "Version Wizz : tourbillons et roue", "12 cartes numérotées au hasard portent un tourbillon : le joueur suivant doit tourner la roue (malus ou bonus) avant de jouer."]];
   function lobby(s) {
     const onN = s.players.filter(p => p.on).length;
     const rows = OPTS.map(([k, n, d]) => s.isHost
@@ -89,23 +89,41 @@ window.UnoUI = ctx => {
     return 90 + k * 360 / n; // 90° = en bas, puis on tourne dans le sens horaire de l'écran
   }
   const pt = (r, a) => [r * Math.cos(a * Math.PI / 180), r * Math.sin(a * Math.PI / 180)];
+  // Version Wizz : la première case des effets est en haut, les autres suivent dans le sens horaire.
+  const FX0 = -90;
+  let fxOn = null, fxLock = 0;
+  function fxIcon(k, x, y) {
+    const T = (t, fs) => `<text x="${x.toFixed(1)}" y="${(y + .5).toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="${fs}" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif" pointer-events="none">${t}</text>`;
+    const g = inner => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)})" pointer-events="none">${inner}</g>`;
+    if (k === "d2") return T("+2", 9);
+    if (k === "d4") return T("+4", 9);
+    if (k === "skip") return g(`<circle r="5.4" fill="none" stroke="#fff" stroke-width="2"/><path d="M-3.8,-3.8 L3.8,3.8" stroke="#fff" stroke-width="2"/>`);
+    if (k === "rev") return g(`<path d="M-5,-1.5 C-4,-5 2,-6 4.5,-2.5 M2,-4 L4.8,-2.2 L5.6,-5.4 M5,1.5 C4,5 -2,6 -4.5,2.5 M-2,4 L-4.8,2.2 L-5.6,5.4" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`);
+    if (k === "color") return g(`<path d="M0,0 L0,-6 A6,6 0 0 1 6,0 Z" fill="#E5484D"/><path d="M0,0 L6,0 A6,6 0 0 1 0,6 Z" fill="#2F6FE0"/><path d="M0,0 L0,6 A6,6 0 0 1 -6,0 Z" fill="#1FA36A"/><path d="M0,0 L-6,0 A6,6 0 0 1 0,-6 Z" fill="#F0B000"/><circle r="6" fill="none" stroke="#fff" stroke-width="1.4"/>`);
+    return g(`<path d="M0,-6 L1.8,-1.9 L6,-1.9 L2.6,0.8 L3.8,5 L0,2.5 L-3.8,5 L-2.6,0.8 L-6,-1.9 L-1.8,-1.9 Z" fill="#FFD44D" stroke="#fff" stroke-width=".8" stroke-linejoin="round"/>`);
+  }
   function wedge(a0, a1, r0, r1) {
     const [x0, y0] = pt(r1, a0), [x1, y1] = pt(r1, a1), [x2, y2] = pt(r0, a1), [x3, y3] = pt(r0, a0), big = a1 - a0 > 180 ? 1 : 0, f = v => v.toFixed(2);
     return `M${f(x0)},${f(y0)} A${r1},${r1} 0 ${big} 1 ${f(x1)},${f(y1)} L${f(x2)},${f(y2)} A${r0},${r0} 0 ${big} 0 ${f(x3)},${f(y3)} Z`;
   }
   function table(s) {
     const g = s.game, n = g.players.length, mine = g.turn === s.me && g.phase === "play", canDraw = mine && !g.drawn, sp = 360 / n;
-    // Les cases de la roue, une par joueur.
+    // Les cases de la roue, une par joueur. Version Wizz : les joueurs passent sur une bande extérieure fine,
+    // et une bande intérieure porte les malus et bonus, chacun résumé par un symbole.
+    const wz = !!g.wheel, r0 = wz ? 83 : 66, disc = wz ? 58 : 64;
     const wedges = g.players.map((p, i) => {
       const a = seatAngle(s, p.pid), turn = g.phase === "play" && g.turn === p.pid;
-      return `<path d="${wedge(a - sp / 2 + .8, a + sp / 2 - .8, 66, 96)}" fill="${WC[i % 4]}" class="unwedge ${turn ? "on" : ""}"/>`;
-    }).join("");
-    const wav = g.players.map(p => { const [x, y] = pt(40.5, seatAngle(s, p.pid)); return `<span class="unwav ${g.turn === p.pid ? "on" : ""}" style="left:${(50 + x).toFixed(2)}%;top:${(50 + y).toFixed(2)}%">${av(p.av, 30)}</span>`; }).join("");
+      return `<path d="${wedge(a - sp / 2 + .8, a + sp / 2 - .8, r0, 96)}" fill="${WC[i % 4]}" class="unwedge ${turn ? "on" : ""}"/>`;
+    }).join("") + (wz ? g.wheel.map((w, i) => {
+      const a = FX0 + i * 360 / g.wheel.length, h = 180 / g.wheel.length, [ix, iy] = pt(71.5, a), on = fxOn && fxOn.seg === i && fxOn.until > Date.now();
+      return `<path d="${wedge(a - h + .8, a + h - .8, disc + 1, r0 - 2)}" fill="${w.bad ? (i % 2 ? "#B4232A" : "#D93A42") : (i % 2 ? "#1C8C5C" : "#2A63CC")}" class="unfx ${on ? "on" : ""}" data-fx="${i}"><title>${esc(w.t)}</title></path>${fxIcon(w.k, ix, iy)}`;
+    }).join("") : "");
+    const wav = g.players.map(p => { const [x, y] = pt(wz ? 44.8 : 40.5, seatAngle(s, p.pid)); return `<span class="unwav ${wz ? "sm" : ""} ${g.turn === p.pid ? "on" : ""}" style="left:${(50 + x).toFixed(2)}%;top:${(50 + y).toFixed(2)}%">${av(p.av, wz ? 22 : 30)}</span>`; }).join("");
     const chev = Array.from({ length: 24 }, (_, i) => `<i class="unchev" style="--i:${i}"></i>`).join("");
     const wheel = `<div class="unwheel" id="unwheel"><svg viewBox="-100 -100 200 200" aria-hidden="true">
         <circle r="99" fill="#fff"/><circle r="97" fill="#211C27"/>${wedges}
-        <circle r="64" fill="var(--col)" class="undiscbg"/><circle r="64" fill="url(#unshine)"/><defs><radialGradient id="unshine" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
-        <circle r="64" fill="none" stroke="#fff" stroke-width="2.5"/>
+        <circle r="${disc}" fill="var(--col)" class="undiscbg"/><circle r="${disc}" fill="url(#unshine)"/><defs><radialGradient id="unshine" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+        <circle r="${disc}" fill="none" stroke="#fff" stroke-width="2.5"/>
         <g id="unarrow" class="unarrow"><path d="M-34,-5 L46,-5 L46,-11 L64,0 L46,11 L46,5 L-34,5 L-40,11 L-46,11 L-40,0 L-46,-11 L-40,-11 Z" fill="#E5484D" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><circle r="6" fill="#fff"/><circle r="3" fill="#211C27"/></g></svg>
         <div class="unchevs">${chev}</div>${wav}</div>`;
     // Les joueurs autour de la roue (sauf moi : ma main est en dessous).
@@ -215,31 +233,24 @@ window.UnoUI = ctx => {
       if (over > 0) { ov -= over / (n - 1); H.style.setProperty("--ov", ov.toFixed(1) + "px"); }
     }
   }
-  // Version Wizz : grande roue des malus et bonus qui tourne par-dessus la table, puis affiche le résultat.
+  // Version Wizz : la flèche fait plusieurs tours et s'arrête sur la case tirée, qui s'allume ; puis elle revient au joueur.
   let spinSeen = null;
-  function showSpin(g, s) {
-    const W = g.wheel, n = W.length, sp = 360 / n, at = rectOf(document.getElementById("unwheel")) || { left: innerWidth / 2 - 200, top: innerHeight / 2 - 200, width: 400, height: 400 };
-    const size = Math.min(520, Math.max(300, at.width * 1.05));
-    const segs = W.map((w, i) => {
-      const a0 = i * sp - 90 - sp / 2, a1 = a0 + sp, [lx, ly] = pt(62, a0 + sp / 2);
-      return `<path d="${wedge(a0 + .6, a1 - .6, 14, 96)}" fill="${w.bad ? (i % 2 ? "#B4232A" : "#E5484D") : (i % 2 ? "#1FA36A" : "#2F6FE0")}"/>
-        <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" transform="rotate(${(a0 + sp / 2 + 90).toFixed(1)} ${lx.toFixed(1)} ${ly.toFixed(1)})" text-anchor="middle" dominant-baseline="middle" font-size="8.4" font-weight="800" fill="#fff" font-family="Plus Jakarta Sans,sans-serif">${esc(w.t)}</text>`;
-    }).join("");
-    const el = document.createElement("div");
-    el.className = "unspin";
-    el.style.cssText = `left:${at.left + at.width / 2}px;top:${at.top + at.height / 2}px;width:${size}px;height:${size}px`;
-    el.innerHTML = `<div class="unspinwheel"><svg viewBox="-100 -100 200 200"><circle r="99" fill="#fff"/><circle r="97" fill="#211C27"/>${segs}<circle r="16" fill="#fff"/><circle r="9" fill="#F0B000"/></svg></div>
-      <svg class="unspinptr" viewBox="0 0 40 40"><path d="M20 38 L6 6 L34 6 Z" fill="#F0B000" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>
-      <div class="unspinres"><b>${esc(W[g.spin.seg].t)}</b><span>${esc(g.spin.pid === s.me ? "pour toi" : "pour " + nameOf(s, g.spin.pid))}</span></div>`;
-    document.body.appendChild(el);
-    const wh = el.querySelector(".unspinwheel");
-    requestAnimationFrame(() => { wh.style.transform = `rotate(${(5 * 360 - g.spin.seg * sp + (Math.random() - .5) * sp * .6).toFixed(1)}deg)`; });
-    setTimeout(() => el.classList.add("done"), 2900);
-    setTimeout(() => { el.classList.add("bye"); setTimeout(() => el.remove(), 400); }, 4600);
+  function spinFx(g) {
+    const n = g.wheel.length, seg = g.spin.seg, target = FX0 + seg * 360 / n;
+    cancelAnimationFrame(raf);
+    const from = ptrAng == null ? target : ptrAng, d = 3 * 360 + (((target - from) % 360) + 360) % 360, t0 = performance.now(), dur = 2600;
+    fxLock = Date.now() + dur + 1800; fxOn = null;
+    const step = now => {
+      const t = Math.min(1, (now - t0) / dur); ptrAng = from + d * (1 - Math.pow(1 - t, 3)); placePtr(ptrAng);
+      if (t < 1) raf = requestAnimationFrame(step);
+      else { ptrAng = ((target % 360) + 360) % 360; fxOn = { seg, until: Date.now() + 1800 }; const el = document.querySelector(`.unfx[data-fx="${seg}"]`); if (el) el.classList.add("on"); }
+    };
+    raf = requestAnimationFrame(step);
+    setTimeout(() => { fxLock = 0; ptrKey = ""; document.querySelectorAll(".unfx.on").forEach(e => e.classList.remove("on")); after(); }, dur + 1850);
   }
   function after() {
     const s = S(), g = s && s.game;
-    if (g && g.wheel && g.spin && g.phase !== "lobby") { if (spinSeen !== null && g.spin.n !== spinSeen) showSpin(g, s); spinSeen = g.spin.n; }
+    if (g && g.wheel && g.spin && g.phase === "play") { if (spinSeen !== null && g.spin.n !== spinSeen) spinFx(g); spinSeen = g.spin.n; }
     else if (g && g.phase !== "lobby") spinSeen = g.spin ? g.spin.n : 0;
     fit(); requestAnimationFrame(fit); layoutChevs();
     if (!g || g.phase !== "play") { prev = null; ptrAng = null; return; }
@@ -248,7 +259,8 @@ window.UnoUI = ctx => {
     // La roulette tourne jusqu'au joueur suivant, dans le sens du jeu.
     const turnKey = key + ":" + g.turn + ":" + g.pile + ":" + g.deck;
     if (ptrKey.split(":").slice(0, 2).join(":") !== key) { ptrAng = null; }
-    if (turnKey !== ptrKey) { const same = prev && prev.turn === g.turn && prev.pile !== g.pile; spinTo(target, g.dir, same); ptrKey = turnKey; }
+    if (Date.now() < fxLock) placePtr(ptrAng == null ? target : ptrAng);
+    else if (turnKey !== ptrKey) { const same = prev && prev.turn === g.turn && prev.pile !== g.pile; spinTo(target, g.dir, same); ptrKey = turnKey; }
     else placePtr(ptrAng == null ? target : ptrAng);
     // Pioche et carte jouée : petites cartes qui volent entre la table et les joueurs.
     if (prev && prev.key === key) {

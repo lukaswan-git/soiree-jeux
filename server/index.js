@@ -7,6 +7,7 @@ const { Server } = require("socket.io");
 const imposteur = require("./games/imposteur");
 const wajin = require("./games/wajin");
 const bloks = require("./games/bloks");
+const uno = require("./games/uno");
 const music = require("./music");
 const WORDS = require("./words");
 
@@ -27,7 +28,7 @@ const validAv = a => typeof a === "string" && a.startsWith("img:") && AVATARS.in
 app.get("/api/avatars", (req, res) => res.json(AVATARS));
 app.get("/api/words", (req, res) => res.json(WORDS));
 
-const MAX_PLAYERS = { imp: 10, wk: wajin.MAX_PLAYERS, bk: 4 };
+const MAX_PLAYERS = { imp: 10, wk: wajin.MAX_PLAYERS, bk: 4, uno: uno.MAX_PLAYERS };
 const rooms = new Map(); // code -> partie
 
 const clean = (s, n) => String(s ?? "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, n);
@@ -68,7 +69,7 @@ function scheduleTurn(room) {
 // Wajin King : une seule minuterie par partie, recalée à chaque changement.
 function scheduleWk(room) {
   clearTimeout(room.wkT);
-  const field = room.kind === "bk" ? "bk" : "wk", eng = room.kind === "bk" ? bloks : wajin;
+  const field = room.kind === "bk" ? "bk" : room.kind === "uno" ? "uno" : "wk", eng = room.kind === "bk" ? bloks : room.kind === "uno" ? uno : wajin;
   const W = room[field];
   if (!W || !W.deadline) return;
   room.wkT = setTimeout(() => {
@@ -79,11 +80,18 @@ function scheduleWk(room) {
 }
 
 function broadcast(room) {
-  if (room.kind === "wk" || room.kind === "bk") scheduleWk(room);
+  if (room.kind === "wk" || room.kind === "bk" || room.kind === "uno") scheduleWk(room);
   else { imposteur.settle(room); scheduleTurn(room); }
   ensureHost(room);
-  const players = room.players.filter(p => p.on || (room.g && room.g.o.includes(p.pid)) || (room.wk && room.wk.order.includes(p.pid)) || (room.bk && room.bk.order.includes(p.pid)))
+  const players = room.players.filter(p => p.on || (room.g && room.g.o.includes(p.pid)) || (room.wk && room.wk.order.includes(p.pid)) || (room.bk && room.bk.order.includes(p.pid)) || (room.uno && room.uno.order.includes(p.pid)))
     .map(p => ({ pid: p.pid, name: p.name, av: p.av, on: p.on, host: p.pid === room.host }));
+  if (room.kind === "uno") {
+    for (const p of room.players) {
+      if (!p.on || !p.sid) continue;
+      io.to(p.sid).emit("state", { kind: "uno", code: room.code, me: p.pid, isHost: p.pid === room.host, players, unoOpt: room.unoOpt, game: uno.view(room, p.pid) });
+    }
+    return;
+  }
   if (room.kind === "bk") {
     for (const p of room.players) {
       if (!p.on || !p.sid) continue;
@@ -132,8 +140,8 @@ io.on("connection", socket => {
     if (typeof ack !== "function") return;
     const name = clean(d && d.name, 16), pid = d && d.pid;
     if (!name || !validPid(pid)) return ack({ error: "Choisis un pseudo." });
-    const kind = d && (d.kind === "wk" || d.kind === "bk") ? d.kind : "imp";
-    const r = { kind, code: newCode(), host: pid, players: [], g: null, sc: {}, scored: null, timer: null, opt: { white: false }, custom: null, wk: null, bk: null, wkOpt: { kraken: true, baleine: true, raie: true, butin: true, as: false }, bkOpt: { pal: "sorbet" } };
+    const kind = d && ["wk", "bk", "uno"].includes(d.kind) ? d.kind : "imp";
+    const r = { kind, code: newCode(), host: pid, players: [], g: null, sc: {}, scored: null, timer: null, opt: { white: false }, custom: null, wk: null, bk: null, wkOpt: { kraken: true, baleine: true, raie: true, butin: true, as: false }, bkOpt: { pal: "sorbet" }, uno: null, unoOpt: { stack: true, challenge: true, sevenZero: false, drawUntil: false } };
     rooms.set(r.code, r);
     attach(r, pid, name, d.av);
     ack({ code: r.code, kind: r.kind });
@@ -156,9 +164,22 @@ io.on("connection", socket => {
   socket.on("start", hostOnly(() => {
     if (room.kind === "wk") { if (!wajin.newGame(room)) return `Il faut au moins ${wajin.MIN_PLAYERS} joueurs.`; }
     else if (room.kind === "bk") { if (!bloks.newGame(room)) return "Il faut exactement 2 ou 4 joueurs."; }
+    else if (room.kind === "uno") { if (!uno.newGame(room)) return `Il faut au moins ${uno.MIN_PLAYERS} joueurs.`; }
     else imposteur.start(room);
   }));
-  socket.on("lobby", hostOnly(() => { room.g = null; room.wk = null; room.bk = null; clearTimeout(room.wkT); }));
+  socket.on("lobby", hostOnly(() => { room.g = null; room.wk = null; room.bk = null; room.uno = null; clearTimeout(room.wkT); }));
+  // Wajin Uno
+  socket.on("uno:opt", hostOnly(d => { if (room.kind === "uno" && !room.uno && d && uno.OPTS.includes(d.key)) room.unoOpt[d.key] = !!d.on; }));
+  socket.on("uno:next", hostOnly(() => uno.nextRound(room)));
+  for (const [ev, fn] of [["uno:play", (r, p, v) => uno.play(r, p, String(v && v.card), { color: v && v.color, target: v && v.target })], ["uno:draw", (r, p) => uno.draw(r, p)],
+    ["uno:pass", (r, p) => uno.pass(r, p)], ["uno:challenge", (r, p) => uno.challenge(r, p)], ["uno:call", (r, p) => uno.uno(r, p)], ["uno:catch", (r, p, v) => uno.catchUno(r, p, String(v || ""))]]) {
+    socket.on(ev, (val, ack) => {
+      if (!room || !me || room.kind !== "uno" || !room.uno) return;
+      const err = fn(room, me.pid, val);
+      if (typeof ack === "function") ack({ error: err });
+      if (!err) broadcast(room);
+    });
+  }
   // Wajin Bloks
   socket.on("bk:opt", hostOnly(d => { if (room.kind === "bk" && !room.bk && d && ["sorbet", "pastel", "soleil", "ocean"].includes(d.pal)) room.bkOpt.pal = d.pal; }));
   socket.on("bk:place", (val, ack) => {
@@ -217,7 +238,7 @@ io.on("connection", socket => {
     const r = room;
     me.on = false; me.sid = null;
     // Dans le salon (pas de manche en cours pour lui), un joueur qui part disparaît de la liste.
-    const inGame = id => (r.g && r.g.o.includes(id)) || (r.wk && r.wk.order.includes(id)) || (r.bk && r.bk.order.includes(id));
+    const inGame = id => (r.g && r.g.o.includes(id)) || (r.wk && r.wk.order.includes(id)) || (r.bk && r.bk.order.includes(id)) || (r.uno && r.uno.order.includes(id));
     if (forget || !inGame(me.pid)) r.players = r.players.filter(p => p !== me || inGame(p.pid));
     socket.leave(r.code);
     room = null; me = null;

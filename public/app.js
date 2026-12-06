@@ -43,6 +43,7 @@ if (socket) {
     S = st;
     if (st.kind === "wk") { WK.onState(st); if (st.game && st.game.left) startTimer(st.game.left, st.game.total); }
     else if (st.kind === "bk") { BK.onState(st); if (st.game && st.game.left_ms) startTimer(st.game.left_ms, st.game.total); }
+    else if (st.kind === "uno") { UN.onState(st); if (st.game && st.game.left) startTimer(st.game.left, st.game.total); }
     else if (st.game && st.game.phase === "clues") startTimer(st.game.left, st.game.turnMs);
     if (mode === "online") render();
     if (mode === "online" || peek) turnAlert(st);
@@ -72,12 +73,13 @@ function leaveOnline() { if (socket && (mode === "online" || peek)) socket.emit(
 
 // ---------- Morceaux d'écran ----------
 function hubHTML() {
-  return `<div class="dotsrow"><i class="on"></i><i></i><i></i><span>01 / 03 · LES JEUX</span></div>
+  return `<div class="dotsrow"><i class="on"></i><i></i><i></i><i></i><span>01 / 04 · LES JEUX</span></div>
   <h2>TOUS LES JEUX</h2>
   <div class="games">
     <button class="game glass" data-act="imp"><span class="n">01</span><h3>L'IMPOSTEUR</h3><p>3 à 10 joueurs · en ligne ou sur un seul téléphone</p><span class="go">Jouer</span></button>
     <button class="game glass" data-act="wk"><span class="n">02</span><h3>WAJIN KING</h3><p>Le jeu de plis des pirates : annonce combien de plis tu vas remporter, puis tiens ton pari. 2 à 8 joueurs.</p><span class="go">Jouer</span></button>
     <button class="game glass" data-act="bk"><span class="n">03</span><h3>WAJIN BLOKS</h3><p>Place tes pièces coin contre coin et bloque les autres. 2 ou 4 joueurs.</p><span class="go">Jouer</span></button>
+    <button class="game glass" data-act="uno"><span class="n">04</span><h3>WAJIN UNO</h3><p>Même couleur ou même symbole, et le premier à vider sa main gagne la manche. 2 à 10 joueurs, 7 manches.</p><span class="go">Jouer</span></button>
   </div>`;
 }
 function wkHTML() {
@@ -92,6 +94,13 @@ function bkHTML() {
   return `<h2>Wajin Bloks</h2><p class="mut">Pose tes pièces sur le plateau : chacune doit toucher ta couleur par un coin, jamais par un côté. Celui à qui il reste le moins de carrés gagne. 2 ou 4 joueurs, en ligne.</p>
   <div class="modes">
     <div class="mode"><h3>Créer une partie</h3><label for="pseudo">Ton pseudo</label><input type="text" id="pseudo" maxlength="16" autocomplete="off"><button class="btn" data-act="bkcreate">Créer une partie</button></div>
+    <div class="mode"><h3>Rejoindre</h3><p class="mut small" style="margin:0">Tape le code donné par l'hôte, ou ouvre directement son lien d'invitation.</p><form data-form="join" class="row"><input type="text" id="joincode" class="grow" maxlength="8" placeholder="Code" autocomplete="off" aria-label="Code de la partie" style="text-transform:uppercase"><button class="btn ghost">Rejoindre</button></form></div>
+  </div>${err ? `<div class="err" style="margin-top:14px">${err}</div>` : ""}`;
+}
+function unoHTML() {
+  return `<h2>Wajin Uno</h2><p class="mut">Pose une carte de la même couleur ou du même symbole que celle du dessus. Le premier qui vide sa main gagne la manche et marque les cartes des autres. 2 à 10 joueurs, en ligne, 7 manches.</p>
+  <div class="modes">
+    <div class="mode"><h3>Créer une partie</h3><label for="pseudo">Ton pseudo</label><input type="text" id="pseudo" maxlength="16" autocomplete="off"><button class="btn" data-act="unocreate">Créer une partie</button></div>
     <div class="mode"><h3>Rejoindre</h3><p class="mut small" style="margin:0">Tape le code donné par l'hôte, ou ouvre directement son lien d'invitation.</p><form data-form="join" class="row"><input type="text" id="joincode" class="grow" maxlength="8" placeholder="Code" autocomplete="off" aria-label="Code de la partie" style="text-transform:uppercase"><button class="btn ghost">Rejoindre</button></form></div>
   </div>${err ? `<div class="err" style="margin-top:14px">${err}</div>` : ""}`;
 }
@@ -122,11 +131,20 @@ function rulesHTML() {
   <h3>Chrono et fin de partie</h3><p>40 secondes par tour, sinon on passe son tour. Une couleur qui ne peut plus rien poser est bloquée jusqu'à la fin. La partie s'arrête quand plus personne ne peut jouer.</p>
   <h3>Les points</h3><ul><li>−1 par carré qui reste dans ta réserve.</li><li>+15 si tu as posé toutes tes pièces.</li><li>+5 de plus si ta dernière pièce était le carré seul.</li></ul>
   <div class="row" style="margin-top:20px"><button class="btn" data-act="bk">Jouer à Wajin Bloks</button></div>`;
-  const G = [["imp", "L'Imposteur"], ["wk", "Wajin King"], ["bk", "Wajin Bloks"]], idx = G.findIndex(x => x[0] === rulesGame);
+  const un = `<h2>RÈGLES DE WAJIN UNO</h2>
+  <p>De 2 à 10 joueurs, en ligne. 108 cartes : 4 couleurs (rouge, jaune, vert, bleu) avec des chiffres de 0 à 9 et des cartes action, plus les Jokers. Chacun reçoit 7 cartes.</p>
+  <h3>Jouer une carte</h3><p>À ton tour, pose une carte de la <b>même couleur</b> ou du <b>même chiffre ou symbole</b> que la carte du dessus. Un Joker se pose sur tout, et tu choisis la nouvelle couleur. Si tu ne peux pas (ou ne veux pas) jouer, tu pioches une carte : si elle se pose, tu peux la jouer tout de suite, sinon tu passes.</p>
+  <h3>Les cartes action</h3><ul><li>Passe : le joueur suivant passe son tour.</li><li>Inversion : le sens du jeu change (à 2 joueurs, tu rejoues).</li><li>+2 : le suivant pioche 2 cartes et passe son tour.</li><li>Joker : tu choisis la couleur.</li><li>+4 : tu choisis la couleur, et le suivant pioche 4 cartes et passe son tour.</li></ul>
+  <h3>Uno !</h3><p>Quand tu poses ton avant-dernière carte, appuie sur <b>UNO !</b>. Si tu oublies, un autre joueur peut appuyer sur <b>Contre-Uno !</b> avant que le jeu continue : tu pioches 2 cartes.</p>
+  <h3>Les règles maison (au choix de l'hôte)</h3><ul><li>Cumul des +2 et +4 : on peut renvoyer un +2 sur un +2, et un +4 sur un +2 ou un +4. Le premier qui ne peut pas renvoyer pioche le total.</li><li>Contester un +4 : celui qui reçoit un +4 peut contester. Si le poseur avait une carte de la couleur demandée (bluff), c'est lui qui pioche 4 et tu joues normalement. Sinon, tu pioches 6.</li><li>Règle du 7 et du 0 : un 7 te fait échanger ta main avec le joueur de ton choix ; un 0 fait passer toutes les mains au joueur suivant.</li><li>Pioche jusqu'à jouer : quand tu pioches, tu continues jusqu'à tomber sur une carte jouable.</li></ul>
+  <h3>Chrono</h3><p>25 secondes par tour. Sans action, tu pioches automatiquement et tu passes.</p>
+  <h3>Les points</h3><p>La partie dure 7 manches. Le gagnant d'une manche marque les cartes restées dans les mains des autres : un chiffre vaut sa valeur, Passe, Inversion et +2 valent 20, Joker et +4 valent 50. Après la 7ᵉ manche, le total le plus haut gagne.</p>
+  <div class="row" style="margin-top:20px"><button class="btn" data-act="uno">Jouer à Wajin Uno</button></div>`;
+  const G = [["imp", "L'Imposteur"], ["wk", "Wajin King"], ["bk", "Wajin Bloks"], ["uno", "Wajin Uno"]], idx = G.findIndex(x => x[0] === rulesGame);
   return `<div class="rules"><div class="seg2" role="tablist" aria-label="Choisir le jeu"><span class="segind" style="transform:translateX(${idx * 100}%)" aria-hidden="true"></span>
     ${G.map(([k, n]) => `<button role="tab" aria-selected="${rulesGame === k}" class="${rulesGame === k ? "on" : ""}" data-act="rulesgame" data-g="${k}">${n}</button>`).join("")}</div>
     ${peek && S ? `<div class="peekbar glass"><span>Tu es toujours dans la partie <b>${esc(S.code)}</b>.</span><button class="btn sm" data-act="backroom">Revenir à la partie</button></div>` : ""}
-    <div class="rulesbody">${rulesGame === "wk" ? wk : rulesGame === "bk" ? bk : imp}</div></div>`;
+    <div class="rulesbody">${rulesGame === "wk" ? wk : rulesGame === "bk" ? bk : rulesGame === "uno" ? un : imp}</div></div>`;
 }
 function impHTML() {
   if (inviteCode) return `<h2>Tu es invité&nbsp;!</h2><p class="mut">Une partie t'attend (code <b>${esc(inviteCode)}</b>). Choisis ton pseudo pour la rejoindre.</p>
@@ -242,6 +260,7 @@ function lobbyExtras() {
 function onlineHTML() {
   if (S && S.kind === "wk") return WK.game(S) + (err ? `<div class="err" style="margin-top:12px">${err}</div>` : "");
   if (S && S.kind === "bk") return BK.game(S) + (err ? `<div class="err" style="margin-top:12px">${err}</div>` : "");
+  if (S && S.kind === "uno") return UN.game(S) + (err ? `<div class="err" style="margin-top:12px">${err}</div>` : "");
   if (!S) return `<p class="mut">Connexion à la partie…</p>`;
   const g = S.game, ps = S.players, name = id => (ps.find(p => p.pid === id) || {}).name || "?";
   const onN = ps.filter(p => p.on).length;
@@ -364,8 +383,8 @@ window.addEventListener("popstate", e => {
   if (target === "local" && !L) target = "imp";
   leaveOnline(); fromPop = true; mode = target; render(); fromPop = false;
 });
-const NAVI = { hub: 0, imp: 1, local: 1, wk: 2, bk: 3, rules: 4 };
-const navKey = () => mode === "online" ? (S && (S.kind === "wk" || S.kind === "bk") ? S.kind : "imp") : mode === "local" ? "imp" : mode;
+const NAVI = { hub: 0, imp: 1, local: 1, wk: 2, bk: 3, uno: 4, rules: 5 };
+const navKey = () => mode === "online" ? (S && ["wk", "bk", "uno"].includes(S.kind) ? S.kind : "imp") : mode === "local" ? "imp" : mode;
 function setNav() {
   const bb = $("#backbtn"); if (bb) { bb.classList.toggle("hide", mode === "hub"); bb.tabIndex = mode === "hub" ? -1 : 0; }
   const nav = navKey();
@@ -384,6 +403,7 @@ document.fonts && document.fonts.ready.then(placeNavInd);
 function screenKey() {
   if (mode === "online" && S && S.kind === "wk") { const p = S.game.phase; return "online:wk:" + (p === "power" || p === "geant" ? "play" : p) + ":" + (S.game.round || 0); }
   if (mode === "online" && S && S.kind === "bk") return "online:bk:" + S.game.phase;
+  if (mode === "online" && S && S.kind === "uno") { const p = S.game.phase; return "online:uno:" + (p === "play" ? "play" : p) + ":" + (S.game.round || 0); }
   if (mode === "online") return "online:" + (S ? S.game.phase : "wait");
   if (mode === "local") return "local:" + (L ? L.step : "setup") + (L && L.step === "reveal" ? L.i + ":" + L.show : "");
   return mode;
@@ -395,7 +415,7 @@ function paint() {
   // Le contenu vit dans un « écran » (.scr) : pendant un glissement, l'ancien écran reste affiché à côté.
   let cur = card.querySelector(".scr.cur");
   if (!cur) { card.innerHTML = ""; cur = document.createElement("div"); cur.className = "scr cur"; card.appendChild(cur); }
-  cur.innerHTML = mode === "hub" ? hubHTML() : mode === "rules" ? rulesHTML() : mode === "wk" ? wkHTML() : mode === "bk" ? bkHTML() : mode === "imp" ? impHTML() : mode === "local" ? localHTML() : onlineHTML();
+  cur.innerHTML = mode === "hub" ? hubHTML() : mode === "rules" ? rulesHTML() : mode === "wk" ? wkHTML() : mode === "bk" ? bkHTML() : mode === "uno" ? unoHTML() : mode === "imp" ? impHTML() : mode === "local" ? localHTML() : onlineHTML();
   card.classList.toggle("bare", mode === "hub");
   card.classList.toggle("wide", !!cur.querySelector(".board,.wkt,.rend,.bkwrap"));
   setNav();
@@ -467,13 +487,15 @@ const oneWord = s => s.trim().replace(/\s+/g, " ").slice(0, 24);
 A.ready.then(() => { if (pickAv || mode === "local") paint(); });
 // Wajin King : l'interface vit dans wajin.js, on lui passe ce dont elle a besoin.
 const WK = window.WajinUI({ esc, av, state: () => S, paint: () => paint(), send: (ev, v) => send(ev, v), timerHTML: () => timerHTML(), lobbyTop: (s, n) => lobbyTop(s, n) });
+const UN = window.UnoUI({ esc, av, state: () => S, paint: () => paint(), send: (ev, v) => send(ev, v), timerHTML: () => timerHTML(), lobbyTop: (s, n) => lobbyTop(s, n) });
 const BK = window.BloksUI({ esc, av, state: () => S, paint: () => paint(), send: (ev, v) => send(ev, v), timerHTML: () => timerHTML(), lobbyTop: (s, n) => lobbyTop(s, n) });
 
 // ---------- Affiche de l'accueil : alterne entre les jeux ----------
 // Pour ajouter un jeu : ajoute une entrée dans HERO (numéro, grand mot, résumés à gauche, illustration au centre, texte et bouton).
 const IMP_SETS = [["PIZZA", "four", "italie", "fromage"], ["CHAT", "moustaches", "croquettes", "ronronne"], ["PLAGE", "sable", "serviette", "vagues"]];
 const WK_CARDS = [["king", "Pari : 2", "+30 pirate capturé", "Pli 3 / 5"], ["sirene2", "+40 Wajin King capturé", "Pari : 1", "Manche 4 / 10"], ["kraken", "Pli détruit !", "Pari : 0", "Pli 2 / 3"]];
-let impSet = 0, wkSet = 0, bkSet = 0;
+let impSet = 0, wkSet = 0, bkSet = 0, unoSet = 0;
+const UNO_SETS = [["r-7-1", "b-d2-1", "w-d4-1"], ["g-skip-1", "y-3-1", "w-wild-1"], ["b-rev-1", "r-9-1", "w-d4-2"]];
 // Petits plateaux d'exemple pour l'affiche de Wajin Bloks (3 positions qui tournent).
 const BK_DEMO = [
   [[0, 0, 0], [1, 0, 0], [1, 1, 0], [2, 1, 0], [3, 2, 0], [3, 3, 0], [4, 3, 0], [7, 0, 1], [6, 0, 1], [6, 1, 1], [5, 2, 1], [5, 3, 1], [7, 7, 2], [6, 7, 2], [6, 6, 2], [5, 5, 2], [0, 7, 3], [0, 6, 3], [1, 6, 3], [2, 5, 3], [2, 4, 3]],
@@ -505,6 +527,14 @@ const HERO = [
       ["Les points", "−1 par carré restant, +15 si tout est posé, +5 si la dernière pièce était le carré seul."]],
     stage: () => { const cells = new Map(BK_DEMO[bkSet].map(([x, y, c]) => [x + "," + y, c])); let g = ""; for (let y = 0; y < 8; y++) for (let x = 0; x < 8; x++) { const c = cells.get(x + "," + y); g += `<i class="${c != null ? "c" + c : ""}"></i>`; }
       return `<div class="bkhero glass">${g}</div><span class="glass bubble float b1">Coin contre coin</span><span class="glass bubble float2 b2">−3 carrés</span><span class="glass bubble float b3">+15 tout posé !</span>`; }
+  },
+  {
+    act: "uno", num: "04", big: "UNO", btn: "Jouer à Wajin Uno",
+    text: "Même couleur ou même symbole : vide ta main avant les autres, et n'oublie pas de crier « Uno ! ». 2 à 10 joueurs.",
+    side: [["Comment jouer", "Pose une carte de la même couleur ou du même chiffre que celle du dessus, sinon pioche. Passe, Inversion, +2, Joker et +4 pimentent la partie."],
+      ["Règles maison", "Cumul des +2 et +4, contestation du +4, règle du 7 et du 0, pioche jusqu'à jouer : l'hôte active celles qu'il veut."],
+      ["Les points", "7 manches. Le gagnant de chaque manche marque les cartes des autres : chiffre = sa valeur, action = 20, Joker = 50."]],
+    stage: () => { const [a, b, c] = UNO_SETS[unoSet]; return `<div class="unhero">${UN.cardHTML(a, { w: 120, cls: "h1" })}${UN.cardHTML(b, { w: 120, cls: "h2" })}${UN.cardHTML(c, { w: 120, cls: "h3", chosen: "g" })}</div><span class="glass bubble float b1">UNO !</span><span class="glass bubble float2 b2">+4 cumulé</span><span class="glass bubble float b3">Manche 3 / 7</span>`; }
   }
 ];
 let heroIdx = 0, heroTok = 0, heroPaused = false;
@@ -522,6 +552,7 @@ function heroShow(i, dir) {
   if (i === 0) impSet = (impSet + 1) % IMP_SETS.length;   // nouveau lot de mots à chaque retour de L'Imposteur
   if (i === 1) wkSet = (wkSet + 1) % WK_CARDS.length;
   if (i === 2) bkSet = (bkSet + 1) % BK_DEMO.length;
+  if (i === 3) unoSet = (unoSet + 1) % UNO_SETS.length;
   const swap = () => { if (tok !== heroTok) return; heroIdx = i; box.innerHTML = heroHTML(i); heroDots(); if (!reduced()) { box.classList.remove("out-next", "out-prev"); void box.offsetWidth; box.classList.add("slide-" + dir); } };
   if (reduced() || $("#hero").hidden) return swap();
   box.classList.remove("slide-next", "slide-prev"); void box.offsetWidth; box.classList.add("out-" + dir);
@@ -573,19 +604,21 @@ document.addEventListener("click", e => {
   if (act === "menu") { leaveOnline(); mode = "hub"; render(); }
   if (act === "back") { if (mode !== "hub") { try { history.back(); } catch (x) { leaveOnline(); mode = "hub"; render(); } } }
   if (act === "rules") {
-    if (mode === "online" && S) { peek = true; rulesGame = S.kind === "wk" || S.kind === "bk" ? S.kind : "imp"; mode = "rules"; render(); }
+    if (mode === "online" && S) { peek = true; rulesGame = ["wk", "bk", "uno"].includes(S.kind) ? S.kind : "imp"; mode = "rules"; render(); }
     else if (!(mode === "rules" && peek)) { leaveOnline(); mode = "rules"; render(); }
   }
   if (act === "backroom") { peek = false; mode = "online"; render(); }
   if (act === "imp") { leaveOnline(); mode = "imp"; render(); }
   if (act === "create") enter(null);
-  if (act === "leave") { const k = S && S.kind; leaveOnline(); mode = k === "wk" || k === "bk" ? k : "imp"; render(); }
+  if (act === "leave") { const k = S && S.kind; leaveOnline(); mode = ["wk", "bk", "uno"].includes(k) ? k : "imp"; render(); }
   if (act === "ostart") send("start");
   if (act === "olobby") send("lobby");
   if (act === "ovote") { const id = b.dataset.id; vsel.imp = vsel.imp === id ? null : id; if (vsel.white === id) vsel.white = null; err = ""; render(); }
   if (act === "ovotew") { const id = b.dataset.id; vsel.white = vsel.white === id ? null : id; if (vsel.imp === id) vsel.imp = null; err = ""; render(); }
   if (act === "ovalid") socket.emit("voteall", { imp: vsel.imp, white: vsel.white }, r => { err = r && r.error ? esc(r.error) : ""; render(); });
-  if (WK.click(act, b) || BK.click(act, b)) return;
+  if (WK.click(act, b) || BK.click(act, b) || UN.click(act, b)) return;
+  if (act === "uno") { leaveOnline(); mode = "uno"; render(); }
+  if (act === "unocreate") enter(null, "uno");
   if (act === "bk") { leaveOnline(); mode = "bk"; render(); }
   if (act === "bkcreate") enter(null, "bk");
   if (act === "herogo") { const i = +b.dataset.i; if (i !== heroIdx) heroShow(i, i > heroIdx ? "next" : "prev"); return; }
@@ -594,7 +627,7 @@ document.addEventListener("click", e => {
   if (act === "rulesgame") {
     // Changement de jeu dans les règles : glissement latéral, comme entre les onglets du menu.
     if (rulesGame === b.dataset.g) return;
-    const ORD = ["imp", "wk", "bk"], dir = ORD.indexOf(b.dataset.g) > ORD.indexOf(rulesGame) ? "next" : "prev", body = document.querySelector(".rulesbody");
+    const ORD = ["imp", "wk", "bk", "uno"], dir = ORD.indexOf(b.dataset.g) > ORD.indexOf(rulesGame) ? "next" : "prev", body = document.querySelector(".rulesbody");
     rulesGame = b.dataset.g;
     const ind = document.querySelector(".segind"); if (ind) ind.style.transform = `translateX(${ORD.indexOf(rulesGame) * 100}%)`;
     document.querySelectorAll(".seg2 button").forEach(x => { const on = x.dataset.g === rulesGame; x.classList.toggle("on", on); x.setAttribute("aria-selected", on); });
@@ -658,6 +691,7 @@ function turnKey(st) {
     return null;
   }
   if (st.kind === "bk") return g.mine ? "bk" + g.id + "-" + g.moveNo : null;
+  if (st.kind === "uno") return g.phase === "play" && g.turn === me ? "un" + g.id + g.round + "-" + g.deck + "-" + g.top + "-" + g.stack : null;
   if (g.phase === "clues" && g.cur === me) return "im" + g.round + "-" + me;
   if (g.phase === "vote") return "imv" + g.round;
   return null;

@@ -5,7 +5,7 @@ window.WajinUI = ctx => {
   const S = () => ctx.state();
 
   // ---------- Les cartes ----------
-  const SUITS = { v: ["#F29BB5", "#FDEBF1", "Perroquet"], j: ["#E8A600", "#FFF6DA", "Bière"], p: ["#5A2DB5", "#ECE4FA", "Carte"], n: ["#211C27", "#ECEAF0", "Pavillon"] };
+  const SUITS = { v: ["#F29BB5", "#FDEBF1", "Perroquet"], j: ["#E8A600", "#FFF6DA", "Bière"], p: ["#8E1E3C", "#FDEBEF", "Vin"], n: ["#211C27", "#ECEAF0", "Pavillon"] };
   const SPEC = {
     fuite: ["#8A817C", "#F7F4F2", "Fuite"], pirate: ["#B4381A", "#FFE6DC", "Pirate"], tigresse: ["#B4381A", "#FFE6DC", "Tigresse"],
     king: ["#9A6B00", "#FFF1C7", "Wajin King"], sirene: ["#0E7C86", "#DDF6F6", "Sirène"], kraken: ["#3B1F5C", "#ECE2F7", "Kraken"],
@@ -110,6 +110,48 @@ window.WajinUI = ctx => {
       ${small ? `<text x="224" y="26" text-anchor="end" font-weight="800" font-size="10" letter-spacing="2.4" fill="#fff">${BFR[n] || ""}</text>
       <text x="18" y="350" ${AB} font-size="34" fill="${ORD}">${n}</text><text x="224" y="346" text-anchor="end" font-weight="800" font-size="9" letter-spacing="2" fill="${INK}" opacity=".55">BIÈRE</text>` : ""}</svg>`;
   }
+
+  // Famille Vin : une bouteille verse dans un verre à pied, 1 = vide, 14 = plein.
+  function wineSVG(n, w) {
+    const u = "vz" + (++uid), INK = "#1C1410", BG = "#FFF3F1", BAND = "#8E1E3C", NUM = "#A3214A", W1 = "#6E0F2C", W2 = "#B0284F", W3 = "#D9506F", F = v => v.toFixed(1);
+    const BOWL = "M74,146 C70,176 56,202 60,224 C65,252 90,264 110,264 C130,264 155,252 160,224 C164,202 150,176 146,146";
+    const nv = Math.min(n, 14), f = (nv - 1) / 13, lvl = 262 - 100 * f, pour = nv < 14;
+    const hw = 36 + (1 - Math.abs((lvl - 212) / 56)) * 14, ry = 4 + hw * .09;
+    const wine = nv > 1 ? `<rect x="40" y="${F(lvl)}" width="140" height="120" fill="url(#wn${u})"/><path d="M92,${F(lvl + 10)} C84,${F(lvl + 30)} 82,244 96,256" fill="none" stroke="${W3}" stroke-width="7" stroke-linecap="round" opacity="${262 - lvl > 30 ? .6 : 0}"/><ellipse cx="110" cy="${F(lvl)}" rx="${F(hw)}" ry="${F(ry)}" fill="${W2}"/><ellipse cx="110" cy="${F(lvl)}" rx="${F(hw)}" ry="${F(ry)}" fill="none" stroke="${INK}" stroke-width="2" opacity=".55"/>` : "";
+    const ang = pour ? -124 : -112, [mx, my] = pour ? [142, 116] : [160, 100], hit = nv > 1 ? lvl : 258;
+    let stream = "";
+    if (pour) {
+      const a = ang * Math.PI / 180, dx = Math.sin(a), dy = -Math.cos(a), x0 = mx + dx * 3, y0 = my + dy * 3, vx = dx * 2.5, vy = dy * 2.5;
+      const T = -vy + Math.sqrt(vy * vy + 2 * (hit - y0)), pts = [];
+      for (let i = 0; i <= 24; i++) { const t = T * i / 24; pts.push([x0 + vx * t, y0 + vy * t + t * t / 2]); }
+      const L = [], Rr = [];
+      pts.forEach(([x, y], i) => { const [x2, y2] = pts[Math.min(i + 1, 24)], [x1, y1] = pts[Math.max(i - 1, 0)], m = Math.hypot(x2 - x1, y2 - y1), nx = -(y2 - y1) / m, ny = (x2 - x1) / m, wd = 3.4 - 1.3 * i / 24; L.push([x + nx * wd, y + ny * wd]); Rr.push([x - nx * wd, y - ny * wd]); });
+      const poly = "M" + L.concat(Rr.reverse()).map(([x, y]) => `${F(x)},${F(y)}`).join(" L") + " Z";
+      const hl = "M" + pts.slice(1, 14).map(([x, y], k) => `${F(x + (L[k + 1][0] - x) * .45)},${F(y + (L[k + 1][1] - y) * .45)}`).join(" L");
+      stream = `<path d="${poly}" fill="${W1}" stroke="${INK}" stroke-width="2.4" stroke-linejoin="round"/><path d="${hl}" fill="none" stroke="${W3}" stroke-width="1.4" stroke-linecap="round" opacity=".8"/>`;
+      if (nv > 1) stream += `<ellipse cx="${F(pts[24][0])}" cy="${F(hit + 1)}" rx="10" ry="2.6" fill="none" stroke="${W3}" stroke-width="2"/>`;
+    }
+    const bottle = `<g transform="translate(${mx} ${my}) rotate(${ang})"><path d="M-11,-2 H11 V10 H-11 Z" fill="#3E5A3A" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+      <path d="M-9,10 C-9,40 -9,56 -12,66 C-20,82 -34,92 -34,116 V340 H34 V116 C34,92 20,82 12,66 C9,56 9,40 9,10 Z" fill="url(#bt${u})" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="M-34,150 H34 V230 H-34 Z" fill="#FFF3E6" stroke="${INK}" stroke-width="2.6"/><path d="M-34,164 H34 M-34,216 H34" stroke="${BAND}" stroke-width="5"/>
+      <path d="M-4,18 C-4,40 -5,56 -9,68 M-22,104 C-26,112 -26,124 -26,140" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".55"/></g>`;
+    const small = w >= 70, AB = 'font-family="Archivo Black,Anton,Impact,sans-serif"';
+    return `<svg class="wnumsvg" viewBox="0 0 240 360" aria-hidden="true" font-family="Plus Jakarta Sans,sans-serif"><defs><clipPath id="c${u}"><path d="${BOWL} Z"/></clipPath>
+      <linearGradient id="gl${u}" x1="0" x2="1"><stop offset="0" stop-color="#D3E1DF"/><stop offset=".25" stop-color="#F7FBFA"/><stop offset=".65" stop-color="#E4EEEC"/><stop offset="1" stop-color="#B9CCC8"/></linearGradient>
+      <linearGradient id="wn${u}" x1="0" x2="1"><stop offset="0" stop-color="${W1}"/><stop offset=".35" stop-color="${W2}"/><stop offset=".7" stop-color="#8E1E3C"/><stop offset="1" stop-color="#5A0A22"/></linearGradient>
+      <linearGradient id="bt${u}" x1="0" x2="1"><stop offset="0" stop-color="#2A4528"/><stop offset=".35" stop-color="#4F7349"/><stop offset="1" stop-color="#1E321C"/></linearGradient></defs>
+      <rect width="240" height="360" fill="${BG}"/><ellipse cx="112" cy="337" rx="62" ry="7" fill="#B5707F" opacity=".25"/>
+      <g transform="translate(0,-14)">${bottle}</g>
+      <path d="M66,328 C66,320 154,320 154,328 C154,338 66,338 66,328 Z" fill="url(#gl${u})" stroke="${INK}" stroke-width="3"/>
+      <path d="M104,248 C106,276 106,306 100,324 H120 C114,306 114,276 116,248 Z" fill="url(#gl${u})" stroke="${INK}" stroke-width="3" stroke-linejoin="round"/>
+      <g transform="translate(0,-14)"><path d="${BOWL} Z" fill="url(#gl${u})" opacity=".85"/><g clip-path="url(#c${u})">${wine}</g>${stream}
+      <path d="${BOWL}" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><ellipse cx="110" cy="146" rx="36" ry="4" fill="none" stroke="${INK}" stroke-width="2" opacity=".75"/>
+      <path d="M76,168 C70,190 66,212 72,236" fill="none" stroke="#fff" stroke-width="6" stroke-linecap="round" opacity=".85"/><path d="M146,176 C150,190 151,200 150,210" fill="none" stroke="#fff" stroke-width="3.5" stroke-linecap="round" opacity=".8"/></g>
+      <path d="M0,0 H240 V${small ? 44 : 64} C170,${small ? 40 : 60} 80,${small ? 52 : 72} 0,${small ? 44 : 64} Z" fill="${BAND}"/>
+      <text x="16" y="${small ? 31 : 50}" ${AB} font-size="${small ? 26 : 46}" fill="#fff">${n}</text>
+      ${small ? `<text x="224" y="26" text-anchor="end" font-weight="800" font-size="10" letter-spacing="2.4" fill="#fff">${BFR[n] || ""}</text>
+      <text x="18" y="350" ${AB} font-size="34" fill="${NUM}">${n}</text><text x="224" y="346" text-anchor="end" font-weight="800" font-size="9" letter-spacing="2" fill="${INK}" opacity=".55">VIN</text>` : ""}</svg>`;
+  }
   // 10 à 14 : les deux chiffres se chevauchent, leur croisement s'inverse.
   function cross(id, n, col) {
     const F = 'font-family="Archivo Black,Anton,Impact,sans-serif" font-size="300" text-anchor="middle"';
@@ -140,7 +182,7 @@ window.WajinUI = ctx => {
     const PK = c.k === "pirate" ? c.power : c.k === "sirene" ? id : c.k, P = PK && window.WK_PORTRAITS && window.WK_PORTRAITS[PK];
     if (P) return `<div class="wcard wnum ${o.cls || ""}" style="--w:${w}px;--c:${P.col}" role="img" aria-label="${esc(cardName(id))}">${portraitSVG(P, "wk" + (++uid), c.k === "tigresse" && o.as)}</div>`;
     if (c.num) { const [col, , name] = SUITS[c.k], n = o.v || c.n;
-      return `<div class="wcard wnum ${o.cls || ""}" style="--w:${w}px;--c:${col}" role="img" aria-label="${n} ${esc(name)}">${c.k === "j" ? beerSVG(n, w) : numSVG(n, col, w, name)}</div>`; }
+      return `<div class="wcard wnum ${o.cls || ""}" style="--w:${w}px;--c:${col}" role="img" aria-label="${n} ${esc(name)}">${c.k === "j" ? beerSVG(n, w) : c.k === "p" ? wineSVG(n, w) : numSVG(n, col, w, name)}</div>`; }
     const [col, bg, name] = c.num ? SUITS[c.k] : SPEC[c.k];
     const label = c.num ? name : (c.k === "pirate" ? PIR[c.power] : c.k === "tigresse" && o.as ? `Tigresse · ${o.as === "pirate" ? "Pirate" : "Fuite"}` : name);
     const n = o.v || c.n;
@@ -213,7 +255,7 @@ window.WajinUI = ctx => {
   function trickArea(s) {
     const g = s.game, MODE = { kraken: "Le Kraken a détruit le pli : personne ne le gagne.", baleine: "Pli défaussé : aucun chiffre pour la Baleine.", raie: "Pli défaussé : aucun chiffre pour la Raie." };
     let cards = g.trick, win = g.winning, msg = "";
-    const leadName = { v: "Perroquet", j: "Bière", p: "Carte", n: "Pavillon noir" };
+    const leadName = { v: "Perroquet", j: "Bière", p: "Vin", n: "Pavillon noir" };
     const done = g.phase === "power" ? g.trickNo : g.trickNo - 1, lkey = `${g.id}-${g.round}-${done}`;
     let pile = Math.max(0, done);
     if (!cards.length && g.lastTrick) {
@@ -230,7 +272,7 @@ window.WajinUI = ctx => {
     const g = s.game;
     if (!g.inGame) return `<p class="note">Tu regardes la partie.</p>`;
     const mine = g.phase === "play" && g.turn === s.me, bandit = g.phase === "power" && g.pending && g.pending.pid === s.me && g.pending.type === "bandit";
-    // Main triée par catégorie : couleurs (vert, jaune, violet, noir) dans l'ordre, puis les cartes spéciales.
+    // Main triée par catégorie : couleurs (rose, bière, vin, noir) dans l'ordre, puis les cartes spéciales.
     const rank = c => { const k = kindOf(c); if (k.num) return "vjpn".indexOf(k.k) * 100 + k.n; return 1000 + Math.max(0, ["fuite", "pirate", "tigresse", "sirene", "king", "kraken", "baleine", "raie", "butin"].indexOf(k.k)) * 10; };
     const cat = c => { const k = kindOf(c); return k.num ? k.k : "spec"; };
     const sorted = [...g.hand].sort((a, b) => rank(a) - rank(b));

@@ -2,7 +2,7 @@
 // Le serveur est le seul à connaître toutes les mains : chaque joueur ne reçoit que la sienne.
 //
 // Identifiants des cartes :
-//   v1..v14 (Perroquet vert), j1..j14 (Coffre jaune), p1..p14 (Carte violette), n1..n14 (Pavillon noir = atout)
+//   v1..v14 (Perroquet vert), j1..j14 (Bière, jaune), p1..p14 (Carte violette), n1..n14 (Pavillon noir = atout)
 //   fuite1..fuite5, pir-nav, pir-bandit, pir-parieur, pir-voyante, pir-geant, tigresse, king, sirene1, sirene2
 //   Extensions (au choix de l'hôte) : kraken, baleine, raie, butin1, butin2
 

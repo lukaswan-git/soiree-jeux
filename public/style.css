@@ -356,7 +356,7 @@ details form{margin-top:8px}
 .actbar:empty{display:none}
 .bidcenter{justify-content:center}.bidcenter .bidbox{width:min(100%,560px);border-radius:24px;padding:18px;background:rgba(255,255,255,.3);border:1px solid var(--glass-border)}
 @media(max-width:600px){.seats{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:8px}.seat .who{width:100%;padding:4px 10px 4px 4px}.seat .who img{width:30px;height:30px}.trick{min-height:0}.wkhead .badge{font-size:12px;padding:5px 10px}.actbar{padding:10px 12px}.minehead{margin-bottom:4px}}
-@media(max-width:600px){.wtip{position:fixed;left:12px;right:12px;bottom:18px;width:auto;transform:none;z-index:60}.wtip::after{display:none}.hc:focus-visible .wtip,.hc.tipopen .wtip,.hc:hover .wtip{animation-name:tipin-m}}
+@media(max-width:600px){.hc.sel{transform:none;top:-12px}.wtip{position:fixed;left:12px;right:12px;bottom:18px;width:auto;transform:none;z-index:60}.wtip::after{display:none}.hc:focus-visible .wtip,.hc.tipopen .wtip,.hc:hover .wtip{animation-name:tipin-m}}
 .wopt .small{font-weight:500}
 
 /* Règles : choix du jeu (sélecteur segmenté) */

@@ -5,7 +5,7 @@ window.WajinUI = ctx => {
   const S = () => ctx.state();
 
   // ---------- Les cartes ----------
-  const SUITS = { v: ["#F29BB5", "#FDEBF1", "Perroquet"], j: ["#FF6A13", "#FFE9DC", "Coffre"], p: ["#5A2DB5", "#ECE4FA", "Carte"], n: ["#211C27", "#ECEAF0", "Pavillon"] };
+  const SUITS = { v: ["#F29BB5", "#FDEBF1", "Perroquet"], j: ["#E8A600", "#FFF6DA", "Bière"], p: ["#5A2DB5", "#ECE4FA", "Carte"], n: ["#211C27", "#ECEAF0", "Pavillon"] };
   const SPEC = {
     fuite: ["#8A817C", "#F7F4F2", "Fuite"], pirate: ["#B4381A", "#FFE6DC", "Pirate"], tigresse: ["#B4381A", "#FFE6DC", "Tigresse"],
     king: ["#9A6B00", "#FFF1C7", "Wajin King"], sirene: ["#0E7C86", "#DDF6F6", "Sirène"], kraken: ["#3B1F5C", "#ECE2F7", "Kraken"],
@@ -60,6 +60,56 @@ window.WajinUI = ctx => {
       ${small ? `<text transform="${two ? "translate(222 24) rotate(90)" : "translate(28 206) rotate(-90)"}" font-size="11" font-weight="800" letter-spacing="2.2" fill="#fff" font-family="Plus Jakarta Sans,sans-serif">${FR[n].toUpperCase()}</text>
       <g fill="${col}" font-family="Plus Jakarta Sans,sans-serif">${ladder}</g>` : ""}</svg>`;
   }
+
+  // Famille Bière : une chope penchée (on trinque) qui se remplit avec la valeur, 1 = vide, 14 = mousse qui déborde.
+  const BFR = ["", "UN", "DEUX", "TROIS", "QUATRE", "CINQ", "SIX", "SEPT", "HUIT", "NEUF", "DIX", "ONZE", "DOUZE", "TREIZE", "QUATORZE", "QUINZE"];
+  function seeded(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
+  function beerSVG(n, w) {
+    const u = "bz" + (++uid), INK = "#1C1410", GLS = "#BFD3CF", ORD = "#EE8608", ORL = "#FFC94D", FOAMS = "#EADFC0", BG = "#FFF7E2", Y = "#F2B705";
+    const R = seeded(n * 29), U = (a, b) => a + (b - a) * R(), F = v => v.toFixed(1);
+    const nv = Math.min(n, 14), f = (nv - 1) / 13, lvl = 256 - (256 - 112) * f, tilt = -13;
+    const BODY = "M56,96 C54,88 166,86 166,96 C171,160 173,226 168,258 C178,268 181,294 168,304 C138,316 84,316 56,304 C43,294 46,268 56,258 C51,226 51,160 56,96 Z";
+    const INNER = "M66,104 C100,98 136,98 156,104 C159,166 159,222 156,248 C146,258 78,258 68,248 C64,222 64,166 66,104 Z";
+    const HO = "M166,116 C206,104 230,124 229,164 C228,214 222,250 196,262 C184,268 174,264 168,258";
+    const HI = "M168,234 C176,238 184,238 190,234 C202,226 206,200 206,168 C206,142 192,132 168,140";
+    const lumpy = P => { let d = `M${F(P[0][0])},${F(P[0][1])}`; for (let i = 1; i < P.length; i++) { const [x1, y1] = P[i - 1], [x2, y2] = P[i], L = Math.hypot(x2 - x1, y2 - y1), r = L * U(.5, .95); d += ` A${F(r)},${F(r * U(.75, 1.1))} ${Math.round(U(-25, 25))} 0 1 ${F(x2)},${F(y2)}`; } return d; };
+    let beer = "", foamIn = "", foamOut = "";
+    if (f > 0) beer = `<rect x="0" y="60" width="240" height="300" fill="url(#br${u})"/><path d="M132,60 C150,120 152,214 146,252 L240,252 V60 Z" fill="${ORD}" opacity=".5"/><path d="M86,110 C82,170 84,226 92,246" fill="none" stroke="${ORL}" stroke-width="14" stroke-linecap="round" opacity=".9"/>`;
+    if (f > 0 && nv < 12) {
+      const h = 7 + 12 * f, edge = []; let x = 20;
+      while (x < 230) { edge.push([x, lvl - h + U(-4.5, 4.5) + 3 * Math.sin(x / 23 + n)]); x += U(9, 24); }
+      edge.push([232, lvl - h]);
+      const top = lumpy(edge); let bot = ""; for (let xx = 232; xx > 10; xx -= 18) bot += ` L${xx},${F(lvl + 4 + U(-2.5, 3.5))}`;
+      foamIn = `<path d="${top} L232,${F(lvl + 4)}${bot} Z" fill="url(#fm${u})"/><path d="M20,${F(lvl + 3)} C80,${F(lvl + 6)} 150,${F(lvl)} 232,${F(lvl + 4)}" fill="none" stroke="${FOAMS}" stroke-width="4"/><path d="${top}" fill="none" stroke="${INK}" stroke-width="2.6" stroke-linejoin="round"/>`;
+    }
+    if (nv >= 12) {
+      const e = nv - 12, base = [[60, 150 + 24 * e], [46, 132 + 12 * e], [42, 108], [56, 88 - 5 * e], [82, 74 - 7 * e], [110, 70 - 8 * e], [138, 74 - 7 * e], [160, 86 - 5 * e], [172, 104]], edge = [];
+      for (let i = 1; i < base.length; i++) { const [x1, y1] = base[i - 1], [x2, y2] = base[i]; for (const t of (R() < .6 ? [0, .45] : [0])) edge.push([x1 + (x2 - x1) * t + U(-3, 3), y1 + (y2 - y1) * t + U(-5, 4)]); }
+      edge.push(base[base.length - 1]);
+      const top = lumpy(edge);
+      foamOut = `<path d="${top} L160,114 L66,114 L62,${150 + 24 * e} Z" fill="url(#fm${u})"/><path d="M70,${100 - 4 * e} q20,-12 40,-4 M120,${92 - 6 * e} q18,-8 30,2 M50,${122 + 6 * e} q6,10 4,22" fill="none" stroke="${FOAMS}" stroke-width="4" stroke-linecap="round"/><path d="${top}" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linejoin="round"/>`;
+    }
+    const small = w >= 70, AB = 'font-family="Archivo Black,Anton,Impact,sans-serif"';
+    return `<svg class="wnumsvg" viewBox="0 0 240 360" aria-hidden="true" font-family="Plus Jakarta Sans,sans-serif"><defs><clipPath id="c${u}"><path d="${INNER}"/></clipPath><clipPath id="lq${u}"><rect x="-200" y="${F(lvl)}" width="700" height="500" transform="rotate(${-tilt} 120 300)"/></clipPath>
+      <linearGradient id="gl${u}" x1="0" x2="1"><stop offset="0" stop-color="#C8D9D6"/><stop offset=".22" stop-color="#F4FAF9"/><stop offset=".6" stop-color="#DCE9E6"/><stop offset="1" stop-color="#AFC4C0"/></linearGradient>
+      <linearGradient id="br${u}" x1="0" x2="1"><stop offset="0" stop-color="#F59A12"/><stop offset=".3" stop-color="#FFC23A"/><stop offset=".65" stop-color="#F7A21A"/><stop offset="1" stop-color="#D9700A"/></linearGradient>
+      <linearGradient id="fm${u}" x1="0" y1="0" x2="0" y2="1"><stop offset="0" stop-color="#FFFDF6"/><stop offset="1" stop-color="#EFE3C2"/></linearGradient></defs>
+      <rect width="240" height="360" fill="${BG}"/><ellipse cx="128" cy="318" rx="72" ry="9" fill="#C9A15A" opacity=".35"/>
+      <g transform="translate(22,4) rotate(${tilt} 120 300)">
+      <path d="${HO} L168,234 ${HI.slice(1).replace("M", "L")} Z" fill="url(#gl${u})"/>
+      <path d="${HO}" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/><path d="${HI}" fill="none" stroke="${INK}" stroke-width="2.8" stroke-linecap="round" stroke-linejoin="round"/>
+      <path d="M216,150 C218,190 214,222 202,240" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+      <path d="${BODY}" fill="url(#gl${u})"/><path d="M60,262 C80,272 150,272 164,262 C170,280 168,296 160,300 C130,308 92,308 64,300 C56,292 56,276 60,262 Z" fill="${GLS}" opacity=".7"/>
+      <g clip-path="url(#c${u})"><path d="${INNER}" fill="#F4F9F8"/><g clip-path="url(#lq${u})">${beer}</g><g transform="rotate(${-tilt} 120 300)">${foamIn}</g></g>
+      <path d="${INNER}" fill="none" stroke="${INK}" stroke-width="2.5" stroke-dasharray="40 8 60 10" opacity=".55"/>
+      <path d="M60,262 C80,272 150,272 164,262" fill="none" stroke="${INK}" stroke-width="3" stroke-linecap="round"/><path d="${BODY}" fill="none" stroke="${INK}" stroke-width="3.2" stroke-linejoin="round"/>
+      <path d="M74,116 C70,160 70,214 76,240" fill="none" stroke="#fff" stroke-width="7" stroke-linecap="round" opacity=".85"/><path d="M150,114 C152,130 152,146 151,160" fill="none" stroke="#fff" stroke-width="4" stroke-linecap="round" opacity=".8"/>
+      ${foamOut}</g>
+      <path d="M0,0 H240 V${small ? 44 : 64} C170,${small ? 40 : 60} 80,${small ? 52 : 72} 0,${small ? 44 : 64} Z" fill="${Y}"/>
+      <text x="16" y="${small ? 31 : 50}" ${AB} font-size="${small ? 26 : 46}" fill="#fff">${n}</text>
+      ${small ? `<text x="224" y="26" text-anchor="end" font-weight="800" font-size="10" letter-spacing="2.4" fill="#fff">${BFR[n] || ""}</text>
+      <text x="18" y="350" ${AB} font-size="34" fill="${ORD}">${n}</text><text x="224" y="346" text-anchor="end" font-weight="800" font-size="9" letter-spacing="2" fill="${INK}" opacity=".55">BIÈRE</text>` : ""}</svg>`;
+  }
   // 10 à 14 : les deux chiffres se chevauchent, leur croisement s'inverse.
   function cross(id, n, col) {
     const F = 'font-family="Archivo Black,Anton,Impact,sans-serif" font-size="300" text-anchor="middle"';
@@ -90,7 +140,7 @@ window.WajinUI = ctx => {
     const PK = c.k === "pirate" ? c.power : c.k === "sirene" ? id : c.k, P = PK && window.WK_PORTRAITS && window.WK_PORTRAITS[PK];
     if (P) return `<div class="wcard wnum ${o.cls || ""}" style="--w:${w}px;--c:${P.col}" role="img" aria-label="${esc(cardName(id))}">${portraitSVG(P, "wk" + (++uid), c.k === "tigresse" && o.as)}</div>`;
     if (c.num) { const [col, , name] = SUITS[c.k], n = o.v || c.n;
-      return `<div class="wcard wnum ${o.cls || ""}" style="--w:${w}px;--c:${col}" role="img" aria-label="${n} ${esc(name)}">${numSVG(n, col, w, name)}</div>`; }
+      return `<div class="wcard wnum ${o.cls || ""}" style="--w:${w}px;--c:${col}" role="img" aria-label="${n} ${esc(name)}">${c.k === "j" ? beerSVG(n, w) : numSVG(n, col, w, name)}</div>`; }
     const [col, bg, name] = c.num ? SUITS[c.k] : SPEC[c.k];
     const label = c.num ? name : (c.k === "pirate" ? PIR[c.power] : c.k === "tigresse" && o.as ? `Tigresse · ${o.as === "pirate" ? "Pirate" : "Fuite"}` : name);
     const n = o.v || c.n;
@@ -163,7 +213,7 @@ window.WajinUI = ctx => {
   function trickArea(s) {
     const g = s.game, MODE = { kraken: "Le Kraken a détruit le pli : personne ne le gagne.", baleine: "Pli défaussé : aucun chiffre pour la Baleine.", raie: "Pli défaussé : aucun chiffre pour la Raie." };
     let cards = g.trick, win = g.winning, msg = "";
-    const leadName = { v: "Perroquet", j: "Coffre", p: "Carte", n: "Pavillon noir" };
+    const leadName = { v: "Perroquet", j: "Bière", p: "Carte", n: "Pavillon noir" };
     const done = g.phase === "power" ? g.trickNo : g.trickNo - 1, lkey = `${g.id}-${g.round}-${done}`;
     let pile = Math.max(0, done);
     if (!cards.length && g.lastTrick) {

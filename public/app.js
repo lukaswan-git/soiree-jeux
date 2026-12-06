@@ -140,7 +140,7 @@ function rulesHTML() {
   <h3>Chrono</h3><p>25 secondes par tour. Sans action, tu pioches automatiquement et tu passes.</p>
   <h3>Les points</h3><p>La partie dure 7 manches. Le gagnant d'une manche marque les cartes restées dans les mains des autres : un chiffre vaut sa valeur, Passe, Inversion et +2 valent 20, Joker et +4 valent 50. Après la 7ᵉ manche, le total le plus haut gagne.</p>
   <div class="row" style="margin-top:20px"><button class="btn" data-act="uno">Jouer à Wajin Uno</button></div>`;
-  const G = [["imp", "L'Imposteur"], ["wk", "Wajin King"], ["bk", "Wajin Bloks"], ["uno", "Wajin Uno"]], idx = G.findIndex(x => x[0] === rulesGame);
+  const G = [["imp", "<i class=\"pre\">L'</i>Imposteur"], ["wk", "<i class=\"pre\">Wajin </i>King"], ["bk", "<i class=\"pre\">Wajin </i>Bloks"], ["uno", "<i class=\"pre\">Wajin </i>Uno"]], idx = G.findIndex(x => x[0] === rulesGame);
   return `<div class="rules"><div class="seg2" role="tablist" aria-label="Choisir le jeu"><span class="segind" style="transform:translateX(${idx * 100}%)" aria-hidden="true"></span>
     ${G.map(([k, n]) => `<button role="tab" aria-selected="${rulesGame === k}" class="${rulesGame === k ? "on" : ""}" data-act="rulesgame" data-g="${k}">${n}</button>`).join("")}</div>
     ${peek && S ? `<div class="peekbar glass"><span>Tu es toujours dans la partie <b>${esc(S.code)}</b>.</span><button class="btn sm" data-act="backroom">Revenir à la partie</button></div>` : ""}

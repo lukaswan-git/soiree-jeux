@@ -680,3 +680,16 @@ main:has(.unot){padding:4px clamp(6px,1.2vw,18px) 8px}
   .unot .uncards{gap:calc(var(--cs,90px) * .18)}
   .unot .unhand{padding-top:40px}
 }
+
+/* Main en éventail (ordi) : serrée et baissée au repos, grand éventail au survol */
+@media(min-width:821px){
+  .unot .unhand{position:relative;display:block;width:100%;max-width:none;height:calc(var(--cw) * 1.5 + 30px);padding:0;margin:0;
+    --step:var(--sc);--drop:52%;--arc:2.4px;--rot:3deg;--s:.82}
+  .unot .unhand:has(.hc:hover){--step:var(--so);--drop:0%;--arc:3.2px;--rot:4.2deg;--s:1}
+  .unot .unhand .hc,.unot .unhand:hover .hc,.unot .unhand .hc+.hc,.unot .unhand .hc.catgap{position:absolute;left:50%;bottom:0;margin:0 0 0 calc(var(--cw) / -2);
+    transform-origin:50% 140%;transform:translateX(calc(var(--i) * var(--step))) translateY(calc(var(--drop) + var(--i2) * var(--arc) + var(--lift, 0px))) rotate(calc(var(--i) * var(--rot))) scale(calc(var(--s) * var(--hs, 1)));
+    transition:transform .38s cubic-bezier(.25,.8,.3,1.1)}
+  .unot .unhand .hc:hover,.unot .unhand .hc.can:focus-visible{--lift:-34px;--hs:1.14;z-index:50!important}
+  .unot .unhand .hc.dim:hover{--lift:-14px;--hs:1.04}
+  .unot .unhand .hc.can .uncard{box-shadow:0 0 0 3px #fff,0 8px 18px rgba(var(--ink-rgb),.25)}
+}

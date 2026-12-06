@@ -192,7 +192,12 @@ window.UnoUI = ctx => {
     const top = document.querySelector(".top");
     if (top) document.documentElement.style.setProperty("--toph", top.offsetHeight + "px");
     const H = document.querySelector(".unhand");
-    if (H && H.children.length > 1) {
+    if (H && !narrow()) {
+      // Éventail : serré au repos, il s'ouvre en grand quand la souris passe sur les cartes.
+      const n = H.children.length, w = SZ().hand, W = H.clientWidth;
+      H.style.setProperty("--sc", Math.min(w * .42, W * .42 / Math.max(1, n)).toFixed(1) + "px");
+      H.style.setProperty("--so", Math.min(w * .92, (W - 60 - w) / Math.max(1, n - 1)).toFixed(1) + "px");
+    } else if (H && H.children.length > 1) {
       const n = H.children.length, cw = H.children[0].offsetWidth, gaps = narrow() ? 0 : H.querySelectorAll(".catgap").length * 6, W = H.clientWidth - 8, gap = narrow() ? 4 : 8;
       let ov = Math.min(gap, (W - gaps - n * cw) / (n - 1));
       H.style.setProperty("--ov", ov.toFixed(1) + "px");
@@ -253,9 +258,10 @@ window.UnoUI = ctx => {
     const mine = g.turn === s.me && g.phase === "play";
     const rank = c => { const { c: k, v } = info(c); return "rygbw".indexOf(k) * 100 + (/^\d$/.test(v) ? +v : { skip: 10, rev: 11, d2: 12, wild: 13, d4: 14 }[v]); };
     const sorted = [...g.hand].sort((a, b) => rank(a) - rank(b));
-    return `<div class="hand unhand">${sorted.map((c, i) => {
-      const can = mine && g.playable.includes(c), gap = i > 0 && info(sorted[i - 1]).c !== info(c).c ? "catgap" : "";
-      return `<button class="hc ${mine && !can ? "dim" : ""} ${can ? "can" : ""} ${g.drawn === c ? "new" : ""} ${pick && pick.card === c ? "sel" : ""} ${gap}" data-act="unplay" data-card="${esc(c)}" ${mine && !can ? 'aria-disabled="true"' : ""} aria-label="${esc(cardName(c))}">${cardHTML(c, { w: narrow() ? 62 : SZ().hand })}</button>`;
+    const mid = (sorted.length - 1) / 2;
+    return `<div class="hand unhand" style="--cw:${narrow() ? 62 : SZ().hand}px">${sorted.map((c, i) => {
+      const can = mine && g.playable.includes(c), gap = i > 0 && info(sorted[i - 1]).c !== info(c).c ? "catgap" : "", k = i - mid;
+      return `<button style="--i:${k};--i2:${(k * k).toFixed(2)};z-index:${i + 1}" class="hc ${mine && !can ? "dim" : ""} ${can ? "can" : ""} ${g.drawn === c ? "new" : ""} ${pick && pick.card === c ? "sel" : ""} ${gap}" data-act="unplay" data-card="${esc(c)}" ${mine && !can ? 'aria-disabled="true"' : ""} aria-label="${esc(cardName(c))}">${cardHTML(c, { w: narrow() ? 62 : SZ().hand })}</button>`;
     }).join("")}</div>`;
   }
   function roundEnd(s) {

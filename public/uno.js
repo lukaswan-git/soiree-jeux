@@ -119,9 +119,11 @@ window.UnoUI = ctx => {
     const base = g.pile - g.under.length - 1;
     const stackCards = g.under.map((c, i) => `<div class="unpc" style="transform:rotate(${pileRot(base + i)}deg)">${cardHTML(c, { w: 96 })}</div>`).join("")
       + `<div class="unpc untop" id="untop" style="--r:${pileRot(g.pile - 1)}deg">${cardHTML(g.top, { w: 96, chosen: info(g.top).c === "w" ? g.color : null })}</div>`;
-    const pile = `<button class="unpile" id="unpile" data-act="undraw" ${canDraw ? "" : "disabled"} aria-label="Piocher"><span class="undeck">${back(84)}${back(84)}${back(84)}</span><span class="small">${g.stack > 0 && mine ? `Piocher ${g.stack}` : canDraw ? "Piocher" : "Pioche"} · ${g.deck}</span></button>`;
+    // La pioche est posée des deux côtés de la roue (les deux piochent dans le même paquet).
+    const pileOf = side => `<button class="unpile ${side}" data-act="undraw" data-side="${side}" ${canDraw ? "" : "disabled"} aria-label="Piocher"><span class="undeck">${back(84)}${back(84)}${back(84)}</span><span class="small">${g.stack > 0 && mine ? `Piocher ${g.stack}` : canDraw ? "Piocher" : "Pioche"} · ${g.deck}</span></button>`;
+    const pile = narrow() ? pileOf("l") : pileOf("l") + pileOf("r");
     return `<div class="untable ${g.dir < 0 ? "ccw" : ""}" id="untable" style="--col:${COL[g.color][0]}">${infoPanel(s)}${wheel}
-      <div class="uncards"><div class="undisc" id="undisc">${stackCards}</div>${pile}</div>${seats}</div>`;
+      <div class="uncards"><div class="undisc" id="undisc">${stackCards}</div>${narrow() ? pile : ""}</div>${narrow() ? "" : pile}${seats}</div>`;
   }
   function infoPanel(s) {
     const g = s.game;
@@ -179,7 +181,9 @@ window.UnoUI = ctx => {
       const R = Math.max(120, Math.min(W0 * .26, (H0 - topH - 10) / 2)), cy = topH + R;
       const wh = document.getElementById("unwheel"), cards = T.querySelector(".uncards");
       if (wh) { wh.style.width = 2 * R + "px"; wh.style.top = cy + "px"; }
-      if (cards) { cards.style.top = cy + "px"; cards.style.setProperty("--cs", (R * 2 * .23).toFixed(0) + "px"); }
+      if (cards) { cards.style.top = cy + "px"; cards.style.setProperty("--cs", (R * 2 * .26).toFixed(0) + "px"); }
+      T.style.setProperty("--ps", (R * 2 * .22).toFixed(0) + "px");
+      T.querySelectorAll(".unpile").forEach(b => { const w = b.offsetWidth; b.style.top = cy + "px"; b.style.left = (W0 / 2 + (b.dataset.side === "r" ? 1 : -1) * (R + 26 + w / 2)) + "px"; });
     }
     if (T && T.closest(".unot")) {
       const W = T.clientWidth, H = T.clientHeight;
@@ -189,6 +193,8 @@ window.UnoUI = ctx => {
         el.style.left = x + "px"; el.style.top = y + "px";
       });
     }
+    // La barre d'action s'aligne sur le bouton Musique (bord gauche de l'écran).
+    const U = document.querySelector(".unot"); if (U) U.style.setProperty("--unox", U.getBoundingClientRect().left + "px");
     const top = document.querySelector(".top");
     if (top) document.documentElement.style.setProperty("--toph", top.offsetHeight + "px");
     const H = document.querySelector(".unhand");
@@ -218,7 +224,8 @@ window.UnoUI = ctx => {
     else placePtr(ptrAng == null ? target : ptrAng);
     // Pioche et carte jouée : petites cartes qui volent entre la table et les joueurs.
     if (prev && prev.key === key) {
-      const pileEl = rectOf(document.getElementById("unpile")), discEl = rectOf(document.getElementById("undisc"));
+      const piles = [...document.querySelectorAll(".unpile")], pileFor = r => { if (!r || piles.length < 2) return rectOf(piles[0]); const cx = r.left + r.width / 2, a = rectOf(piles[0]), b = rectOf(piles[1]); return Math.abs(a.left - cx) < Math.abs(b.left - cx) ? a : b; };
+      const discEl = rectOf(document.getElementById("undisc"));
       const seatEl = pid => pid === s.me ? rectOf(document.querySelector(".unhand")) || rectOf(document.querySelector(`[data-seat="${pid}"]`)) : rectOf(document.querySelector(`[data-seat="${CSS.escape(pid)}"] .unfan`) || document.querySelector(`[data-seat="${CSS.escape(pid)}"]`));
       let played = null;
       if (g.pile > prev.pile) played = g.players.find(p => (prev.counts[p.pid] || 0) > p.cards);
@@ -228,7 +235,7 @@ window.UnoUI = ctx => {
       }
       g.players.forEach(p => {
         const was = prev.counts[p.pid] || 0, gain = p.cards - was + (played && played.pid === p.pid ? 1 : 0);
-        if (gain > 0 && g.deck < prev.deck) for (let i = 0; i < Math.min(gain, 6); i++) fly(back(narrow() ? 40 : 60), pileEl, seatEl(p.pid), 120 * i + (played ? 300 : 0), p.pid === s.me ? 0 : seatAngle(s, p.pid) - 90);
+        if (gain > 0 && g.deck < prev.deck) for (let i = 0; i < Math.min(gain, 6); i++) fly(back(narrow() ? 40 : 60), pileFor(seatEl(p.pid)), seatEl(p.pid), 120 * i + (played ? 300 : 0), p.pid === s.me ? 0 : seatAngle(s, p.pid) - 90);
       });
     }
     prev = { key, turn: g.turn, pile: g.pile, deck: g.deck, counts: Object.fromEntries(g.players.map(p => [p.pid, p.cards])) };

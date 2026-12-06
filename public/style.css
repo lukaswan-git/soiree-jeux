@@ -693,3 +693,10 @@ main:has(.unot){padding:4px clamp(6px,1.2vw,18px) 8px}
   .unot .unhand .hc.dim:hover{--lift:-14px;--hs:1.04}
   .unot .unhand .hc.can .uncard{box-shadow:0 0 0 3px #fff,0 8px 18px rgba(var(--ink-rgb),.25)}
 }
+@media(min-width:821px){.unot .actbar{position:absolute;left:calc(16px - var(--unox,22px));bottom:66px}}
+@media(min-width:821px){
+  .unot .untable>.unpile{position:absolute;transform:translate(-50%,-50%);z-index:3;color:var(--ink);text-shadow:none}
+  .unot .untable>.unpile:not(:disabled):hover{transform:translate(-50%,calc(-50% - 4px))}
+  .unot .untable>.unpile .undeck{width:var(--ps,90px);height:calc(var(--ps,90px) * 1.5)}.unot .untable>.unpile .undeck .uncard{--w:var(--ps,90px)!important}
+  .unot .uncards{gap:0}
+}

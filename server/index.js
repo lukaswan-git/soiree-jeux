@@ -141,7 +141,7 @@ io.on("connection", socket => {
     const name = clean(d && d.name, 16), pid = d && d.pid;
     if (!name || !validPid(pid)) return ack({ error: "Choisis un pseudo." });
     const kind = d && ["wk", "bk", "uno"].includes(d.kind) ? d.kind : "imp";
-    const r = { kind, code: newCode(), host: pid, players: [], g: null, sc: {}, scored: null, timer: null, opt: { white: false }, custom: null, wk: null, bk: null, wkOpt: { kraken: true, baleine: true, raie: true, butin: true, as: false }, bkOpt: { pal: "sorbet" }, uno: null, unoOpt: { stack: true, challenge: true, sevenZero: false, drawUntil: false } };
+    const r = { kind, code: newCode(), host: pid, players: [], g: null, sc: {}, scored: null, timer: null, opt: { white: false }, custom: null, wk: null, bk: null, wkOpt: { kraken: true, baleine: true, raie: true, butin: true, as: false }, bkOpt: { pal: "sorbet" }, uno: null, unoOpt: { stack: true, challenge: true, sevenZero: false, drawUntil: false, show: false, wizz: false } };
     rooms.set(r.code, r);
     attach(r, pid, name, d.av);
     ack({ code: r.code, kind: r.kind });
@@ -172,7 +172,8 @@ io.on("connection", socket => {
   socket.on("uno:opt", hostOnly(d => { if (room.kind === "uno" && !room.uno && d && uno.OPTS.includes(d.key)) room.unoOpt[d.key] = !!d.on; }));
   socket.on("uno:next", hostOnly(() => uno.nextRound(room)));
   for (const [ev, fn] of [["uno:play", (r, p, v) => uno.play(r, p, String(v && v.card), { color: v && v.color, target: v && v.target })], ["uno:draw", (r, p) => uno.draw(r, p)],
-    ["uno:pass", (r, p) => uno.pass(r, p)], ["uno:challenge", (r, p) => uno.challenge(r, p)], ["uno:call", (r, p) => uno.uno(r, p)], ["uno:catch", (r, p, v) => uno.catchUno(r, p, String(v || ""))]]) {
+    ["uno:pass", (r, p) => uno.pass(r, p)], ["uno:challenge", (r, p) => uno.challenge(r, p)], ["uno:call", (r, p) => uno.uno(r, p)], ["uno:catch", (r, p, v) => uno.catchUno(r, p, String(v || ""))],
+    ["uno:spin", (r, p) => uno.spin(r, p)], ["uno:color", (r, p, v) => uno.chooseColor(r, p, String(v || ""))]]) {
     socket.on(ev, (val, ack) => {
       if (!room || !me || room.kind !== "uno" || !room.uno) return;
       const err = fn(room, me.pid, val);

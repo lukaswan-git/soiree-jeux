@@ -6,9 +6,11 @@ window.UnoUI = ctx => {
 
   // ---------- Les cartes ----------
   const COL = { r: ["#E5484D", "Rouge"], y: ["#F0B000", "Jaune"], g: ["#1FA36A", "Vert"], b: ["#2F6FE0", "Bleu"], w: ["#1F1B24", "Joker"] };
-  const NAME = { skip: "Passe", rev: "Inversion", d2: "+2", wild: "Joker", d4: "+4" };
-  const info = id => { const [c, v] = String(id).split("-"); return { c, v }; };
-  const cardName = id => { const { c, v } = info(id); return c === "w" ? NAME[v] : `${/^\d$/.test(v) ? v : NAME[v]} ${COL[c][1].toLowerCase()}`; };
+  const NAME = { skip: "Passe", rev: "Inversion", d2: "+2", wild: "Joker", d4: "+4", d6: "+6", d10: "+10" };
+  const info = id => { const [c, v, k] = String(id).split("-"); return { c, v, whirl: !!k && k.endsWith("s") }; };
+  // Tourbillon (version Wizz) : spirale dessinée dans un rond blanc.
+  const whirlIcon = (x, y, r, col) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="#fff" stroke="${col}" stroke-width="${r * .14}"/><path d="M0,0 C${r * .3},${-r * .25} ${r * .35},${r * .3} 0,${r * .32} C${-r * .55},${r * .35} ${-r * .55},${-r * .45} 0,${-r * .5} C${r * .7},${-r * .55} ${r * .75},${r * .55} ${r * .05},${r * .68}" fill="none" stroke="${col}" stroke-width="${r * .16}" stroke-linecap="round"/></g>`;
+  const cardName = id => { const { c, v, whirl } = info(id); return c === "w" ? (v === "wild" ? "Joker" : "Joker " + NAME[v]) : `${/^\d$/.test(v) ? v : NAME[v]} ${COL[c][1].toLowerCase()}${whirl ? " à tourbillon" : ""}`; };
   let uid = 0;
   // Grand symbole de la carte (chiffre, +2, passe, inversion), dessiné en deux tons comme les cartes de Wajin King.
   function sym(v, fill) {
@@ -26,19 +28,19 @@ window.UnoUI = ctx => {
     return q.map(([c, a, b]) => { const [x1, y1] = pt(a), [x2, y2] = pt(b); return `<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 0 1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${COL[c][0]}"/>`; }).join("") + `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#fff" stroke-width="6"/>`;
   };
   function cardSVG(id, w, chosen) {
-    const { c, v } = info(id), k = "un" + (++uid), small = w >= 60;
-    const lbl = /^\d$/.test(v) ? v : v === "skip" ? "⊘" : v === "rev" ? "⇄" : v === "d2" ? "+2" : v === "d4" ? "+4" : "★";
+    const { c, v, whirl } = info(id), k = "un" + (++uid), small = w >= 60;
+    const lbl = /^\d$/.test(v) ? v : v === "skip" ? "⊘" : v === "rev" ? "⇄" : NAME[v] && v !== "wild" ? NAME[v] : "★";
     const corner = `<text x="18" y="${small ? 44 : 60}" font-size="${small ? 34 : 54}" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif">${lbl}</text>`;
     if (c === "w") {
       const ring = chosen ? `<rect x="6" y="6" width="228" height="348" rx="22" fill="none" stroke="${COL[chosen][0]}" stroke-width="12"/>` : "";
-      const big = v === "d4" ? `${rosace(120, 176, 74)}<text x="120" y="318" font-size="96" text-anchor="middle" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif">+4</text>` : rosace(120, 186, 88);
+      const big = v === "wild" ? rosace(120, 186, 88) : `${rosace(120, 176, 74)}<text x="120" y="318" font-size="${v === "d10" ? 84 : 96}" text-anchor="middle" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif">${NAME[v]}</text>`;
       return `<svg class="unsvg" viewBox="0 0 240 360" aria-hidden="true"><rect width="240" height="360" fill="${COL.w[0]}"/>${big}${small ? corner : ""}
-        ${small ? `<text x="224" y="344" text-anchor="end" font-size="13" font-weight="800" letter-spacing="2.4" fill="#fff" opacity=".8" font-family="Plus Jakarta Sans,sans-serif">${v === "d4" ? "JOKER +4" : "JOKER"}</text>` : ""}${ring}</svg>`;
+        ${small ? `<text x="224" y="344" text-anchor="end" font-size="13" font-weight="800" letter-spacing="2.4" fill="#fff" opacity=".8" font-family="Plus Jakarta Sans,sans-serif">${v === "wild" ? "JOKER" : "JOKER " + NAME[v]}</text>` : ""}${ring}</svg>`;
     }
     const col = COL[c][0], yl = 236, yr = 150;
     return `<svg class="unsvg" viewBox="0 0 240 360" aria-hidden="true"><defs><clipPath id="${k}o"><polygon points="0,0 240,0 240,${yr} 0,${yl}"/></clipPath><clipPath id="${k}w"><polygon points="0,${yl} 240,${yr} 240,360 0,360"/></clipPath></defs>
       <rect width="240" height="360" fill="#fff"/><polygon points="0,0 240,0 240,${yr} 0,${yl}" fill="${col}"/>
-      <g clip-path="url(#${k}o)">${sym(v, "#fff")}</g><g clip-path="url(#${k}w)">${sym(v, col)}</g>${small ? corner : ""}
+      <g clip-path="url(#${k}o)">${sym(v, "#fff")}</g><g clip-path="url(#${k}w)">${sym(v, col)}</g>${small ? corner : ""}${whirl ? whirlIcon(200, 44, 26, col) : ""}
       ${small ? `<text x="224" y="344" text-anchor="end" font-size="13" font-weight="800" letter-spacing="2.4" fill="${col}" font-family="Plus Jakarta Sans,sans-serif">${(/^\d$/.test(v) ? COL[c][1] : NAME[v] + " · " + COL[c][1]).toUpperCase()}</text>` : ""}</svg>`;
   }
   const cardHTML = (id, o = {}) => `<div class="uncard ${o.cls || ""}" style="--w:${o.w || 96}px" role="img" aria-label="${esc(cardName(id))}">${cardSVG(id, o.w || 96, o.chosen)}</div>`;
@@ -52,7 +54,9 @@ window.UnoUI = ctx => {
   const OPTS = [["stack", "Cumul des +2 et +4", "On peut renvoyer un +2 sur un +2, et un +4 sur un +2 ou un +4 : le suivant pioche le total."],
     ["challenge", "Contester un +4", "Si le +4 était un bluff (le poseur avait la couleur), c'est lui qui pioche 4. Sinon, le contestataire pioche 6."],
     ["sevenZero", "Règle du 7 et du 0", "Un 7 fait échanger ta main avec le joueur de ton choix, un 0 fait tourner toutes les mains."],
-    ["drawUntil", "Pioche jusqu'à jouer", "Quand tu ne peux pas jouer, tu pioches jusqu'à tomber sur une carte jouable."]];
+    ["drawUntil", "Pioche jusqu'à jouer", "Quand tu ne peux pas jouer, tu pioches jusqu'à tomber sur une carte jouable."],
+    ["show", "Version Show : +6 et +10", "Ajoute 4 jokers +6, 2 jokers +10 et un +2 de plus par couleur. Règle de pitié : à 25 cartes, tu es éliminé de la manche."],
+    ["wizz", "Version Wizz : tourbillons et roue", "Le second 2, 5 et 8 de chaque couleur porte un tourbillon : le joueur suivant doit tourner la roue (malus ou bonus) avant de jouer."]];
   function lobby(s) {
     const onN = s.players.filter(p => p.on).length;
     const rows = OPTS.map(([k, n, d]) => s.isHost
@@ -114,7 +118,7 @@ window.UnoUI = ctx => {
       const side = Math.abs(Math.sin(rot * Math.PI / 180)), bw = fw * (1 - side) + fh * side, bh = fh * (1 - side) + fw * side;
       const fan = `<div class="unfanbox" style="width:${bw.toFixed(0)}px;height:${bh.toFixed(0)}px"><div class="unfan" style="--ov:${(-FW * .72).toFixed(1)}px;transform:translate(-50%,-50%) rotate(${rot.toFixed(1)}deg)">${Array.from({ length: k }, () => back(FW)).join("")}</div>${p.cards > k ? `<span class="unmore">+${p.cards - k}</span>` : ""}</div>`;
       return `<div class="unseat ${!narrow() && Math.abs(Math.sin(a)) > .75 ? "row" : ""} ${turn ? "turn" : ""} ${p.on ? "" : "off"}" data-seat="${esc(p.pid)}" data-ang="${ang}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%">${fan}
-        <div class="unwho glass"><span><b>${esc(p.name)}</b><small>${p.cards} carte${p.cards > 1 ? "s" : ""}${p.called && p.cards === 1 ? ' · <b class="unocall">UNO !</b>' : ""}</small></span></div>${catchBtn}</div>`;
+        <div class="unwho glass"><span><b>${esc(p.name)}</b><small>${p.out ? "<b>Éliminé</b>" : `${p.cards} carte${p.cards > 1 ? "s" : ""}`}${p.called && p.cards === 1 ? ' · <b class="unocall">UNO !</b>' : ""}</small></span></div>${catchBtn}</div>`;
     }).join("");
     const base = g.pile - g.under.length - 1;
     const stackCards = g.under.map((c, i) => `<div class="unpc" style="transform:rotate(${pileRot(base + i)}deg)">${cardHTML(c, { w: 96 })}</div>`).join("")
@@ -211,8 +215,32 @@ window.UnoUI = ctx => {
       if (over > 0) { ov -= over / (n - 1); H.style.setProperty("--ov", ov.toFixed(1) + "px"); }
     }
   }
+  // Version Wizz : grande roue des malus et bonus qui tourne par-dessus la table, puis affiche le résultat.
+  let spinSeen = null;
+  function showSpin(g, s) {
+    const W = g.wheel, n = W.length, sp = 360 / n, at = rectOf(document.getElementById("unwheel")) || { left: innerWidth / 2 - 200, top: innerHeight / 2 - 200, width: 400, height: 400 };
+    const size = Math.min(520, Math.max(300, at.width * 1.05));
+    const segs = W.map((w, i) => {
+      const a0 = i * sp - 90 - sp / 2, a1 = a0 + sp, [lx, ly] = pt(62, a0 + sp / 2);
+      return `<path d="${wedge(a0 + .6, a1 - .6, 14, 96)}" fill="${w.bad ? (i % 2 ? "#B4232A" : "#E5484D") : (i % 2 ? "#1FA36A" : "#2F6FE0")}"/>
+        <text x="${lx.toFixed(1)}" y="${ly.toFixed(1)}" transform="rotate(${(a0 + sp / 2 + 90).toFixed(1)} ${lx.toFixed(1)} ${ly.toFixed(1)})" text-anchor="middle" dominant-baseline="middle" font-size="8.4" font-weight="800" fill="#fff" font-family="Plus Jakarta Sans,sans-serif">${esc(w.t)}</text>`;
+    }).join("");
+    const el = document.createElement("div");
+    el.className = "unspin";
+    el.style.cssText = `left:${at.left + at.width / 2}px;top:${at.top + at.height / 2}px;width:${size}px;height:${size}px`;
+    el.innerHTML = `<div class="unspinwheel"><svg viewBox="-100 -100 200 200"><circle r="99" fill="#fff"/><circle r="97" fill="#211C27"/>${segs}<circle r="16" fill="#fff"/><circle r="9" fill="#F0B000"/></svg></div>
+      <svg class="unspinptr" viewBox="0 0 40 40"><path d="M20 38 L6 6 L34 6 Z" fill="#F0B000" stroke="#fff" stroke-width="3" stroke-linejoin="round"/></svg>
+      <div class="unspinres"><b>${esc(W[g.spin.seg].t)}</b><span>${esc(g.spin.pid === s.me ? "pour toi" : "pour " + nameOf(s, g.spin.pid))}</span></div>`;
+    document.body.appendChild(el);
+    const wh = el.querySelector(".unspinwheel");
+    requestAnimationFrame(() => { wh.style.transform = `rotate(${(5 * 360 - g.spin.seg * sp + (Math.random() - .5) * sp * .6).toFixed(1)}deg)`; });
+    setTimeout(() => el.classList.add("done"), 2900);
+    setTimeout(() => { el.classList.add("bye"); setTimeout(() => el.remove(), 400); }, 4600);
+  }
   function after() {
     const s = S(), g = s && s.game;
+    if (g && g.wheel && g.spin && g.phase !== "lobby") { if (spinSeen !== null && g.spin.n !== spinSeen) showSpin(g, s); spinSeen = g.spin.n; }
+    else if (g && g.phase !== "lobby") spinSeen = g.spin ? g.spin.n : 0;
     fit(); requestAnimationFrame(fit); layoutChevs();
     if (!g || g.phase !== "play") { prev = null; ptrAng = null; return; }
     const key = g.id + ":" + g.round;
@@ -248,6 +276,9 @@ window.UnoUI = ctx => {
     const unoBtn = g.inGame && g.hand && (g.hand.length === 1 ? !me.called : g.hand.length === 2 && mine && !me.called) ? `<button class="btn unobtn" data-act="uncall">UNO !</button>` : "";
     if (pick && pick.need === "color") return `<div class="stackc"><b>Quelle couleur pour ton ${info(pick.card).v === "d4" ? "+4" : "Joker"} ?</b><div class="row">${["r", "y", "g", "b"].map(c => `<button class="uncolb" style="--c:${COL[c][0]}" data-act="uncolor" data-c="${c}">${COL[c][1]}</button>`).join("")}<button class="linkbtn" data-act="unpickno">Annuler</button></div></div>`;
     if (pick && pick.need === "target") return `<div class="stackc"><b>Le 7 : avec qui échanges-tu ta main ?</b><div class="row">${g.players.filter(p => p.pid !== s.me).map(p => `<button class="btn ghost" data-act="untarget" data-id="${esc(p.pid)}">${esc(p.name)} (${p.cards})</button>`).join("")}<button class="linkbtn" data-act="unpickno">Annuler</button></div></div>`;
+    if (g.mustSpin === s.me) return `<div class="row">${timer}<b>Tourbillon !</b><button class="btn unspinbtn" data-act="unspin">Tourner la roue</button></div>`;
+    if (g.pickColor === s.me) return `<div class="stackc"><b>La roue te laisse choisir la couleur :</b><div class="row">${["r", "y", "g", "b"].map(c => `<button class="uncolb" style="--c:${COL[c][0]}" data-act="unpickcol" data-c="${c}">${COL[c][1]}</button>`).join("")}</div></div>`;
+    if (g.mustSpin) return `<div class="row">${timer}<b>${esc(nameOf(s, g.mustSpin))} doit tourner la roue…</b></div>`;
     if (!mine) return `<div class="row">${timer}<b>${g.inGame ? "Au tour de " + esc(nameOf(s, g.turn)) : "Tu regardes la partie"}</b>${unoBtn}</div>`;
     let msg = "À toi de jouer", btns = "";
     if (g.stack > 0) {
@@ -263,7 +294,7 @@ window.UnoUI = ctx => {
     const g = s.game;
     if (!g.inGame) return "";
     const mine = g.turn === s.me && g.phase === "play";
-    const rank = c => { const { c: k, v } = info(c); return "rygbw".indexOf(k) * 100 + (/^\d$/.test(v) ? +v : { skip: 10, rev: 11, d2: 12, wild: 13, d4: 14 }[v]); };
+    const rank = c => { const { c: k, v } = info(c); return "rygbw".indexOf(k) * 100 + (/^\d$/.test(v) ? +v : { skip: 10, rev: 11, d2: 12, wild: 13, d4: 14, d6: 15, d10: 16 }[v]); };
     const sorted = [...g.hand].sort((a, b) => rank(a) - rank(b));
     const mid = (sorted.length - 1) / 2;
     return `<div class="hand unhand" style="--cw:${narrow() ? 62 : SZ().hand}px">${sorted.map((c, i) => {
@@ -312,6 +343,8 @@ window.UnoUI = ctx => {
     if (act === "uncall") { ctx.send("uno:call"); return true; }
     if (act === "uncatch") { ctx.send("uno:catch", b.dataset.id); return true; }
     if (act === "unnext") { ctx.send("uno:next"); return true; }
+    if (act === "unspin") { ctx.send("uno:spin"); return true; }
+    if (act === "unpickcol") { ctx.send("uno:color", b.dataset.c); return true; }
     return false;
   }
   document.addEventListener("change", e => { const k = e.target.dataset && e.target.dataset.unopt; if (k) ctx.send("uno:opt", { key: k, on: e.target.checked }); });

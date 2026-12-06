@@ -700,3 +700,15 @@ main:has(.unot){padding:4px clamp(6px,1.2vw,18px) 8px}
   .unot .untable>.unpile .undeck{width:var(--ps,90px);height:calc(var(--ps,90px) * 1.5)}.unot .untable>.unpile .undeck .uncard{--w:var(--ps,90px)!important}
   .unot .uncards{gap:0}
 }
+
+/* Version Wizz : roue des malus et bonus */
+.unspin{position:fixed;z-index:150;transform:translate(-50%,-50%);pointer-events:none;animation:unspinin .35s cubic-bezier(.3,.7,.3,1.2) both}
+@keyframes unspinin{from{transform:translate(-50%,-50%) scale(.5);opacity:0}}
+.unspin.bye{opacity:0;transform:translate(-50%,-50%) scale(.85);transition:.35s}
+.unspinwheel{width:100%;height:100%;border-radius:50%;box-shadow:0 30px 60px rgba(var(--ink-rgb),.4);transition:transform 2.8s cubic-bezier(.12,.75,.15,1)}
+.unspinwheel svg{display:block;width:100%;height:100%}
+.unspinptr{position:absolute;left:50%;top:-14px;width:44px;height:44px;transform:translateX(-50%);filter:drop-shadow(0 4px 6px rgba(0,0,0,.35))}
+.unspinres{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%) scale(.6);opacity:0;background:var(--cream);color:var(--ink);border-radius:22px;padding:14px 22px;text-align:center;box-shadow:0 16px 40px rgba(var(--ink-rgb),.35);transition:.35s cubic-bezier(.3,.7,.3,1.3);display:grid;gap:2px;white-space:nowrap}
+.unspinres b{font-family:Anton,Impact,sans-serif;font-size:30px;font-weight:400}
+.unspin.done .unspinres{opacity:1;transform:translate(-50%,-50%) scale(1)}
+.unspinbtn{background:#F0B000;color:#211C27}

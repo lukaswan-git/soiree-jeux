@@ -72,6 +72,8 @@ window.UnoUI = ctx => {
   // La roue a une case par joueur, placée en face de lui. La flèche du centre tourne jusqu'à la case
   // du joueur qui doit jouer, dans le sens du jeu. Le disque central prend la couleur demandée.
   const narrow = () => matchMedia("(max-width:820px)").matches;
+  // Tailles calées sur la hauteur de l'écran : tout grandit sur un grand écran.
+  const SZ = () => { const h = innerHeight; return { fan: Math.round(Math.min(88, Math.max(46, h * .085))), hand: Math.round(Math.min(160, Math.max(92, h * .15))) }; };
   const seatOf = () => narrow() ? { rx: .4, ry: .47 } : { rx: .43, ry: .44 };
   const WC = ["#E5484D", "#2F6FE0", "#F0B000", "#1FA36A"];
   // Rotation d'une carte de la défausse : les cartes s'empilent en tournant, en boucle.
@@ -108,7 +110,7 @@ window.UnoUI = ctx => {
       const turn = g.phase === "play" && g.turn === p.pid;
       const catchBtn = g.vuln === p.pid && g.inGame ? `<button class="btn sm uncatch" data-act="uncatch" data-id="${esc(p.pid)}">Contre-Uno !</button>` : "";
       // Éventail de dos de cartes tourné vers le centre ; sa boîte suit la rotation pour ne pas chevaucher le nom.
-      const k = Math.min(p.cards, narrow() ? 8 : 12), rot = narrow() ? 0 : ang - 90, FW = narrow() ? 26 : 56, fw = k ? FW + (k - 1) * (FW * .28) : 0, fh = FW * 1.5;
+      const k = Math.min(p.cards, narrow() ? 8 : 12), rot = narrow() ? 0 : ang - 90, FW = narrow() ? 26 : SZ().fan, fw = k ? FW + (k - 1) * (FW * .28) : 0, fh = FW * 1.5;
       const side = Math.abs(Math.sin(rot * Math.PI / 180)), bw = fw * (1 - side) + fh * side, bh = fh * (1 - side) + fw * side;
       const fan = `<div class="unfanbox" style="width:${bw.toFixed(0)}px;height:${bh.toFixed(0)}px"><div class="unfan" style="--ov:${(-FW * .72).toFixed(1)}px;transform:translate(-50%,-50%) rotate(${rot.toFixed(1)}deg)">${Array.from({ length: k }, () => back(FW)).join("")}</div>${p.cards > k ? `<span class="unmore">+${p.cards - k}</span>` : ""}</div>`;
       return `<div class="unseat ${!narrow() && Math.abs(Math.sin(a)) > .75 ? "row" : ""} ${turn ? "turn" : ""} ${p.on ? "" : "off"}" data-seat="${esc(p.pid)}" data-ang="${ang}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%">${fan}
@@ -171,6 +173,14 @@ window.UnoUI = ctx => {
   function fit() {
     // Les joueurs sont posés sur une ellipse qui épouse les bords de la table, sans jamais en sortir.
     const T = document.getElementById("untable");
+    if (T && T.closest(".unot") && !narrow()) {
+      // La roue prend toute la place libre : sous le joueur du haut, jusqu'à mordre sur la main.
+      const W0 = T.clientWidth, H0 = T.clientHeight, topSeat = T.querySelector(".unseat.row"), topH = topSeat ? topSeat.offsetHeight + 12 : 16;
+      const R = Math.max(120, Math.min(W0 * .26, (H0 - topH - 10) / 2)), cy = topH + R;
+      const wh = document.getElementById("unwheel"), cards = T.querySelector(".uncards");
+      if (wh) { wh.style.width = 2 * R + "px"; wh.style.top = cy + "px"; }
+      if (cards) { cards.style.top = cy + "px"; cards.style.setProperty("--cs", (R * 2 * .23).toFixed(0) + "px"); }
+    }
     if (T && T.closest(".unot")) {
       const W = T.clientWidth, H = T.clientHeight;
       T.querySelectorAll(".unseat").forEach(el => {
@@ -245,7 +255,7 @@ window.UnoUI = ctx => {
     const sorted = [...g.hand].sort((a, b) => rank(a) - rank(b));
     return `<div class="hand unhand">${sorted.map((c, i) => {
       const can = mine && g.playable.includes(c), gap = i > 0 && info(sorted[i - 1]).c !== info(c).c ? "catgap" : "";
-      return `<button class="hc ${mine && !can ? "dim" : ""} ${can ? "can" : ""} ${g.drawn === c ? "new" : ""} ${pick && pick.card === c ? "sel" : ""} ${gap}" data-act="unplay" data-card="${esc(c)}" ${mine && !can ? 'aria-disabled="true"' : ""} aria-label="${esc(cardName(c))}">${cardHTML(c, { w: narrow() ? 62 : 100 })}</button>`;
+      return `<button class="hc ${mine && !can ? "dim" : ""} ${can ? "can" : ""} ${g.drawn === c ? "new" : ""} ${pick && pick.card === c ? "sel" : ""} ${gap}" data-act="unplay" data-card="${esc(c)}" ${mine && !can ? 'aria-disabled="true"' : ""} aria-label="${esc(cardName(c))}">${cardHTML(c, { w: narrow() ? 62 : SZ().hand })}</button>`;
     }).join("")}</div>`;
   }
   function roundEnd(s) {

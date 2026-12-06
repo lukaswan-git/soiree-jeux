@@ -667,3 +667,16 @@ main:has(.unot){padding:4px clamp(6px,1.2vw,18px) 8px}
 .mutebtn:hover{transform:translateY(-2px)}.mutebtn.off{opacity:.75}
 @media(min-width:821px){.unot .actbar{bottom:70px;left:16px}}
 .unot .hc.dim .uncard{opacity:1;filter:saturate(.3) brightness(.9)}
+
+/* Format maximal sur ordi : la partie occupe tout l'écran sous le menu */
+@media(min-width:821px){
+  main:has(.unot){padding:0 8px 6px}
+  .card:has(.unot){height:calc(100dvh - var(--toph,96px) - 6px);border-radius:26px}
+  .card:has(.unot)>.scr.cur{padding:8px 14px 8px}
+  .card:has(.unot) .wkhead{margin-bottom:4px}
+  .unot{border:0;background:none}
+  .unot .uncards .undisc{width:var(--cs,17cqmin);height:calc(var(--cs,17cqmin) * 1.5)}.unot .undisc .uncard{--w:var(--cs,17cqmin)!important}
+  .unot .undeck{width:calc(var(--cs,15cqmin) * .88);height:calc(var(--cs,15cqmin) * 1.32)}.unot .undeck .uncard{--w:calc(var(--cs,15cqmin) * .88)!important}
+  .unot .uncards{gap:calc(var(--cs,90px) * .18)}
+  .unot .unhand{padding-top:40px}
+}

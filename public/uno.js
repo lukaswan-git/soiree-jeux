@@ -68,26 +68,135 @@ window.UnoUI = ctx => {
   function scorePills(s) {
     return [...s.game.players].sort((a, b) => b.score - a.score).map(p => `<span class="spill">${esc(p.pid === s.me ? "Toi" : p.name)} <b>${p.score}</b></span>`).join("");
   }
-  function seats(s) {
-    const g = s.game;
-    return `<div class="seats">${g.players.map(p => {
+  // ---------- Table : la roulette au centre, les joueurs autour ----------
+  // La roue a une case par joueur, placée en face de lui. La flèche du centre tourne jusqu'à la case
+  // du joueur qui doit jouer, dans le sens du jeu. Le disque central prend la couleur demandée.
+  const narrow = () => matchMedia("(max-width:820px)").matches;
+  const seatOf = () => narrow() ? { rx: .4, ry: .47 } : { rx: .43, ry: .44 };
+  const WC = ["#E5484D", "#2F6FE0", "#F0B000", "#1FA36A"];
+  // Rotation d'une carte de la défausse : les cartes s'empilent en tournant, en boucle.
+  const pileRot = n => Math.round(30 * Math.sin(n * 1.3));
+  function seatAngle(s, pid) {
+    const g = s.game, ids = g.players.map(p => p.pid), n = ids.length;
+    const me = ids.includes(s.me) ? ids.indexOf(s.me) : 0;
+    const k = ((ids.indexOf(pid) - me) % n + n) % n;
+    return 90 + k * 360 / n; // 90° = en bas, puis on tourne dans le sens horaire de l'écran
+  }
+  const pt = (r, a) => [r * Math.cos(a * Math.PI / 180), r * Math.sin(a * Math.PI / 180)];
+  function wedge(a0, a1, r0, r1) {
+    const [x0, y0] = pt(r1, a0), [x1, y1] = pt(r1, a1), [x2, y2] = pt(r0, a1), [x3, y3] = pt(r0, a0), big = a1 - a0 > 180 ? 1 : 0, f = v => v.toFixed(2);
+    return `M${f(x0)},${f(y0)} A${r1},${r1} 0 ${big} 1 ${f(x1)},${f(y1)} L${f(x2)},${f(y2)} A${r0},${r0} 0 ${big} 0 ${f(x3)},${f(y3)} Z`;
+  }
+  function table(s) {
+    const g = s.game, n = g.players.length, mine = g.turn === s.me && g.phase === "play", canDraw = mine && !g.drawn, sp = 360 / n;
+    // Les cases de la roue, une par joueur.
+    const wedges = g.players.map((p, i) => {
+      const a = seatAngle(s, p.pid), turn = g.phase === "play" && g.turn === p.pid;
+      return `<path d="${wedge(a - sp / 2 + .8, a + sp / 2 - .8, 66, 96)}" fill="${WC[i % 4]}" class="unwedge ${turn ? "on" : ""}"/>`;
+    }).join("");
+    const wav = g.players.map(p => { const [x, y] = pt(40.5, seatAngle(s, p.pid)); return `<span class="unwav ${g.turn === p.pid ? "on" : ""}" style="left:${(50 + x).toFixed(2)}%;top:${(50 + y).toFixed(2)}%">${av(p.av, 30)}</span>`; }).join("");
+    const chev = Array.from({ length: 24 }, (_, i) => `<i class="unchev" style="--i:${i}"></i>`).join("");
+    const wheel = `<div class="unwheel" id="unwheel"><svg viewBox="-100 -100 200 200" aria-hidden="true">
+        <circle r="99" fill="#fff"/><circle r="97" fill="#211C27"/>${wedges}
+        <circle r="64" fill="var(--col)" class="undiscbg"/><circle r="64" fill="url(#unshine)"/><defs><radialGradient id="unshine" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+        <circle r="64" fill="none" stroke="#fff" stroke-width="2.5"/>
+        <g id="unarrow" class="unarrow"><path d="M-34,-5 L46,-5 L46,-11 L64,0 L46,11 L46,5 L-34,5 L-40,11 L-46,11 L-40,0 L-46,-11 L-40,-11 Z" fill="#E5484D" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><circle r="6" fill="#fff"/><circle r="3" fill="#211C27"/></g></svg>
+        <div class="unchevs">${chev}</div>${wav}</div>`;
+    // Les joueurs autour de la roue (sauf moi : ma main est en dessous).
+    const seats = g.players.filter(p => p.pid !== s.me).map(p => {
+      const SEAT = seatOf(), ang = seatAngle(s, p.pid), a = ang * Math.PI / 180, x = 50 + SEAT.rx * 100 * Math.cos(a), y = (narrow() ? 52 : 50) + SEAT.ry * 100 * Math.sin(a);
       const turn = g.phase === "play" && g.turn === p.pid;
-      const catchBtn = g.vuln === p.pid && p.pid !== s.me && g.inGame ? `<button class="btn sm uncatch" data-act="uncatch" data-id="${esc(p.pid)}">Contre-Uno !</button>` : "";
-      return `<div class="seat ${turn ? "turn" : ""} ${p.on ? "" : "off"}"><div class="backs">${Array.from({ length: Math.min(p.cards, 7) }, () => back(26)).join("")}</div>
-        <div class="who glass">${av(p.av, 38)}<span><b>${esc(p.pid === s.me ? "Toi" : p.name)}</b><small>${p.cards} carte${p.cards > 1 ? "s" : ""}${p.called && p.cards === 1 ? ' · <b class="unocall">UNO !</b>' : ""}</small></span></div>${catchBtn}</div>`;
-    }).join("")}</div>`;
+      const catchBtn = g.vuln === p.pid && g.inGame ? `<button class="btn sm uncatch" data-act="uncatch" data-id="${esc(p.pid)}">Contre-Uno !</button>` : "";
+      // Éventail de dos de cartes tourné vers le centre ; sa boîte suit la rotation pour ne pas chevaucher le nom.
+      const k = Math.min(p.cards, 10), rot = ang - 90, FW = narrow() ? 20 : 30, fw = k ? FW + (k - 1) * (FW * .3) : 0, fh = FW * 1.5;
+      const side = Math.abs(Math.sin(rot * Math.PI / 180)), bw = fw * (1 - side) + fh * side, bh = fh * (1 - side) + fw * side;
+      const fan = `<div class="unfanbox" style="width:${bw.toFixed(0)}px;height:${bh.toFixed(0)}px"><div class="unfan" style="transform:translate(-50%,-50%) rotate(${rot.toFixed(1)}deg)">${Array.from({ length: k }, () => back(FW)).join("")}</div></div>`;
+      return `<div class="unseat ${turn ? "turn" : ""} ${p.on ? "" : "off"}" data-seat="${esc(p.pid)}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%">${fan}
+        <div class="unwho glass"><span><b>${esc(p.name)}</b><small>${p.cards} carte${p.cards > 1 ? "s" : ""}${p.called && p.cards === 1 ? ' · <b class="unocall">UNO !</b>' : ""}</small></span></div>${catchBtn}</div>`;
+    }).join("");
+    const base = g.pile - g.under.length - 1;
+    const stackCards = g.under.map((c, i) => `<div class="unpc" style="transform:rotate(${pileRot(base + i)}deg)">${cardHTML(c, { w: 96 })}</div>`).join("")
+      + `<div class="unpc untop" id="untop" style="--r:${pileRot(g.pile - 1)}deg">${cardHTML(g.top, { w: 96, chosen: info(g.top).c === "w" ? g.color : null })}</div>`;
+    const pile = `<button class="unpile" id="unpile" data-act="undraw" ${canDraw ? "" : "disabled"} aria-label="Piocher"><span class="undeck">${back(84)}${back(84)}${back(84)}</span><span class="small">${g.stack > 0 && mine ? `Piocher ${g.stack}` : canDraw ? "Piocher" : "Pioche"} · ${g.deck}</span></button>`;
+    return `<div class="untable ${g.dir < 0 ? "ccw" : ""}" id="untable" style="--col:${COL[g.color][0]}">${wheel}
+      <div class="uncards"><div class="undisc" id="undisc">${stackCards}</div>${pile}</div>${seats}</div>`;
   }
-  function center(s) {
-    const g = s.game, mine = g.turn === s.me && g.phase === "play";
-    const canDraw = mine && !g.drawn;
-    const pile = `<button class="unpile" data-act="undraw" ${canDraw ? "" : "disabled"} aria-label="Piocher">${back(92)}<span class="small">${g.stack > 0 && mine ? `Piocher ${g.stack}` : canDraw ? "Piocher" : "Pioche"} · ${g.deck}</span></button>`;
-    const under = g.under.map((c, i) => `<div class="ununder" style="transform:rotate(${[-9, 6, -3][i % 3]}deg) translate(${[-6, 5, -2][i % 3]}px,${[3, -2, 1][i % 3]}px)">${cardHTML(c, { w: 112 })}</div>`).join("");
+  function infoPanel(s) {
+    const g = s.game;
     const dirIcon = `<span class="undir ${g.dir < 0 ? "ccw" : ""}" title="Sens du jeu" aria-label="Sens : ${g.dir > 0 ? "horaire" : "anti-horaire"}"><svg viewBox="0 0 24 24" width="22" height="22"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.4" stroke-linecap="round" stroke-linejoin="round"/></svg></span>`;
-    const colTag = `<span class="uncol" style="--c:${COL[g.color][0]}"><i></i>${COL[g.color][1]}</span>`;
-    return `<div class="uncenter"><div class="unpiles">${pile}<div class="undisc">${under}<div class="untop" id="untop">${cardHTML(g.top, { w: 112, chosen: info(g.top).c === "w" ? g.color : null })}</div></div></div>
-      <div class="uninfo">${colTag}${dirIcon}${g.stack > 0 ? `<span class="badge unstack">+${g.stack} à piocher</span>` : ""}</div>
-      <div class="unlog">${g.log.slice(-3).map((l, i, a) => `<p class="${i === a.length - 1 ? "" : "old"}">${esc(l)}</p>`).join("")}</div></div>`;
+    return `<div class="uninfo glass"><div class="row"><span class="uncol" style="--c:${COL[g.color][0]}"><i></i>${COL[g.color][1]}</span>${dirIcon}${g.stack > 0 ? `<span class="badge unstack">+${g.stack} à piocher</span>` : ""}</div>
+      <div class="unlog">${g.log.slice(-3).map((l, i, a) => `<p class="${i === a.length - 1 ? "" : "old"}">${esc(l)}</p>`).join("") || '<p class="old">La manche commence.</p>'}</div></div>`;
   }
+
+  // ---------- Animations : roulette, pioche, carte jouée ----------
+  let ptrAng = null, ptrKey = "", prev = null, raf = 0;
+  const ease = t => t < .5 ? 4 * t * t * t : 1 - Math.pow(-2 * t + 2, 3) / 2;
+  function placePtr(a) {
+    const P = document.getElementById("unarrow");
+    if (P) P.setAttribute("transform", `rotate(${a.toFixed(2)})`);
+  }
+  // Petites flèches sur le bord blanc de la roue : elles défilent dans le sens du jeu.
+  function layoutChevs() {
+    const T = document.getElementById("untable"); if (!T) return;
+    T.querySelectorAll(".unchev").forEach((el, i) => {
+      const a = i * 15 + 7.5, [x, y] = pt(49.4, a);
+      el.style.left = (50 + x) + "%"; el.style.top = (50 + y) + "%";
+      el.style.transform = `rotate(${a + 90 + (T.classList.contains("ccw") ? 180 : 0)}deg)`;
+    });
+  }
+  function spinTo(target, dir, full) {
+    cancelAnimationFrame(raf);
+    if (ptrAng == null) { ptrAng = target; return placePtr(target); }
+    let d = ((target - ptrAng) % 360 + 360) % 360;   // distance dans le sens horaire
+    if (dir < 0) d = d ? d - 360 : 0;
+    if (full && !d) d = 360 * dir;
+    const from = ptrAng, t0 = performance.now(), dur = 450 + Math.abs(d) * 1.6;
+    const step = now => { const t = Math.min(1, (now - t0) / dur); ptrAng = from + d * ease(t); placePtr(ptrAng); if (t < 1) raf = requestAnimationFrame(step); else ptrAng = ((target % 360) + 360) % 360; };
+    raf = requestAnimationFrame(step);
+  }
+  const rectOf = el => el && el.getBoundingClientRect();
+  function fly(html, from, to, delay, rot) {
+    if (!from || !to || matchMedia("(prefers-reduced-motion: reduce)").matches) return;
+    const el = document.createElement("div");
+    el.className = "unfly"; el.innerHTML = html; document.body.appendChild(el);
+    const fx = from.left + from.width / 2, fy = from.top + from.height / 2, tx = to.left + to.width / 2, ty = to.top + to.height / 2;
+    const a = el.animate([
+      { transform: `translate(${fx}px,${fy}px) translate(-50%,-50%) rotate(0deg) scale(1)`, opacity: 1 },
+      { transform: `translate(${(fx + tx) / 2}px,${Math.min(fy, ty) - 60}px) translate(-50%,-50%) rotate(${rot / 2}deg) scale(1.15)`, opacity: 1, offset: .5 },
+      { transform: `translate(${tx}px,${ty}px) translate(-50%,-50%) rotate(${rot}deg) scale(.9)`, opacity: .9 }
+    ], { duration: 520, delay, easing: "cubic-bezier(.3,.7,.3,1)", fill: "both" });
+    a.onfinish = () => el.remove();
+  }
+  function after() {
+    const s = S(), g = s && s.game;
+    layoutChevs();
+    if (!g || g.phase !== "play") { prev = null; ptrAng = null; return; }
+    const key = g.id + ":" + g.round;
+    const target = seatAngle(s, g.turn);
+    // La roulette tourne jusqu'au joueur suivant, dans le sens du jeu.
+    const turnKey = key + ":" + g.turn + ":" + g.pile + ":" + g.deck;
+    if (ptrKey.split(":").slice(0, 2).join(":") !== key) { ptrAng = null; }
+    if (turnKey !== ptrKey) { const same = prev && prev.turn === g.turn && prev.pile !== g.pile; spinTo(target, g.dir, same); ptrKey = turnKey; }
+    else placePtr(ptrAng == null ? target : ptrAng);
+    // Pioche et carte jouée : petites cartes qui volent entre la table et les joueurs.
+    if (prev && prev.key === key) {
+      const pileEl = rectOf(document.getElementById("unpile")), discEl = rectOf(document.getElementById("undisc"));
+      const seatEl = pid => pid === s.me ? rectOf(document.querySelector(".unhand")) || rectOf(document.querySelector(`[data-seat="${pid}"]`)) : rectOf(document.querySelector(`[data-seat="${CSS.escape(pid)}"] .unfan`) || document.querySelector(`[data-seat="${CSS.escape(pid)}"]`));
+      let played = null;
+      if (g.pile > prev.pile) played = g.players.find(p => (prev.counts[p.pid] || 0) > p.cards);
+      if (played) {
+        fly(cardHTML(g.top, { w: narrow() ? 62 : 96 }), seatEl(played.pid), discEl, 0, pileRot(g.pile - 1));
+        const top = document.getElementById("untop"); if (top && top.animate) top.animate([{ opacity: 0 }, { opacity: 0, offset: .95 }, { opacity: 1 }], { duration: 540 });
+      }
+      g.players.forEach(p => {
+        const was = prev.counts[p.pid] || 0, gain = p.cards - was + (played && played.pid === p.pid ? 1 : 0);
+        if (gain > 0 && g.deck < prev.deck) for (let i = 0; i < Math.min(gain, 6); i++) fly(back(narrow() ? 40 : 60), pileEl, seatEl(p.pid), 120 * i + (played ? 300 : 0), p.pid === s.me ? 0 : seatAngle(s, p.pid) - 90);
+      });
+    }
+    prev = { key, turn: g.turn, pile: g.pile, deck: g.deck, counts: Object.fromEntries(g.players.map(p => [p.pid, p.cards])) };
+  }
+  window.addEventListener("resize", () => { layoutChevs(); if (ptrAng != null) placePtr(ptrAng); });
+
   function action(s) {
     const g = s.game, timer = ctx.timerHTML(), mine = g.turn === s.me && g.phase === "play";
     const me = g.players.find(p => p.pid === s.me) || {};
@@ -132,7 +241,7 @@ window.UnoUI = ctx => {
     if (g.phase === "lobby") return lobby(s);
     const head = `<div class="wkhead"><div class="row"><span class="wkt-title">WAJIN UNO</span><span class="badge">Manche ${g.round} / ${g.rounds}</span><span class="badge">Partie ${esc(s.code)}</span></div><div class="row spills"><span class="small mut" style="font-weight:800;letter-spacing:2px">SCORES</span>${scorePills(s)}</div></div>`;
     if (g.phase === "roundEnd" || g.phase === "end") return head + roundEnd(s);
-    return head + `<div class="wkt unot">${seats(s)}${center(s)}<div class="actbar">${action(s)}</div><div class="mine"><div class="minehead"><b>Ta main</b>${g.inGame ? `<span class="small mut">${g.hand.length} carte${g.hand.length > 1 ? "s" : ""}</span>` : ""}</div>${hand(s)}</div></div>`;
+    return head + `<div class="wkt unot"><div class="untop-row">${infoPanel(s)}</div>${table(s)}<div class="actbar">${action(s)}</div><div class="mine"><div class="minehead"><b>Ta main</b>${g.inGame ? `<span class="small mut">${g.hand.length} carte${g.hand.length > 1 ? "s" : ""}</span>` : ""}</div>${hand(s)}</div></div>`;
   }
 
   // ---------- Clics ----------
@@ -162,5 +271,5 @@ window.UnoUI = ctx => {
     const g = s.game;
     if (!g || g.phase !== "play" || g.turn !== s.me || (pick && !(g.hand || []).includes(pick.card))) pick = null;
   }
-  return { game, click, onState, cardHTML, back };
+  return { game, click, onState, after, cardHTML, back };
 };

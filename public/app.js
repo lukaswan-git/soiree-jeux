@@ -424,6 +424,7 @@ function paint() {
   tick();
   if (mode === "online" && S && S.kind === "bk") BK.after();
   if (mode === "online" && S && S.kind === "wk") WK.after();
+  if (mode === "online" && S && S.kind === "uno") UN.after();
   if (fid) { const i = cur.querySelector("#" + CSS.escape(fid)); if (i) { i.focus({ preventScroll: true }); const l = i.value.length; try { i.setSelectionRange(l, l); } catch (e) {} } }
 }
 let goBack = false, pushTok = 0;

@@ -290,7 +290,7 @@ function view(room, pid) {
   const v = {
     phase: U.phase, id: U.id, round: U.round, rounds: ROUNDS, opts: U.opts,
     left: U.deadline ? Math.max(0, U.deadline - Date.now()) : 0, total: U.phase === "roundEnd" ? END_MS : TURN_MS,
-    top: U.discard[U.discard.length - 1], under: U.discard.slice(-4, -1), color: U.color, dir: U.dir, turn: cur(U), deck: U.deck.length,
+    top: U.discard[U.discard.length - 1], under: U.discard.slice(-7, -1), pile: U.discard.length, color: U.color, dir: U.dir, turn: cur(U), deck: U.deck.length,
     stack: U.stack, stackType: U.stackType, canChallenge: !!U.d4 && U.stack > 0, vuln: U.vuln, log: U.log.slice(),
     inGame: U.order.includes(pid),
     players: U.order.map(p => ({ pid: p, name: P(p).name || "?", av: P(p).av, on: !!P(p).on, cards: U.hands[p].length, score: U.scores[p], called: !!U.called[p], hist: U.hist[p] })),

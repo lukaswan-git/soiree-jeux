@@ -1,6 +1,6 @@
 // Choix du thème du site : « Sorbet » (orange-rose) ou « Lagon » (bleuté). Gardé sur l'appareil.
-// Au changement, l'écran prend la couleur actuelle et des gouttes de la nouvelle couleur tourbillonnent vers le centre
-// en grossissant jusqu'à tout couvrir ; le thème change dessous, puis le voile s'efface (dessin WebGL).
+// Au changement, des taches de la nouvelle couleur arrivent du bord de l'écran et forment un tourbillon qui se referme,
+// le thème change dessous, puis le tourbillon se rouvre dans le même sens et révèle le site (dessin WebGL).
 // Sans WebGL ou avec « réduire les animations », simple fondu.
 (function () {
   const root = document.documentElement, right = document.querySelector(".righthead");
@@ -12,7 +12,7 @@
   const apply = lagon => { if (lagon) root.dataset.theme = "lagon"; else delete root.dataset.theme; save(lagon ? "lagon" : "sorbet"); label(); };
   const fade = lagon => { root.classList.add("themefade"); apply(lagon); setTimeout(() => root.classList.remove("themefade"), 700); };
 
-  // Couleurs : les 4 teintes du dégradé de fond de chaque thème.
+  // Couleurs du liquide : les 4 teintes du dégradé de fond du thème d'arrivée.
   const hex = h => [1, 3, 5].map(i => parseInt(h.slice(i, i + 2), 16) / 255);
   const LIQ = {
     lagon: { g: ["#3B78DC", "#2A5BC2", "#173A8A", "#0B1840"], ang: 165 },
@@ -22,28 +22,29 @@
   const VS = "#version 300 es\nin vec2 v;void main(){gl_Position=vec4(v,0.,1.);}";
   const FS = `#version 300 es
 precision highp float;
-uniform vec2 R, D; uniform float T, P, F; uniform vec3 N[4], B[4];
+uniform vec2 R, D; uniform float T, P, K, V; uniform vec3 C0, C1, C2, C3;
 out vec4 o;
 float h(vec3 p){p=fract(p*.3183099+.1);p*=17.;return fract(p.x*p.y*p.z*(p.x+p.y+p.z));}
 float n(vec3 x){vec3 i=floor(x),f=fract(x);f=f*f*(3.-2.*f);
   return mix(mix(mix(h(i),h(i+vec3(1,0,0)),f.x),mix(h(i+vec3(0,1,0)),h(i+vec3(1,1,0)),f.x),f.y),
              mix(mix(h(i+vec3(0,0,1)),h(i+vec3(1,0,1)),f.x),mix(h(i+vec3(0,1,1)),h(i+vec3(1,1,1)),f.x),f.y),f.z);}
 float fbm(vec3 p){return smoothstep(.12,.88,.66*n(p)+.34*n(p*2.07+vec3(7.1,3.3,1.7)));}
-vec3 grad(vec3 c[4],float g){return g<.333?mix(c[0],c[1],g*3.):g<.667?mix(c[1],c[2],g*3.-1.):mix(c[2],c[3],g*3.-2.);}
 void main(){
   vec2 fc=gl_FragCoord.xy, p=(fc-.5*R)/R.y;
   float r=length(p), rm=length(.5*R/R.y);
-  float a=atan(p.y,p.x)+T*2.4, u=log(r+.02);
-  float s=a+1.7*u;                       // spirale logarithmique : gouttes étirées qui s'enroulent
-  vec3 q=vec3(cos(s)*2.6,sin(s)*2.6,u*3.3+T*2.8);
-  float L=.74*fbm(q)+.3*r/rm;             // les gouttes naissent partout, un peu plus tôt vers les bords
-  float d=L-P;
-  float w=min(fwidth(d)*.9,.006)+1e-4, m=smoothstep(-w,w,d);
+  // Tout tourne dans le même sens : à la fermeture la spirale (K=1) s'enroule et coule vers le centre ;
+  // à la réouverture (écran couvert, invisible) elle passe en miroir (K=-1) et coule vers l'extérieur.
+  float a=atan(p.y,p.x)-T*2.2, u=log(r+.02);
+  float s=a+K*1.7*u;
+  vec3 q=vec3(cos(s)*2.3,sin(s)*2.3,u*3.1+V);
+  float L=.62*fbm(q)+.46*r/rm;             // les taches arrivent du bord, le centre se ferme en dernier
+  float d2=L-P;
+  float w=min(fwidth(d2)*.9,.006)+1e-4, m2=smoothstep(-w,w,d2);
   vec2 uv=vec2(fc.x,R.y-fc.y);
   float g=clamp(dot(uv-.5*R,D)/(abs(R.x*D.x)+abs(R.y*D.y))+.5,0.,1.);
-  vec3 c=grad(N,g);
-  c=mix(c,min(c*1.12+.05,1.),.4*(1.-smoothstep(0.,2.5,d/max(fwidth(d),1e-5))));   // reflet sur le bord des gouttes
-  o=vec4(mix(grad(B,g),c,m)*F,F);
+  vec3 c=g<.333?mix(C0,C1,g*3.):g<.667?mix(C1,C2,g*3.-1.):mix(C2,C3,g*3.-2.);
+  c*=.9;c=mix(c,min(c*1.2+.06,1.),.55*(1.-smoothstep(0.,2.5,d2/max(fwidth(d2),1e-5))));   // reflet sur le bord du liquide
+  o=vec4(c*m2,m2);
 }`;
 
   let busy = false;
@@ -63,27 +64,27 @@ void main(){
     gl.bufferData(gl.ARRAY_BUFFER, new Float32Array([-1, -1, 3, -1, -1, 3]), gl.STATIC_DRAW);
     const loc = gl.getAttribLocation(pr, "v"); gl.enableVertexAttribArray(loc); gl.vertexAttribPointer(loc, 2, gl.FLOAT, false, 0, 0);
     const U = k => gl.getUniformLocation(pr, k);
-    const L = LIQ[lagon ? "lagon" : "sorbet"], old = LIQ[lagon ? "sorbet" : "lagon"], rad = L.ang * Math.PI / 180;
-    gl.uniform3fv(U("N"), L.g.flatMap(hex)); gl.uniform3fv(U("B"), old.g.flatMap(hex));
+    const L = LIQ[lagon ? "lagon" : "sorbet"], rad = L.ang * Math.PI / 180;
+    L.g.forEach((c, i) => gl.uniform3fv(U("C" + i), hex(c)));
     gl.uniform2f(U("D"), Math.sin(rad), -Math.cos(rad));
     const dpr = Math.min(window.devicePixelRatio || 1, 1.5);
     const size = () => { cv.width = Math.round(innerWidth * dpr); cv.height = Math.round(innerHeight * dpr); gl.viewport(0, 0, cv.width, cv.height); gl.uniform2f(U("R"), cv.width, cv.height); };
     size(); addEventListener("resize", size);
     document.body.appendChild(cv);
 
-    // Le fond prend la couleur actuelle (fondu bref), les gouttes de la nouvelle couleur tourbillonnent toujours dans le même
-    // sens en grossissant jusqu'à tout couvrir, le thème change dessous, puis le voile s'efface sur le site.
-    const FIN = 200, IN = 1250, HOLD = 60, OUT = 320, TOP = 1.05, LOW = -0.04;
-    const ease = x => x * x * (3 - 2 * x);
+    // Fermeture : seuil 1.1 → -0.05 (le tourbillon couvre l'écran), on change le thème dessous,
+    // puis réouverture -0.05 → 1.1 depuis le centre, en tournant toujours dans le même sens.
+    const IN = 850, HOLD = 50, OUT = 900, TOP = 1.1, LOW = -0.04;
     let t0 = 0, swapped = false;
     const frame = () => {
       const now = performance.now();
       if (!t0) t0 = now;
-      const e = now - t0, x = Math.min(1, e / IN);
-      const P = TOP + (LOW - TOP) * (.35 * x + .65 * ease(x));
-      const F = e < FIN ? ease(e / FIN) : e < IN + HOLD ? 1 : 1 - ease(Math.min(1, (e - IN - HOLD) / OUT));
+      const e = now - t0;
+      let P, K, V;
+      if (e < IN + HOLD / 2) { P = TOP + (LOW - TOP) * Math.pow(Math.min(1, e / IN), 1.7); K = 1; V = 3.2 * e / 1000; }
+      else { const x = Math.min(1, Math.max(0, (e - IN - HOLD) / OUT)); P = LOW + (TOP - LOW) * (1 - Math.pow(1 - x, 1.7)); K = -1; V = -3.2 * (e - IN - HOLD / 2) / 1000; }
       if (!swapped && e >= IN) { swapped = true; apply(lagon); }
-      gl.uniform1f(U("T"), e / 1000); gl.uniform1f(U("P"), P); gl.uniform1f(U("F"), F);
+      gl.uniform1f(U("T"), e / 1000); gl.uniform1f(U("P"), P); gl.uniform1f(U("K"), K); gl.uniform1f(U("V"), V);
       gl.drawArrays(gl.TRIANGLES, 0, 3);
       if (e < IN + HOLD + OUT) requestAnimationFrame(frame);
       else { removeEventListener("resize", size); cv.remove(); gl.getExtension("WEBGL_lose_context")?.loseContext(); busy = false; }

@@ -431,6 +431,33 @@ window.WajinUI = ctx => {
     if (!g || g.phase !== "bid" || g.myBid != null) bidSel = null;
     if (!g || g.phase !== "play" || g.turn !== s.me) tig = null;
     if (!g || g.phase !== "power" || !g.pending || g.pending.type !== "bandit") banditSel = [];
+    if (g) maybeDuel(s);
+  }
+
+  // Duel spécial (Sirène / Pirate / Wajin King / Kraken) : courte animation chez tous les joueurs, puis les cartes vont à la défausse.
+  const duelSeen = new Set(); let duelWait = null;
+  function maybeDuel(s) {
+    const g = s.game, lt = g.lastTrick, d = lt && lt.duel;
+    if (!d || !window.WKDuel) return;
+    const key = g.id + "-" + lt.n;
+    if (duelSeen.has(key)) return;
+    duelSeen.add(key);
+    if (g.total - g.left > 2500) return;            // pli fini depuis un moment (reconnexion) : pas d'animation
+    const who = pid => pid === s.me ? "Tu" : esc(nameOf(s, pid));
+    const nm = e => e.c === "tigresse" ? "la Tigresse" : cardName(e.c);
+    const many = d.lose && d.lose.length > 1;
+    const title = {
+      "sirene-roi": "La Sirène envoûte le Wajin King",
+      "pirate-sirene": `${nm(d.win)} capture ${many ? "les Sirènes" : "la Sirène"}`,
+      "roi-pirate": `Le Wajin King balaie ${many ? "les Pirates" : d.lose && nm(d.lose[0])}`,
+      kraken: "Le Kraken engloutit le pli"
+    }[d.type];
+    const sub = d.type === "kraken"
+      ? `Personne ne gagne ce pli · ${lt.leader === s.me ? "tu commences" : esc(nameOf(s, lt.leader)) + " commence"} le suivant`
+      : `${who(d.win.pid)} remporte${d.win.pid === s.me ? "s" : ""} le pli · bonus +${d.pts}`;
+    duelWait = new Promise(r => setTimeout(r, 450))
+      .then(() => window.WKDuel.play({ ...d, cards: lt.cards, title: esc(title.toUpperCase()), sub, cardHTML }))
+      .then(() => { duelWait = null; });
   }
   // Appui long sur une carte (téléphone) : affiche l'infobulle au lieu de jouer.
   let lpTimer = 0, lpFired = false;
@@ -456,7 +483,7 @@ window.WajinUI = ctx => {
     const k = flyKey; flyKey = null;
     if (!k || flyDone === k) return;
     flyDone = k;
-    setTimeout(() => {
+    Promise.all([new Promise(r => setTimeout(r, 1500)), duelWait]).then(() => {
       const pileEl = document.getElementById("wkpile"), slots = document.querySelectorAll(".trick .slot");
       if (!pileEl || !slots.length) { gathered.add(k); ctx.paint(); return; }
       const pr = pileEl.getBoundingClientRect(), reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -467,7 +494,7 @@ window.WajinUI = ctx => {
         n++; a.onfinish = () => { if (--n === 0 && !gathered.has(k)) { gathered.add(k); ctx.paint(); } };
       });
       setTimeout(() => { if (!gathered.has(k)) { gathered.add(k); ctx.paint(); } }, 1200);
-    }, 1500);
+    });
   }
   return { game, click, onState, cardHTML, after };
 };

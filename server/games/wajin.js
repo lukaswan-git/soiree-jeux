@@ -90,7 +90,7 @@ function resolve(trick) {
   if (first && eff(first) === "kraken") {
     // Kraken : pli détruit ; celui qui l'aurait gagné (Kraken compté comme une fuite) commence le suivant.
     const w = normalWinner(trick.map(e => e === first ? { ...e, c: "fuite0" } : e));
-    return { winner: null, leader: trick[w].pid, destroyed: true, mode: "kraken", bonus: 0 };
+    return { winner: null, leader: trick[w].pid, destroyed: true, mode: "kraken", bonus: 0, duel: { type: "kraken", win: { pid: first.pid, c: first.c } } };
   }
   if (first) {
     // Baleine : le plus gros chiffre gagne ; Raie : le plus petit. Toutes les cartes spéciales comptent comme des fuites.
@@ -110,7 +110,19 @@ function resolve(trick) {
   if (wt === "king") bonus += 30 * count("pirate");
   if (wt === "pirate") bonus += 20 * count("sirene");
   if (wt === "sirene" && count("king")) bonus += 40;
-  return { winner: we.pid, leader: we.pid, destroyed: false, mode: "normal", bonus, winCard: we.c };
+  return { winner: we.pid, leader: we.pid, destroyed: false, mode: "normal", bonus, winCard: we.c, duel: duelOf(trick, w) };
+}
+
+// Duel spécial qui décide le pli (affiché en animation chez tous les joueurs) :
+// la Sirène bat le Wajin King, un Pirate bat la Sirène, le Wajin King bat les Pirates.
+function duelOf(trick, w) {
+  const we = trick[w], wt = eff(we), card = e => ({ pid: e.pid, c: e.c, as: e.as });
+  const lose = t => trick.filter(e => eff(e) === t).map(card);
+  const pair = (type, t, pts) => { const l = lose(t); return l.length ? { type, win: card(we), lose: l, pts: pts * l.length } : null; };
+  if (wt === "sirene") return pair("sirene-roi", "king", 40);
+  if (wt === "pirate") return pair("pirate-sirene", "sirene", 20);
+  if (wt === "king") return pair("roi-pirate", "pirate", 30);
+  return null;
 }
 
 // ---------------------------------------------------------------- déroulement
@@ -183,7 +195,8 @@ function finishTrick(room) {
   if (r.winner) { W.tricks[r.winner]++; W.bonus[r.winner] += r.bonus; }
   // Butin : alliance entre celui qui l'a joué et le gagnant du pli.
   if (r.winner) for (const e of W.trick) if (eff(e) === "butin" && e.pid !== r.winner) W.alliances.push([e.pid, r.winner]);
-  W.lastTrick = { cards: W.trick, winner: r.winner, leader: r.leader, destroyed: r.destroyed, mode: r.mode, bonus: r.bonus };
+  W.seq = (W.seq || 0) + 1;
+  W.lastTrick = { cards: W.trick, winner: r.winner, leader: r.leader, destroyed: r.destroyed, mode: r.mode, bonus: r.bonus, duel: r.duel || null, n: W.seq };
   W.trick = [];
   W.leader = r.leader;
   const handsLeft = W.hands[W.order[0]].length;
@@ -306,7 +319,7 @@ function view(room, pid) {
     })),
     trick: W.trick.map(e => ({ pid: e.pid, c: e.c, as: e.as, v: e.v })),
     winning: live && !live.destroyed ? live.winner : null,
-    lastTrick: W.lastTrick ? { cards: W.lastTrick.cards.map(e => ({ pid: e.pid, c: e.c, as: e.as, v: e.v })), winner: W.lastTrick.winner, destroyed: W.lastTrick.destroyed, mode: W.lastTrick.mode } : null,
+    lastTrick: W.lastTrick ? { cards: W.lastTrick.cards.map(e => ({ pid: e.pid, c: e.c, as: e.as, v: e.v })), winner: W.lastTrick.winner, destroyed: W.lastTrick.destroyed, mode: W.lastTrick.mode, leader: W.lastTrick.leader, duel: W.lastTrick.duel, n: W.lastTrick.n } : null,
     lead: leadSuit(W.trick)
   };
   if (v.inGame) {

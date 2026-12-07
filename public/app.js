@@ -238,7 +238,7 @@ function resultLines(R) {
 
 // Haut du salon commun aux jeux : retour, code, lien d'invitation, joueurs et avatar.
 function lobbyTop(s, gameName) {
-  return `<div class="row" style="justify-content:space-between"><button class="back" data-act="leave"><span aria-hidden="true">←</span> Quitter la partie</button><span class="row" style="gap:10px">${rulesBtn(["wk", "bk", "uno"].includes(s.kind) ? s.kind : "imp")}<span class="badge">${esc(gameName)} · partie ${esc(s.code)}</span></span></div><h2 style="margin-top:14px">Salon d'attente</h2><p class="mut">Envoie le lien d'invitation à tes amis, ou donne-leur le code à taper dans L'Imposteur.</p><div class="coderow"><div class="code">${esc(s.code)}</div><button class="invite ${copied ? "done" : ""}" data-act="invite"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>${copied ? "Lien copié ✓" : "Copier le lien d'invitation"}</span></button></div>${linkFallback ? `<input type="text" class="linkbox" readonly value="${esc(inviteUrl())}" aria-label="Lien d'invitation">` : ""}
+  return `<div class="row" style="justify-content:space-between"><button class="back" data-act="leave"><span aria-hidden="true">←</span> Quitter la partie</button><span class="row" style="gap:10px">${rulesBtn(["wk", "bk", "uno"].includes(s.kind) ? s.kind : "imp")}<span class="badge">${esc(gameName)} · partie ${esc(s.code)}</span></span></div><h2 style="margin-top:14px">Salon d'attente</h2><p class="mut">Envoie le lien d'invitation à tes amis, ou donne-leur le code à taper sur la page du jeu.</p><div class="coderow"><div class="code">${esc(s.code)}</div><button class="invite ${copied ? "done" : ""}" data-act="invite"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>${copied ? "Lien copié ✓" : "Copier le lien d'invitation"}</span></button></div>${linkFallback ? `<input type="text" class="linkbox" readonly value="${esc(inviteUrl())}" aria-label="Lien d'invitation">` : ""}
     <div class="pls">${s.players.filter(p => p.on).map(p => `<div class="pl">${av(p.av, 48)}<span class="nm">${esc(p.name)}</span><small>${[p.pid === s.me ? "toi" : "", p.host ? "hôte" : ""].filter(Boolean).join(" · ")}</small></div>`).join("")}</div>
     ` + avatarSection();
 }
@@ -422,6 +422,36 @@ function screenKey() {
   if (mode === "local") return "local:" + (L ? L.step : "setup") + (L && L.step === "reveal" ? L.i + ":" + L.show : "");
   return mode;
 }
+// Mise à jour « douce » de l'écran : au lieu de tout reconstruire à chaque message du serveur, on compare
+// l'ancien et le nouveau contenu et on ne touche qu'à ce qui a changé. Les animations ne se rejouent plus,
+// les images ne clignotent plus, les transitions CSS (joueur actif, cartes…) peuvent enfin jouer.
+const tpl = document.createElement("template");
+function morphAttrs(a, b) {
+  // Un volet (<details>) ouvert par le joueur reste ouvert quand quelqu'un d'autre agit.
+  for (const { name } of [...a.attributes]) if (!b.hasAttribute(name) && !(name === "open" && a.tagName === "DETAILS")) a.removeAttribute(name);
+  for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
+  if (a.tagName === "INPUT" && (a.type === "checkbox" || a.type === "radio")) a.checked = b.hasAttribute("checked");
+}
+function morphKids(a, b) {
+  const na = [...a.childNodes], nb = [...b.childNodes];
+  for (let i = 0; i < nb.length; i++) {
+    const x = na[i], y = nb[i];
+    if (!x) { a.appendChild(y); continue; }
+    if (x.nodeType !== y.nodeType || x.nodeName !== y.nodeName) { a.replaceChild(y, x); continue; }
+    if (x.nodeType === 1) { morphAttrs(x, y); morphKids(x, y); }
+    else if (x.nodeValue !== y.nodeValue) x.nodeValue = y.nodeValue;
+  }
+  for (let i = na.length - 1; i >= nb.length; i--) na[i].remove();
+}
+function morph(el, html) {
+  if (!el.firstChild) { el.innerHTML = html; return; }
+  tpl.innerHTML = html;
+  // Une animation JS est en cours dans l'écran (cartes qui volent vers la défausse…) : on reconstruit comme avant.
+  let busy = false;
+  try { busy = document.getAnimations().some(an => !(window.CSSAnimation && an instanceof CSSAnimation) && !(window.CSSTransition && an instanceof CSSTransition) && an.effect && an.effect.target && el.contains(an.effect.target)); } catch (e) {}
+  if (busy) { el.innerHTML = html; return; }
+  morphKids(el, tpl.content);
+}
 function paint() {
   const a = document.activeElement, fid = a && a.id && a.tagName === "INPUT" && a.type === "text" ? a.id : null;
   $("#hero").hidden = mode !== "hub";
@@ -429,8 +459,9 @@ function paint() {
   // Le contenu vit dans un « écran » (.scr) : pendant un glissement, l'ancien écran reste affiché à côté.
   let cur = card.querySelector(".scr.cur");
   if (!cur) { card.innerHTML = ""; cur = document.createElement("div"); cur.className = "scr cur"; card.appendChild(cur); }
-  cur.innerHTML = mode === "hub" ? hubHTML() : mode === "rules" ? hubHTML() : mode === "wk" ? wkHTML() : mode === "bk" ? bkHTML() : mode === "uno" ? unoHTML() : mode === "imp" ? impHTML() : mode === "local" ? localHTML() : onlineHTML();
+  morph(cur, mode === "hub" ? hubHTML() : mode === "rules" ? hubHTML() : mode === "wk" ? wkHTML() : mode === "bk" ? bkHTML() : mode === "uno" ? unoHTML() : mode === "imp" ? impHTML() : mode === "local" ? localHTML() : onlineHTML());
   card.classList.toggle("bare", mode === "hub");
+  document.body.classList.toggle("ingame", mode === "online");
   card.classList.toggle("wide", !!cur.querySelector(".board,.wkt,.rend,.bkwrap"));
   setNav();
   if (MU) MU.show((mode === "online" || peek) && !!S);
@@ -495,7 +526,9 @@ function render() {
   }
   slideTok++; els().forEach(clear);
   const top = $("#app").getBoundingClientRect().top;
-  if (top < 0) window.scrollTo({ top: window.scrollY + top - 90, behavior: "smooth" });
+  // On remonte juste sous l'en-tête (plus haut sur téléphone, où le menu passe sur une 2e ligne).
+  const hd = document.querySelector(".top"), off = (hd ? hd.offsetHeight : 80) + 10;
+  if (top < off - 10) window.scrollTo({ top: Math.max(0, window.scrollY + top - off), behavior: "smooth" });
   pushSlide(back);
 }
 const oneWord = s => s.trim().replace(/\s+/g, " ").slice(0, 24);

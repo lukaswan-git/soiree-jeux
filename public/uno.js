@@ -205,6 +205,17 @@ window.UnoUI = ctx => {
       T.style.setProperty("--ps", (R * 2 * .22).toFixed(0) + "px");
       T.querySelectorAll(".unpile").forEach(b => { const w = b.offsetWidth; b.style.top = cy + "px"; b.style.left = (W0 / 2 + (b.dataset.side === "r" ? 1 : -1) * (R + 26 + w / 2)) + "px"; });
     }
+    if (T && T.closest(".unot") && narrow()) {
+      // Téléphone : la roue se loge entre le joueur du haut (et ceux du bas) au lieu de passer dessous.
+      const W0 = T.clientWidth, H0 = T.clientHeight;
+      const info = T.querySelector(".uninfo");
+      let topH = info ? info.offsetHeight + 6 : 0, botH = 0;
+      T.querySelectorAll(".unseat").forEach(el => { const sn = Math.sin(+el.dataset.ang * Math.PI / 180); if (sn < -.6) topH = Math.max(topH, el.offsetHeight + 4); else if (sn > .6) botH = Math.max(botH, el.offsetHeight + 4); });
+      const avail = H0 - topH - botH, R = Math.max(64, Math.min(W0 * .37, avail / 2)), cy = topH + avail / 2;
+      const wh = document.getElementById("unwheel"), cards = T.querySelector(".uncards");
+      if (wh) { wh.style.width = 2 * R + "px"; wh.style.top = cy + "px"; }
+      if (cards) cards.style.top = cy + "px";
+    }
     if (T && T.closest(".unot")) {
       const W = T.clientWidth, H = T.clientHeight;
       T.querySelectorAll(".unseat").forEach(el => {

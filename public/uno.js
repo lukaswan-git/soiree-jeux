@@ -225,7 +225,9 @@ window.UnoUI = ctx => {
       });
     }
     // La barre d'action s'aligne sur le bouton Musique (bord gauche de l'écran).
-    const U = document.querySelector(".unot"); if (U) U.style.setProperty("--unox", U.getBoundingClientRect().left + "px");
+    // Position mesurée sans les transformations : pendant le glissement d'arrivée de l'écran, getBoundingClientRect
+    // renvoyait une position décalée et la barre d'action partait hors de l'écran sur ordinateur.
+    const U = document.querySelector(".unot"); if (U) { let x = 0; for (let e = U; e; e = e.offsetParent) x += e.offsetLeft; U.style.setProperty("--unox", x + "px"); }
     const top = document.querySelector(".top");
     if (top) document.documentElement.style.setProperty("--toph", top.offsetHeight + "px");
     const H = document.querySelector(".unhand");

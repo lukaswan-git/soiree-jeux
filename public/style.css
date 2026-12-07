@@ -772,6 +772,14 @@ body.ingame .orb{animation-play-state:paused}
 @media(max-width:820px){.unot .unhand .hc{flex:none}}
 /* En-tête sur ordinateur : tout tient sur une ligne (les boutons passaient sous le logo vers 1280 px). */
 @media(min-width:761px){.top{flex-wrap:nowrap}.lefthead,.righthead{flex:none}.cta{white-space:nowrap}.navpill{flex:0 1 760px;min-width:0}.navpill button{min-width:0;overflow:hidden;text-overflow:ellipsis}}
-@media(min-width:761px) and (max-width:1340px){.cta{display:none}}
+@media(min-width:761px) and (max-width:1023px){.cta{display:none}}
+@media(min-width:761px) and (max-width:1240px){.navpill .pre{display:none}}
 @media(min-width:761px) and (max-width:980px){.navpill .pre{display:none}}
-@media(min-width:761px) and (max-width:1000px){.navpill button{flex:1 1 auto;padding:10px 6px;font-size:14px}.top{gap:8px}}
+@media(min-width:761px) and (max-width:1100px){.navpill button{flex:1 1 auto;padding:10px 6px;font-size:14px}.top{gap:8px}}
+/* Ordinateur : la réserve de Wajin Bloks passe sur 3 colonnes pour tenir dans l'écran d'un portable (1366×768). */
+@media(min-width:821px){
+  .bkpieces{grid-template-columns:repeat(3,58px)}
+  .bkpiece,.bkpiece.bkpiece{height:max(30px,min(46px,calc((100dvh - 340px)/7 - 6px)))}
+}
+/* Wajin Uno : le cadre couleur/sens n'a plus de vide en dessous quand il n'y a pas encore d'action à afficher. */
+.unot .uninfo .unlog:not(:has(p:not(.old))){display:none}

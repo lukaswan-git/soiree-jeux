@@ -84,7 +84,7 @@ function hubHTML() {
   </div>`;
 }
 function wkHTML() {
-  return `<h2>Wajin King</h2><p class="mut">Le jeu de plis des pirates, de 2 à 8 joueurs, en ligne. À chaque manche, annonce combien de plis tu vas remporter, puis tiens ton pari : 10 manches, une carte de plus à chaque fois.</p>
+  return `<div class="ghead"><h2>Wajin King</h2>${rulesBtn("wk")}</div><p class="mut">Le jeu de plis des pirates, de 2 à 8 joueurs, en ligne. À chaque manche, annonce combien de plis tu vas remporter, puis tiens ton pari : 10 manches, une carte de plus à chaque fois.</p>
   <div class="modes">
     <div class="mode"><h3>Créer une partie</h3><label for="pseudo">Ton pseudo</label><input type="text" id="pseudo" maxlength="16" autocomplete="off"><button class="btn" data-act="wkcreate">Créer une partie</button></div>
     <div class="mode"><h3>Rejoindre</h3><p class="mut small" style="margin:0">Tape le code donné par l'hôte, ou ouvre directement son lien d'invitation.</p><form data-form="join" class="row"><input type="text" id="joincode" class="grow" maxlength="8" placeholder="Code" autocomplete="off" aria-label="Code de la partie" style="text-transform:uppercase"><button class="btn ghost">Rejoindre</button></form></div>
@@ -92,29 +92,28 @@ function wkHTML() {
 }
 let rulesGame = "imp";
 function bkHTML() {
-  return `<h2>Wajin Bloks</h2><p class="mut">Pose tes pièces sur le plateau : chacune doit toucher ta couleur par un coin, jamais par un côté. Celui à qui il reste le moins de carrés gagne. 2 ou 4 joueurs, en ligne.</p>
+  return `<div class="ghead"><h2>Wajin Bloks</h2>${rulesBtn("bk")}</div><p class="mut">Pose tes pièces sur le plateau : chacune doit toucher ta couleur par un coin, jamais par un côté. Celui à qui il reste le moins de carrés gagne. 2 ou 4 joueurs, en ligne.</p>
   <div class="modes">
     <div class="mode"><h3>Créer une partie</h3><label for="pseudo">Ton pseudo</label><input type="text" id="pseudo" maxlength="16" autocomplete="off"><button class="btn" data-act="bkcreate">Créer une partie</button></div>
     <div class="mode"><h3>Rejoindre</h3><p class="mut small" style="margin:0">Tape le code donné par l'hôte, ou ouvre directement son lien d'invitation.</p><form data-form="join" class="row"><input type="text" id="joincode" class="grow" maxlength="8" placeholder="Code" autocomplete="off" aria-label="Code de la partie" style="text-transform:uppercase"><button class="btn ghost">Rejoindre</button></form></div>
   </div>${err ? `<div class="err" style="margin-top:14px">${err}</div>` : ""}`;
 }
 function unoHTML() {
-  return `<h2>Wajin Uno</h2><p class="mut">Pose une carte de la même couleur ou du même symbole que celle du dessus. Le premier qui vide sa main gagne la manche et marque les cartes des autres. 2 à 10 joueurs, en ligne, 7 manches.</p>
+  return `<div class="ghead"><h2>Wajin Uno</h2>${rulesBtn("uno")}</div><p class="mut">Pose une carte de la même couleur ou du même symbole que celle du dessus. Le premier qui vide sa main gagne la manche et marque les cartes des autres. 2 à 10 joueurs, en ligne, 7 manches.</p>
   <div class="modes">
     <div class="mode"><h3>Créer une partie</h3><label for="pseudo">Ton pseudo</label><input type="text" id="pseudo" maxlength="16" autocomplete="off"><button class="btn" data-act="unocreate">Créer une partie</button></div>
     <div class="mode"><h3>Rejoindre</h3><p class="mut small" style="margin:0">Tape le code donné par l'hôte, ou ouvre directement son lien d'invitation.</p><form data-form="join" class="row"><input type="text" id="joincode" class="grow" maxlength="8" placeholder="Code" autocomplete="off" aria-label="Code de la partie" style="text-transform:uppercase"><button class="btn ghost">Rejoindre</button></form></div>
   </div>${err ? `<div class="err" style="margin-top:14px">${err}</div>` : ""}`;
 }
-function rulesHTML() {
-  // Sélecteur en haut : on choisit le jeu dont on veut lire les règles.
+// Règles de chaque jeu : elles s'ouvrent dans un panneau latéral, depuis la page du jeu ou le salon.
+function rulesOf(k) {
   const imp = `<h2>RÈGLES DE L'IMPOSTEUR</h2>
   <p>De 3 à 10 joueurs, en ligne (chacun sur son appareil) ou sur un seul téléphone qu'on se passe.</p>
   <h3>Le principe</h3><p>Tout le monde reçoit le même mot secret, sauf l'imposteur, qui reçoit un mot proche (par exemple « pizza » et « burger »). L'imposteur ne sait pas qu'il est l'imposteur.</p>
   <h3>Mr White</h3><p>À partir de 4 joueurs, l'hôte peut ajouter un Mr White : il n'a pas de mot, seulement le thème (par exemple « Nourriture »). Il ne commence jamais.</p>
   <h3>Les indices</h3><p>Chacun son tour, chaque joueur écrit un indice d'un seul mot, deux tours de suite. Il a 40 secondes, sinon il passe son tour. Interdit de donner son propre mot.</p>
   <h3>Le vote</h3><p>Chacun désigne l'imposteur, et s'il y a un Mr White, un autre joueur comme Mr White. Chaque joueur choisit puis valide son vote ; un contour vert montre qui a déjà voté. Mr White doit toujours proposer le mot des innocents (pendant la manche ou juste après le vote), une seule fois.</p>
-  <h3>Les points</h3><ul><li>Innocents : +1 chacun si l'imposteur est démasqué, et +1 si Mr White est démasqué sans deviner le mot.</li><li>Imposteur : +2 s'il s'en sort.</li><li>Mr White : +3 seulement s'il trouve le mot des innocents, démasqué ou non. Sans le bon mot : 0 point.</li></ul>
-<div class="row" style="margin-top:20px"><button class="btn" data-act="imp">Jouer à L'Imposteur</button></div>`;
+  <h3>Les points</h3><ul><li>Innocents : +1 chacun si l'imposteur est démasqué, et +1 si Mr White est démasqué sans deviner le mot.</li><li>Imposteur : +2 s'il s'en sort.</li><li>Mr White : +3 seulement s'il trouve le mot des innocents, démasqué ou non. Sans le bon mot : 0 point.</li></ul>`;
   const wk = `  <h2>RÈGLES DE WAJIN KING</h2>
   <p>De 2 à 8 joueurs, en ligne. 10 manches : 1 carte chacun à la première, 2 à la deuxième, et ainsi de suite.</p>
   <h3>Les paris</h3><p>Au début de chaque manche, chacun annonce en secret combien de plis il pense remporter. Les paris sont révélés en même temps.</p>
@@ -122,16 +121,14 @@ function rulesHTML() {
   <h3>Les pouvoirs des pirates</h3><ul><li>La Navigatrice : choisit qui commence le pli suivant.</li><li>Le Bandit : pioche 2 cartes puis en défausse 2.</li><li>Le Parieur : mise 0, 10 ou 20 points sur son pari.</li><li>La Voyante : regarde les cartes non distribuées.</li><li>Le Géant : en fin de manche, peut changer son pari de 1.</li></ul>
   <h3>Les extensions (au choix de l'hôte)</h3><ul><li>Kraken : le pli est détruit.</li><li>Baleine blanche : le plus gros chiffre gagne.</li><li>Raie : le plus petit chiffre gagne.</li><li>Butin : alliance avec le gagnant du pli, +20 chacun si vos deux paris sont réussis.</li></ul>
   <h3>Variante As (au choix de l'hôte)</h3><p>Le 1 de chaque couleur devient un As : au moment de le jouer, tu choisis s'il vaut 1 ou 15.</p>
-  <h3>Les points</h3><ul><li>Pari réussi : +20 par pli, plus les bonus (14 capturé +10, 14 noir +20, Pirate capturé par le Wajin King +30, Sirène capturée par un Pirate +20, Wajin King capturé par une Sirène +40).</li><li>Pari raté : −10 par pli d'écart, sans bonus.</li><li>Pari de 0 : +10 × le numéro de la manche s'il est réussi, −10 × le numéro de la manche sinon.</li></ul>
-<div class="row" style="margin-top:20px"><button class="btn" data-act="wk">Jouer à Wajin King</button></div>`;
+  <h3>Les points</h3><ul><li>Pari réussi : +20 par pli, plus les bonus (14 capturé +10, 14 noir +20, Pirate capturé par le Wajin King +30, Sirène capturée par un Pirate +20, Wajin King capturé par une Sirène +40).</li><li>Pari raté : −10 par pli d'écart, sans bonus.</li><li>Pari de 0 : +10 × le numéro de la manche s'il est réussi, −10 × le numéro de la manche sinon.</li></ul>`;
   const bk = `<h2>RÈGLES DE WAJIN BLOKS</h2>
   <p>2 ou 4 joueurs, en ligne, sur un plateau de 20 × 20 cases. 4 couleurs (orange, bleu, violet, vert-bleu), 21 pièces par couleur. À 4, chacun a une couleur ; à 2, chacun en joue deux en alternant.</p>
   <h3>Poser une pièce</h3><p>La première pièce de chaque couleur doit couvrir son coin de départ. Ensuite, chaque pièce doit toucher au moins une pièce de la même couleur <b>par un coin</b>, et jamais par un côté. Contre les autres couleurs, on peut se coller comme on veut.</p>
   <h3>Tourner et retourner</h3><p>Sur ordinateur : molette ou R pour tourner, clic droit ou F pour le miroir, clic pour poser. Sur téléphone : boutons Tourner et Miroir, puis « Poser la pièce ».</p>
   <h3>Qui commence</h3><p>La couleur qui joue en premier est tirée au hasard, puis on tourne dans l'ordre des couleurs.</p>
   <h3>Chrono et fin de partie</h3><p>40 secondes par tour, sinon on passe son tour. Une couleur qui ne peut plus rien poser est bloquée jusqu'à la fin. La partie s'arrête quand plus personne ne peut jouer.</p>
-  <h3>Les points</h3><ul><li>−1 par carré qui reste dans ta réserve.</li><li>+15 si tu as posé toutes tes pièces.</li><li>+5 de plus si ta dernière pièce était le carré seul.</li></ul>
-  <div class="row" style="margin-top:20px"><button class="btn" data-act="bk">Jouer à Wajin Bloks</button></div>`;
+  <h3>Les points</h3><ul><li>−1 par carré qui reste dans ta réserve.</li><li>+15 si tu as posé toutes tes pièces.</li><li>+5 de plus si ta dernière pièce était le carré seul.</li></ul>`;
   const un = `<h2>RÈGLES DE WAJIN UNO</h2>
   <p>De 2 à 10 joueurs, en ligne. 108 cartes : 4 couleurs (rouge, jaune, vert, bleu) avec des chiffres de 0 à 9 et des cartes action, plus les Jokers. Chacun reçoit 7 cartes.</p>
   <h3>Jouer une carte</h3><p>À ton tour, pose une carte de la <b>même couleur</b> ou du <b>même chiffre ou symbole</b> que la carte du dessus. Un Joker se pose sur tout, et tu choisis la nouvelle couleur. Si tu ne peux pas (ou ne veux pas) jouer, tu pioches une carte : si elle se pose, tu peux la jouer tout de suite, sinon tu passes.</p>
@@ -141,19 +138,31 @@ function rulesHTML() {
   <h3>Version Show (au choix de l'hôte)</h3><p>Le paquet reçoit 4 jokers <b>+6</b>, 2 jokers <b>+10</b> et un +2 de plus par couleur. Avec le cumul, on peut renvoyer une carte « + » de valeur égale ou supérieure : +2 sur +2, +4 sur +2 ou +4, +6 sur +6 ou moins, +10 sur tout. <b>Règle de pitié</b> : un joueur qui atteint 25 cartes est éliminé de la manche, et ses cartes comptent pour le gagnant.</p>
   <h3>Version Wizz (au choix de l'hôte)</h3><p>À chaque partie, 12 cartes numérotées tirées au hasard portent un <b>tourbillon</b> (petite spirale en haut à droite). Quand une de ces cartes est posée, le joueur suivant doit d'abord tourner la roue : la flèche du centre fait plusieurs tours et s'arrête sur une des cases de la roue. Malus : +2, +4, passe ton tour. Bonus : choisis la couleur, inversion, étoile (rien du tout). Il joue ensuite normalement, sauf s'il doit passer son tour.</p>
   <h3>Chrono</h3><p>25 secondes par tour. Sans action, tu pioches automatiquement et tu passes.</p>
-  <h3>Les points</h3><p>La partie dure 7 manches. Le gagnant d'une manche marque les cartes restées dans les mains des autres : un chiffre vaut sa valeur, Passe, Inversion et +2 valent 20, les Jokers (+4, +6, +10 compris) valent 50. Après la 7ᵉ manche, le total le plus haut gagne.</p>
-  <div class="row" style="margin-top:20px"><button class="btn" data-act="uno">Jouer à Wajin Uno</button></div>`;
-  const G = [["imp", "<i class=\"pre\">L'</i>Imposteur"], ["wk", "<i class=\"pre\">Wajin </i>King"], ["bk", "<i class=\"pre\">Wajin </i>Bloks"], ["uno", "<i class=\"pre\">Wajin </i>Uno"]], idx = G.findIndex(x => x[0] === rulesGame);
-  return `<div class="rules"><div class="seg2" role="tablist" aria-label="Choisir le jeu"><span class="segind" style="transform:translateX(${idx * 100}%)" aria-hidden="true"></span>
-    ${G.map(([k, n]) => `<button role="tab" aria-selected="${rulesGame === k}" class="${rulesGame === k ? "on" : ""}" data-act="rulesgame" data-g="${k}">${n}</button>`).join("")}</div>
-    ${peek && S ? `<div class="peekbar glass"><span>Tu es toujours dans la partie <b>${esc(S.code)}</b>.</span><button class="btn sm" data-act="backroom">Revenir à la partie</button></div>` : ""}
-    <div class="rulesbody">${rulesGame === "wk" ? wk : rulesGame === "bk" ? bk : rulesGame === "uno" ? un : imp}</div></div>`;
+  <h3>Les points</h3><p>La partie dure 7 manches. Le gagnant d'une manche marque les cartes restées dans les mains des autres : un chiffre vaut sa valeur, Passe, Inversion et +2 valent 20, les Jokers (+4, +6, +10 compris) valent 50. Après la 7ᵉ manche, le total le plus haut gagne.</p>`;
+  return k === "wk" ? wk : k === "bk" ? bk : k === "uno" ? un : imp;
 }
+let rulesOpen = null;
+function rulesBtn(k) { return `<button class="btn ghost rulesbtn" data-act="rulesopen" data-g="${k}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 4h9a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z M5 16a4 4 0 0 1 4-4h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Règles du jeu</button>`; }
+function openRules(k) {
+  rulesOpen = k;
+  let d = document.getElementById("rulesdrawer");
+  if (!d) {
+    d = document.createElement("div"); d.id = "rulesdrawer"; d.className = "rdrawer";
+    d.innerHTML = `<div class="rdback" data-act="rulesclose"></div><aside class="rdpanel" role="dialog" aria-modal="true" aria-label="Règles du jeu"><button class="rdclose" data-act="rulesclose" aria-label="Fermer les règles">✕</button><div class="rdbody rules"></div></aside>`;
+    document.body.appendChild(d);
+  }
+  d.querySelector(".rdbody").innerHTML = `<div class="rulesbody">${rulesOf(k)}</div>`;
+  d.querySelector(".rdpanel").scrollTop = 0;
+  requestAnimationFrame(() => d.classList.add("open"));
+  setTimeout(() => { const c = d.querySelector(".rdclose"); if (c) c.focus(); }, 50);
+}
+function closeRules() { rulesOpen = null; const d = document.getElementById("rulesdrawer"); if (d) d.classList.remove("open"); }
+document.addEventListener("keydown", e => { if (e.key === "Escape" && rulesOpen) closeRules(); });
 function impHTML() {
   if (inviteCode) return `<h2>Tu es invité&nbsp;!</h2><p class="mut">Une partie t'attend (code <b>${esc(inviteCode)}</b>). Choisis ton pseudo pour la rejoindre.</p>
     <form data-form="invitejoin" class="stackc" style="margin-top:14px"><label for="pseudo">Ton pseudo</label><input type="text" id="pseudo" maxlength="16" autocomplete="off"><button class="btn">Rejoindre la partie</button>
     <button type="button" class="linkbtn" data-act="noinvite" style="justify-self:start">Non merci, voir les autres options</button></form>${err ? `<div class="err" style="margin-top:14px">${err}</div>` : ""}`;
-  return `<h2>L'Imposteur</h2><p class="mut">Chacun reçoit un mot. Un joueur a un mot proche mais différent, et à partir de 4 joueurs un Mr White peut n'avoir que le thème. Chacun donne un indice, deux tours de suite, puis on vote.</p>
+  return `<div class="ghead"><h2>L'Imposteur</h2>${rulesBtn("imp")}</div><p class="mut">Chacun reçoit un mot. Un joueur a un mot proche mais différent, et à partir de 4 joueurs un Mr White peut n'avoir que le thème. Chacun donne un indice, deux tours de suite, puis on vote.</p>
   <div class="modes">
     <div class="mode"><h3>En ligne, chacun son appareil</h3>
       <label for="pseudo">Ton pseudo</label><input type="text" id="pseudo" maxlength="16" autocomplete="off">
@@ -227,7 +236,7 @@ function resultLines(R) {
 
 // Haut du salon commun aux jeux : retour, code, lien d'invitation, joueurs et avatar.
 function lobbyTop(s, gameName) {
-  return `<div class="row" style="justify-content:space-between"><button class="back" data-act="leave"><span aria-hidden="true">←</span> Quitter la partie</button><span class="badge">${esc(gameName)} · partie ${esc(s.code)}</span></div><h2 style="margin-top:14px">Salon d'attente</h2><p class="mut">Envoie le lien d'invitation à tes amis, ou donne-leur le code à taper dans L'Imposteur.</p><div class="coderow"><div class="code">${esc(s.code)}</div><button class="invite ${copied ? "done" : ""}" data-act="invite"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>${copied ? "Lien copié ✓" : "Copier le lien d'invitation"}</span></button></div>${linkFallback ? `<input type="text" class="linkbox" readonly value="${esc(inviteUrl())}" aria-label="Lien d'invitation">` : ""}
+  return `<div class="row" style="justify-content:space-between"><button class="back" data-act="leave"><span aria-hidden="true">←</span> Quitter la partie</button><span class="row" style="gap:10px">${rulesBtn(["wk", "bk", "uno"].includes(s.kind) ? s.kind : "imp")}<span class="badge">${esc(gameName)} · partie ${esc(s.code)}</span></span></div><h2 style="margin-top:14px">Salon d'attente</h2><p class="mut">Envoie le lien d'invitation à tes amis, ou donne-leur le code à taper dans L'Imposteur.</p><div class="coderow"><div class="code">${esc(s.code)}</div><button class="invite ${copied ? "done" : ""}" data-act="invite"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>${copied ? "Lien copié ✓" : "Copier le lien d'invitation"}</span></button></div>${linkFallback ? `<input type="text" class="linkbox" readonly value="${esc(inviteUrl())}" aria-label="Lien d'invitation">` : ""}
     <div class="pls">${s.players.filter(p => p.on).map(p => `<div class="pl">${av(p.av, 48)}<span class="nm">${esc(p.name)}</span><small>${[p.pid === s.me ? "toi" : "", p.host ? "hôte" : ""].filter(Boolean).join(" · ")}</small></div>`).join("")}</div>
     ` + avatarSection();
 }
@@ -386,7 +395,7 @@ window.addEventListener("popstate", e => {
   if (target === "local" && !L) target = "imp";
   leaveOnline(); fromPop = true; mode = target; render(); fromPop = false;
 });
-const NAVI = { hub: 0, imp: 1, local: 1, wk: 2, bk: 3, uno: 4, rules: 5 };
+const NAVI = { hub: 0, imp: 1, local: 1, wk: 2, bk: 3, uno: 4 };
 const navKey = () => mode === "online" ? (S && ["wk", "bk", "uno"].includes(S.kind) ? S.kind : "imp") : mode === "local" ? "imp" : mode;
 function setNav() {
   const bb = $("#backbtn"); if (bb) { bb.classList.toggle("hide", mode === "hub"); bb.tabIndex = mode === "hub" ? -1 : 0; }
@@ -418,7 +427,7 @@ function paint() {
   // Le contenu vit dans un « écran » (.scr) : pendant un glissement, l'ancien écran reste affiché à côté.
   let cur = card.querySelector(".scr.cur");
   if (!cur) { card.innerHTML = ""; cur = document.createElement("div"); cur.className = "scr cur"; card.appendChild(cur); }
-  cur.innerHTML = mode === "hub" ? hubHTML() : mode === "rules" ? rulesHTML() : mode === "wk" ? wkHTML() : mode === "bk" ? bkHTML() : mode === "uno" ? unoHTML() : mode === "imp" ? impHTML() : mode === "local" ? localHTML() : onlineHTML();
+  cur.innerHTML = mode === "hub" ? hubHTML() : mode === "rules" ? hubHTML() : mode === "wk" ? wkHTML() : mode === "bk" ? bkHTML() : mode === "uno" ? unoHTML() : mode === "imp" ? impHTML() : mode === "local" ? localHTML() : onlineHTML();
   card.classList.toggle("bare", mode === "hub");
   card.classList.toggle("wide", !!cur.querySelector(".board,.wkt,.rend,.bkwrap"));
   setNav();
@@ -607,6 +616,8 @@ document.addEventListener("click", e => {
   if (["leave", "lsetup", "olobby"].includes(act) || (act === "imp" && (mode === "local" || mode === "online"))) goBack = true;
   if (act === "menu") { leaveOnline(); mode = "hub"; render(); }
   if (act === "back") { if (mode !== "hub") { try { history.back(); } catch (x) { leaveOnline(); mode = "hub"; render(); } } }
+  if (act === "rulesopen") { openRules(b.dataset.g); return; }
+  if (act === "rulesclose") { closeRules(); return; }
   if (act === "rules") {
     if (mode === "online" && S) { peek = true; rulesGame = ["wk", "bk", "uno"].includes(S.kind) ? S.kind : "imp"; mode = "rules"; render(); }
     else if (!(mode === "rules" && peek)) { leaveOnline(); mode = "rules"; render(); }

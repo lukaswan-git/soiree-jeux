@@ -131,6 +131,8 @@ io.on("connection", socket => {
       p.on = true; p.sid = socket.id; if (name) p.name = name;
     }
     if (r.timer) { clearTimeout(r.timer); r.timer = null; }
+    // Le créateur de la partie retrouve son rôle d'hôte quand il revient.
+    if (r.owner === pid) r.host = pid;
     room = r; me = p; socket.join(r.code);
     socket.emit("music", music.view(r));
     return null;
@@ -141,7 +143,7 @@ io.on("connection", socket => {
     const name = clean(d && d.name, 16), pid = d && d.pid;
     if (!name || !validPid(pid)) return ack({ error: "Choisis un pseudo." });
     const kind = d && ["wk", "bk", "uno"].includes(d.kind) ? d.kind : "imp";
-    const r = { kind, code: newCode(), host: pid, players: [], g: null, sc: {}, scored: null, timer: null, opt: { white: false }, custom: null, wk: null, bk: null, wkOpt: { kraken: true, baleine: true, raie: true, butin: true, as: false }, bkOpt: { pal: "sorbet" }, uno: null, unoOpt: { stack: true, challenge: true, sevenZero: false, drawUntil: false, show: false, wizz: false } };
+    const r = { kind, code: newCode(), host: pid, owner: pid, players: [], g: null, sc: {}, scored: null, timer: null, opt: { white: false }, custom: null, wk: null, bk: null, wkOpt: { kraken: true, baleine: true, raie: true, butin: true, as: false }, bkOpt: { pal: "sorbet" }, uno: null, unoOpt: { stack: true, challenge: true, sevenZero: false, drawUntil: false, show: false, wizz: false } };
     rooms.set(r.code, r);
     attach(r, pid, name, d.av);
     ack({ code: r.code, kind: r.kind });

@@ -55,7 +55,7 @@ if (socket) {
     $("#banner").hidden = true;
     // Après une coupure (téléphone verrouillé, réseau), on rejoint automatiquement la même partie.
     if (inviteCode && mode === "imp" && (drafts.pseudo || "").trim()) { const c = inviteCode; inviteCode = ""; return enter(c); }
-    if (mode === "online" && code) socket.emit("join", { code, name: drafts.pseudo, pid, av: myAv }, r => { if (r && r.error) { err = esc(r.error); mode = "imp"; render(); } });
+    if (mode === "online" && code) socket.emit("join", { code, name: drafts.pseudo, pid, av: myAv }, r => { if (r && r.error) { err = esc(r.error); mode = "imp"; code = ""; setRoomUrl(""); render(); } });
   });
 }
 function enter(c, kind) {
@@ -64,13 +64,15 @@ function enter(c, kind) {
   if (!socket || !socket.connected) { err = "Pas de connexion au serveur. Réessaie dans quelques secondes."; return render(); }
   store.set("imp-name", name);
   socket.emit(c ? "join" : "create", { code: c, name, pid, av: myAv, kind }, r => {
-    if (!r || r.error) { err = esc((r && r.error) || "Erreur inconnue."); if (c && !code) mode = "imp"; return render(); }
-    code = r.code; err = ""; mode = "online"; render();
+    if (!r || r.error) { err = esc((r && r.error) || "Erreur inconnue."); if (c && !code) { mode = "imp"; setRoomUrl(""); } return render(); }
+    code = r.code; err = ""; mode = "online"; render(); setRoomUrl(code);
   });
 }
 // peek : on lit les règles depuis un salon, sans le quitter.
 let peek = false;
-function leaveOnline() { if (socket && (mode === "online" || peek)) socket.emit("leave"); peek = false; if (MU) MU.reset(); S = null; code = ""; pickAv = false; previewAv = null; }
+// Pendant une partie, son code reste dans l'adresse : recharger la page (ou revenir sur le lien) remet le joueur à sa place.
+function setRoomUrl(c) { try { history.replaceState(history.state, "", c ? location.pathname + "?partie=" + encodeURIComponent(c) : location.pathname); } catch (e) {} }
+function leaveOnline() { if (code) setRoomUrl(""); if (socket && (mode === "online" || peek)) socket.emit("leave"); peek = false; if (MU) MU.reset(); S = null; code = ""; pickAv = false; previewAv = null; }
 
 // ---------- Morceaux d'écran ----------
 function hubHTML() {

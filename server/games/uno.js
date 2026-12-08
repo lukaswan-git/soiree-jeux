@@ -199,7 +199,7 @@ function play(room, pid, id, extra) {
   // Main vide : fin de manche (un +2 ou +4 posé en dernier fait quand même piocher le suivant).
   if (!U.hands[pid].length) {
     const nx = U.order[idx(U, 1)];
-    if (DRAW[v]) give(U, nx, U.stack + DRAW[v]);
+    if (DRAW[v]) give(U, nx, v === "d10" ? DRAW[v] : U.stack + DRAW[v]);
     U.stack = 0; U.vuln = null;
     say(U, `${name} pose sa dernière carte !`);
     endRound(U, pid);
@@ -217,9 +217,11 @@ function play(room, pid, id, extra) {
     const victim = U.order[idx(U, 1)];
     const contestable = v === "d4" && U.opts.challenge;
     if (U.opts.stack || contestable) {
-      U.stack += n; U.stackType = v;
+      // Un +10 annule les + déjà cumulés : le suivant ne pioche que 10 cartes.
+      const reset = v === "d10" && U.stack > 0;
+      U.stack = reset ? n : U.stack + n; U.stackType = v;
       U.d4 = contestable ? { pid, bluff: U.hands[pid].some(x => info(x).c === prevColor) } : null;
-      say(U, `${name} pose un +${n}${U.stack > n ? ` (total +${U.stack})` : ""}.`);
+      say(U, reset ? `${name} pose un +10 : les + d'avant sont annulés, +10 seulement.` : `${name} pose un +${n}${U.stack > n ? ` (total +${U.stack})` : ""}.`);
       next(U, 1);
     } else {
       const k = give(U, victim, n);

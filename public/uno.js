@@ -52,10 +52,33 @@ window.UnoUI = ctx => {
   // Main en éventail (ordi) : elle s'ouvre quand la souris touche une carte et reste ouverte tant que la souris
   // est dans la zone de la main. Gardé ici pour que la mise à jour de l'écran ne la referme pas.
   let handOpen = false, handT = 0;
-  const setOpen = on => { clearTimeout(handT); if (handOpen === on) return; handOpen = on; const H = document.querySelector(".unot .unhand"); if (H) H.classList.toggle("open", on); };
+  // Carte choisie (levée) : celle que la souris survole, ou celle choisie avec la molette. Un clic sur la main joue celle-ci.
+  let selCard = null, lastXY = "";
+  const handEl = () => document.querySelector(".unot .unhand");
+  function setSel(c) {
+    selCard = c;
+    const H = handEl(); if (!H) return;
+    H.querySelectorAll(".hc").forEach(b => b.classList.toggle("cur", b.dataset.card === c));
+  }
+  const setOpen = on => { clearTimeout(handT); if (!on) setSel(null); if (handOpen === on) return; handOpen = on; const H = handEl(); if (H) H.classList.toggle("open", on); };
+  // La carte suit la souris seulement quand la souris bouge vraiment (pas quand une carte se lève sous elle).
+  document.addEventListener("mousemove", e => {
+    const k = e.clientX + "," + e.clientY; if (k === lastXY) return; lastXY = k;
+    const b = e.target.closest && e.target.closest(".unot .unhand .hc");
+    if (b && b.dataset.card !== selCard) setSel(b.dataset.card);
+  });
+  // Molette sur la main : la carte choisie passe à la voisine (vers le bas = vers la droite).
+  document.addEventListener("wheel", e => {
+    const H = e.target.closest && e.target.closest(".unot .unhand"); if (!H || narrow()) return;
+    e.preventDefault();
+    const cards = [...H.querySelectorAll(".hc")].map(b => b.dataset.card); if (!cards.length) return;
+    setOpen(true);
+    const d = (Math.abs(e.deltaY) >= Math.abs(e.deltaX) ? e.deltaY : e.deltaX) > 0 ? 1 : -1, i = cards.indexOf(selCard);
+    setSel(cards[i < 0 ? (d > 0 ? 0 : cards.length - 1) : Math.max(0, Math.min(cards.length - 1, i + d))]);
+  }, { passive: false });
   document.addEventListener("mouseover", e => {
     const t = e.target.closest ? e.target : null; if (!t) return;
-    if (t.closest(".unot .unhand .hc")) return setOpen(true);
+    if (t.closest(".unot .unhand .hc")) { if (!selCard) setSel(t.closest(".hc").dataset.card); return setOpen(true); }
     if (t.closest(".unot .unhand")) { clearTimeout(handT); return; }
     if (handOpen) { clearTimeout(handT); handT = setTimeout(() => setOpen(false), 120); }
   });
@@ -66,7 +89,7 @@ window.UnoUI = ctx => {
     ["challenge", "Contester un +4", "Si le +4 était un bluff (le poseur avait la couleur), c'est lui qui pioche 4. Sinon, le contestataire pioche 6."],
     ["sevenZero", "Règle du 7 et du 0", "Un 7 fait échanger ta main avec le joueur de ton choix, un 0 fait tourner toutes les mains."],
     ["drawUntil", "Pioche jusqu'à jouer", "Quand tu ne peux pas jouer, tu pioches jusqu'à tomber sur une carte jouable."],
-    ["show", "Version Show : +6 et +10", "Ajoute 4 jokers +6, 2 jokers +10 et un +2 de plus par couleur. Règle de pitié : à 25 cartes, tu es éliminé de la manche."],
+    ["show", "Version Show : +6 et +10", "Ajoute 4 jokers +6, 2 jokers +10 et un +2 de plus par couleur. Un +10 posé sur des + cumulés les annule : le suivant pioche 10 cartes seulement. Règle de pitié : à 25 cartes, tu es éliminé de la manche."],
     ["wizz", "Version Wizz : tourbillons et roue", "12 cartes numérotées au hasard portent un tourbillon : le joueur suivant doit tourner la roue (malus ou bonus) avant de jouer."]];
   function lobby(s) {
     const onN = s.players.filter(p => p.on).length;
@@ -347,7 +370,7 @@ window.UnoUI = ctx => {
     const mid = (sorted.length - 1) / 2;
     return `<div class="hand unhand ${handOpen && !narrow() ? "open" : ""}" style="--cw:${narrow() ? 62 : SZ().hand}px">${sorted.map((c, i) => {
       const can = mine && g.playable.includes(c), gap = i > 0 && info(sorted[i - 1]).c !== info(c).c ? "catgap" : "", k = i - mid;
-      return `<button style="--i:${k};--i2:${(k * k).toFixed(2)};z-index:${i + 1}" class="hc ${mine && !can ? "dim" : ""} ${can ? "can" : ""} ${g.drawn === c ? "new" : ""} ${pick && pick.card === c ? "sel" : ""} ${gap}" data-act="unplay" data-card="${esc(c)}" ${mine && !can ? 'aria-disabled="true"' : ""} aria-label="${esc(cardName(c))}">${cardHTML(c, { w: narrow() ? 62 : SZ().hand })}</button>`;
+      return `<button style="--i:${k};--i2:${(k * k).toFixed(2)};z-index:${i + 1}" class="hc ${c === selCard ? "cur" : ""} ${mine && !can ? "dim" : ""} ${can ? "can" : ""} ${g.drawn === c ? "new" : ""} ${pick && pick.card === c ? "sel" : ""} ${gap}" data-act="unplay" data-card="${esc(c)}" ${mine && !can ? 'aria-disabled="true"' : ""} aria-label="${esc(cardName(c))}">${cardHTML(c, { w: narrow() ? 62 : SZ().hand })}</button>`;
     }).join("")}</div>`;
   }
   function roundEnd(s) {
@@ -376,7 +399,8 @@ window.UnoUI = ctx => {
   function click(act, b) {
     const s = S(), g = s && s.game;
     if (act === "unplay") {
-      const c = b.dataset.card;
+      // Ordi : on joue la carte levée (survolée ou choisie à la molette), même si le clic tombe sur sa voisine.
+      const c = handOpen && selCard && g && (g.hand || []).includes(selCard) && !narrow() ? selCard : b.dataset.card;
       if (!g || g.phase !== "play" || g.turn !== s.me || !g.playable.includes(c)) return true;
       const { c: col, v } = info(c);
       if (col === "w") { pick = { card: c, need: "color" }; ctx.paint(); return true; }

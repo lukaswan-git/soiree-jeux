@@ -144,7 +144,7 @@ io.on("connection", socket => {
     const name = clean(d && d.name, 16), pid = d && d.pid;
     if (!name || !validPid(pid)) return ack({ error: "Choisis un pseudo." });
     const kind = d && ["wk", "bk", "uno"].includes(d.kind) ? d.kind : "imp";
-    const r = { kind, code: newCode(), host: pid, owner: pid, players: [], g: null, sc: {}, scored: null, timer: null, opt: { white: false }, custom: null, wk: null, bk: null, wkOpt: { kraken: true, baleine: true, raie: true, butin: true, as: false }, bkOpt: { pal: "sorbet" }, uno: null, unoOpt: { stack: true, challenge: true, sevenZero: false, drawUntil: false, show: false, wizz: false } };
+    const r = { kind, code: newCode(), host: pid, owner: pid, players: [], g: null, sc: {}, scored: null, timer: null, opt: { white: false, cats: [...WORDS.CATS] }, custom: null, wk: null, bk: null, wkOpt: { kraken: true, baleine: true, raie: true, butin: true, as: false }, bkOpt: { pal: "sorbet" }, uno: null, unoOpt: { stack: true, challenge: true, sevenZero: false, drawUntil: false, show: false, wizz: false } };
     rooms.set(r.code, r);
     attach(r, pid, name, d.av);
     ack({ code: r.code, kind: r.kind });
@@ -204,7 +204,12 @@ io.on("connection", socket => {
       if (!err) broadcast(room);
     });
   }
-  socket.on("opt", hostOnly(d => { if (d && typeof d === "object" && "white" in d) room.opt.white = !!d.white; }));
+  socket.on("opt", hostOnly(d => {
+    if (!d || typeof d !== "object") return;
+    if ("white" in d) room.opt.white = !!d.white;
+    // Thèmes de mots cochés par l'hôte (au moins un).
+    if (Array.isArray(d.cats)) { const c = WORDS.CATS.filter(x => d.cats.includes(x)); if (c.length) room.opt.cats = c; }
+  }));
   socket.on("custom", hostOnly(d => {
     if (!d) { room.custom = null; return; }
     const civ = clean(d.civ, 24), iw = clean(d.iw, 24), theme = clean(d.theme, 30);

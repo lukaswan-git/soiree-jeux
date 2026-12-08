@@ -868,3 +868,17 @@ body.ingame .orb{animation-play-state:paused}
   filter:drop-shadow(0 0 5px #fff) drop-shadow(0 0 12px var(--col)) drop-shadow(0 0 22px var(--col));animation:unneonpulse 1.6s ease-in-out infinite}
 @keyframes unneonpulse{50%{opacity:.7}}
 @media(prefers-reduced-motion:reduce){.unneonhi{animation:none;transition:none}}
+/* L'Imposteur : choix des thèmes de mots avant la partie */
+.themes{display:grid;gap:10px;padding-top:4px}
+.thhead{display:flex;justify-content:space-between;align-items:baseline;gap:10px;flex-wrap:wrap}
+.thgrp{display:grid;gap:6px}
+.thgname{display:flex;align-items:center;gap:8px;font-size:.8rem;font-weight:800;text-transform:uppercase;letter-spacing:.06em;color:var(--soft)}
+.thgname .linkbtn{text-transform:none;letter-spacing:0;font-size:.78rem;color:var(--soft)}
+.thchips{display:flex;flex-wrap:wrap;gap:8px}
+.thchip{font:inherit;font-weight:700;font-size:.9rem;color:var(--ink);cursor:pointer;padding:7px 14px;border-radius:999px;border:1px solid var(--line);background:transparent;opacity:.6;transition:background .2s var(--ease),opacity .2s,transform .15s var(--ease)}
+.thchip small{font-weight:600;opacity:.65;margin-left:2px}
+.thchip:hover:not(:disabled){opacity:.9;transform:translateY(-1px)}
+.thchip.on{background:var(--glass-strong);border-color:var(--glass-border);opacity:1;box-shadow:0 2px 10px rgba(var(--shadow-rgb),.12)}
+.thchip.on::before{content:"✓ ";font-weight:900}
+.thchip:disabled{cursor:default}
+.thchip:disabled:not(.on){opacity:.35}

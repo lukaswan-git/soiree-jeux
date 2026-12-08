@@ -19,7 +19,11 @@ function start(room) {
   let o = shuffle(online.map(p => p.pid));
   let civ, iw, theme;
   if (room.custom) { ({ civ, iw, theme } = room.custom); room.custom = null; }
-  else { const p = pick(PAIRS), sw = Math.random() < 0.5; civ = sw ? p[1] : p[0]; iw = sw ? p[0] : p[1]; theme = p[2]; }
+  else {
+    // Seulement les thèmes cochés par l'hôte (tous si aucun n'est coché).
+    const cats = room.opt.cats, pool = PAIRS.filter(p => !Array.isArray(cats) || cats.includes(p[3]));
+    const p = pick(pool.length ? pool : PAIRS), sw = Math.random() < 0.5; civ = sw ? p[1] : p[0]; iw = sw ? p[0] : p[1]; theme = p[2];
+  }
   const imp = pick(o);
   let white = null;
   if (room.opt.white && o.length >= MIN_WHITE) white = pick(o.filter(id => id !== imp));

@@ -8,8 +8,32 @@ const norm = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").toLow
 
 // Mots du mode "un seul téléphone" : chargés depuis le serveur (server/words.js), avec une petite réserve hors ligne.
 let PAIRS = [["chat", "chien", "Animaux"], ["café", "thé", "Boissons"], ["pizza", "burger", "Nourriture"], ["plage", "piscine", "Loisirs"], ["guitare", "piano", "Musique"], ["train", "métro", "Transports"]];
-fetch("/api/words").then(r => r.ok ? r.json() : null).then(l => { if (Array.isArray(l) && l.length) PAIRS = l.filter(p => Array.isArray(p) && p.length >= 2); }).catch(() => {});
+fetch("/api/words").then(r => r.ok ? r.json() : null).then(l => { if (Array.isArray(l) && l.length) { PAIRS = l.filter(p => Array.isArray(p) && p.length >= 2); if (mode === "online" || mode === "local") render(); } }).catch(() => {});
 const pick = a => a[Math.floor(Math.random() * a.length)];
+// Thèmes des mots : l'hôte coche ceux de la partie. Les thèmes viennent de server/words.js (4e case de chaque paire).
+const POP = ["Anime", "Super-héros", "Cinéma", "Jeux vidéo", "Séries"];
+const allCats = () => [...new Set(PAIRS.map(p => p[3]).filter(Boolean))];
+const catGroups = () => { const c = allCats(); return [["Classiques", c.filter(x => !POP.includes(x))], ["Pop culture", c.filter(x => POP.includes(x))]].filter(g => g[1].length); };
+let localCats = null; try { localCats = JSON.parse(store.get("imp-cats", "null")); if (!Array.isArray(localCats)) localCats = null; } catch (e) { localCats = null; }
+// Bloc de cases à cocher. sel = thèmes cochés ; edit = peut modifier (hôte).
+function themesBlock(sel, edit) {
+  const cats = allCats(); if (!cats.length) return "";
+  const on = new Set(sel || cats), n = cats.filter(c => on.has(c)).length;
+  const count = c => PAIRS.filter(p => p[3] === c).length;
+  const words = cats.filter(c => on.has(c)).reduce((t, c) => t + count(c), 0);
+  return `<div class="themes"><div class="thhead"><b>Thèmes des mots</b><span class="small mut">${n} thème${n > 1 ? "s" : ""} · ${words} paires</span></div>` +
+    catGroups().map(([g, l]) => { const all = l.every(c => on.has(c));
+      return `<div class="thgrp"><div class="thgname"><span>${g}</span>${edit ? `<button class="linkbtn" data-act="catgrp" data-g="${esc(g)}" data-on="${all ? 0 : 1}">${all ? "Tout décocher" : "Tout cocher"}</button>` : ""}</div>
+      <div class="thchips">${l.map(c => `<button class="thchip ${on.has(c) ? "on" : ""}" data-act="cat" data-c="${esc(c)}" aria-pressed="${on.has(c)}" ${edit ? "" : "disabled"}>${esc(c)} <small>${count(c)}</small></button>`).join("")}</div></div>`; }).join("") +
+    `</div>`;
+}
+// Coche / décoche un thème ou un groupe ; garde toujours au moins un thème.
+function toggleCats(sel, list, on) {
+  const cur = new Set(sel || allCats());
+  list.forEach(c => on ? cur.add(c) : cur.delete(c));
+  const out = allCats().filter(c => cur.has(c));
+  return out.length ? out : [...(sel || allCats())];
+}
 
 // ---------- État ----------
 let mode = "hub"; // hub | imp | local | online
@@ -260,12 +284,14 @@ function lobbyExtras() {
   let h = "";
   if (S.isHost) {
     h += `<div class="opts"><label class="switch"><input type="checkbox" class="tgl" data-act="white" ${S.opt.white ? "checked" : ""} ${n < 4 ? "disabled" : ""}> <span>Mode <b>Mr White</b> ${n < 4 ? '<span class="mut small">(à partir de 4 joueurs)</span>' : ""}</span></label>
+    ${themesBlock(S.opt.cats, true)}
     <details ${S.customSet ? "open" : ""}><summary>Mots personnalisés pour la prochaine manche</summary>
     ${S.custom ? `<p class="small">Prêts : <b>${esc(S.custom.civ)}</b> / <b>${esc(S.custom.iw)}</b> · thème ${esc(S.custom.theme)} <button class="linkbtn" data-act="customclear">Effacer</button></p>` : ""}
     <form data-form="custom" class="stackc"><div class="row"><input type="text" id="cciv" class="grow" maxlength="24" placeholder="Mot des innocents" aria-label="Mot des innocents"><input type="text" id="ciw" class="grow" maxlength="24" placeholder="Mot de l'imposteur" aria-label="Mot de l'imposteur"></div>
     <div class="row"><input type="text" id="ctheme" class="grow" maxlength="30" placeholder="Thème (pour Mr White)" aria-label="Thème"><button class="btn ghost">Utiliser ces mots</button></div></form></details></div>`;
   } else {
     if (S.opt.white && n >= 4) h += `<p class="note">Mode Mr White activé par l'hôte.</p>`;
+    h += themesBlock(S.opt.cats, false);
     if (S.customSet) h += `<p class="note">L'hôte a choisi des mots personnalisés pour la prochaine manche.</p>`;
   }
   return h;
@@ -321,7 +347,8 @@ function onlineHTML() {
 
 // ---------- Mode un seul téléphone ----------
 function localStart() {
-  const n = names.length, p = pick(PAIRS), sw = Math.random() < .5;
+  const pool = PAIRS.filter(p => !localCats || localCats.includes(p[3]));
+  const n = names.length, p = pick(pool.length ? pool : PAIRS), sw = Math.random() < .5;
   const imp = Math.floor(Math.random() * n);
   let white = null;
   if (localWhite && n >= 4) { do { white = Math.floor(Math.random() * n); } while (white === imp); }
@@ -341,7 +368,7 @@ function localHTML() {
     <form data-form="addname" class="row" style="margin-top:10px"><input type="text" id="newname" class="grow" maxlength="16" placeholder="Pseudo" autocomplete="off" aria-label="Pseudo du joueur"><button class="btn ghost" ${names.length >= 10 ? "disabled" : ""}>Ajouter</button></form>
     <div class="pls">${names.map((n, i) => `<button class="pl" data-act="rmname" data-i="${i}" aria-label="Retirer ${esc(n)}">${av(lAv(i), 44)}<span class="nm">${esc(n)}</span><small>retirer</small></button>`).join("")}</div>
     ${names.length ? "" : "<p class=\"note\">Aucun joueur pour l'instant.</p>"}
-    <div class="opts"><label class="switch"><input type="checkbox" class="tgl" data-act="lwhite" ${localWhite ? "checked" : ""} ${names.length < 4 ? "disabled" : ""}> <span>Mode <b>Mr White</b> ${names.length < 4 ? '<span class="mut small">(à partir de 4 joueurs)</span>' : ""}</span></label></div>
+    <div class="opts"><label class="switch"><input type="checkbox" class="tgl" data-act="lwhite" ${localWhite ? "checked" : ""} ${names.length < 4 ? "disabled" : ""}> <span>Mode <b>Mr White</b> ${names.length < 4 ? '<span class="mut small">(à partir de 4 joueurs)</span>' : ""}</span></label>${themesBlock(localCats, true)}</div>
     <button class="btn" data-act="lstart" ${names.length < 3 ? "disabled" : ""}>Commencer</button>`;
   }
   const n = names.length, D = L.d;
@@ -699,6 +726,16 @@ document.addEventListener("click", e => {
   if (act === "avapply" && previewAv) { myAv = previewAv; store.set("imp-av", myAv); pickAv = false; previewAv = null; send("avatar", myAv); render(); }
   if (act === "avcancel") { pickAv = false; previewAv = null; render(); }
   if (act === "customclear") send("custom", null);
+  if (act === "cat" || act === "catgrp") {
+    const list = act === "cat" ? [b.dataset.c] : (catGroups().find(g => g[0] === b.dataset.g) || [0, []])[1];
+    if (mode === "local") {
+      const on = act === "cat" ? !(localCats || allCats()).includes(b.dataset.c) : b.dataset.on === "1";
+      localCats = toggleCats(localCats, list, on); store.set("imp-cats", JSON.stringify(localCats)); render();
+    } else if (mode === "online" && S && S.isHost) {
+      const on = act === "cat" ? !(S.opt.cats || allCats()).includes(b.dataset.c) : b.dataset.on === "1";
+      const c = toggleCats(S.opt.cats, list, on); if (c) send("opt", { cats: c });
+    }
+  }
   if (act === "local") { mode = "local"; L = L || { sc: {}, step: "setup" }; if (!L.d) L.step = "setup"; render(); }
   if (act === "rmname") { names.splice(+b.dataset.i, 1); store.set("imp-names", JSON.stringify(names)); render(); }
   if (act === "lstart") { if (names.length >= 3) { localStart(); render(); } }

@@ -80,6 +80,7 @@ function scheduleWk(room) {
 }
 
 function broadcast(room) {
+  if (room.kind === "uno") uno.autoDraw(room);
   if (room.kind === "wk" || room.kind === "bk" || room.kind === "uno") scheduleWk(room);
   else { imposteur.settle(room); scheduleTurn(room); }
   ensureHost(room);

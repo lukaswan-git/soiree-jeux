@@ -343,6 +343,20 @@ function nextRound(room) {
   return null;
 }
 
+// Pioche automatique : le joueur dont c'est le tour n'a aucune carte jouable (ni +2/+4 à renvoyer, ni +4 à contester),
+// il pioche tout seul après un court instant, le temps que les autres voient la table (et puissent crier Contre-Uno).
+const AUTO_MS = 1800;
+function autoDraw(room) {
+  const U = room.uno;
+  if (!U || U.phase !== "play" || U.mustSpin || U.pickColor || U.drawn) { if (U) U.auto = null; return; }
+  const pid = cur(U);
+  if (playable(U, pid).length || (U.d4 && U.stack > 0)) { U.auto = null; return; }
+  const key = [U.id, U.round, pid, U.discard.length, U.deck.length, U.hands[pid].length, U.stack].join(":");
+  if (U.auto === key) return;
+  U.auto = key;
+  U.deadline = Math.min(U.deadline || Infinity, Date.now() + AUTO_MS);
+}
+
 // Temps écoulé : pioche automatique (ou on passe si on avait déjà pioché), manche suivante en fin de manche.
 function timeout(room) {
   const U = room.uno;
@@ -353,6 +367,8 @@ function timeout(room) {
   if (U.pickColor) { chooseColor(room, U.pickColor, COLORS[Math.floor(Math.random() * 4)]); return; }
   const pid = cur(U);
   if (U.drawn) return void next(U, 1);
+  // Pioche obligatoire : on pioche sans passer le tour, la carte piochée peut encore être jouée.
+  if (U.auto) { U.auto = null; return void draw(room, pid); }
   draw(room, pid);
   if (U.phase === "play" && U.drawn && cur(U) === pid) next(U, 1);
 }
@@ -365,9 +381,9 @@ function view(room, pid) {
   const P = id => room.players.find(p => p.pid === id) || {};
   const v = {
     phase: U.phase, id: U.id, round: U.round, rounds: ROUNDS, opts: U.opts,
-    left: U.deadline ? Math.max(0, U.deadline - Date.now()) : 0, total: U.phase === "roundEnd" ? END_MS : TURN_MS,
+    left: U.deadline ? Math.max(0, U.deadline - Date.now()) : 0, total: U.phase === "roundEnd" ? END_MS : U.auto ? AUTO_MS : TURN_MS,
     top: U.discard[U.discard.length - 1], under: U.discard.slice(-7, -1), pile: U.discard.length, color: U.color, dir: U.dir, turn: cur(U), deck: U.deck.length,
-    stack: U.stack, stackType: U.stackType, mustSpin: U.mustSpin, pickColor: U.pickColor, spin: U.spin, wheel: U.opts.wizz ? WHEEL : null, canChallenge: !!U.d4 && U.stack > 0, vuln: U.vuln, log: U.log.slice(),
+    stack: U.stack, stackType: U.stackType, mustSpin: U.mustSpin, pickColor: U.pickColor, spin: U.spin, wheel: U.opts.wizz ? WHEEL : null, canChallenge: !!U.d4 && U.stack > 0, auto: !!U.auto, vuln: U.vuln, log: U.log.slice(),
     inGame: U.order.includes(pid),
     players: U.order.map(p => ({ pid: p, name: P(p).name || "?", av: P(p).av, on: !!P(p).on, cards: U.hands[p].length, out: !!(U.out && U.out[p]), score: U.scores[p], called: !!U.called[p], hist: U.hist[p] })),
     winner: U.winner, roundRes: U.roundRes
@@ -381,4 +397,4 @@ function view(room, pid) {
 }
 
 const settled = fn => (room, ...a) => { const r = fn(room, ...a); if (!r) settleOut(room); return r; };
-module.exports = { newGame, play: settled(play), draw: settled(draw), pass, challenge: settled(challenge), uno, catchUno: settled(catchUno), nextRound, spin: settled(spin), chooseColor, timeout: settled(timeout), WHEEL, DRAW, view, buildDeck, info, points, canPlay, playable, ROUNDS, MIN_PLAYERS, MAX_PLAYERS, OPTS, COLORS, TURN_MS };
+module.exports = { autoDraw, newGame, play: settled(play), draw: settled(draw), pass, challenge: settled(challenge), uno, catchUno: settled(catchUno), nextRound, spin: settled(spin), chooseColor, timeout: settled(timeout), WHEEL, DRAW, view, buildDeck, info, points, canPlay, playable, ROUNDS, MIN_PLAYERS, MAX_PLAYERS, OPTS, COLORS, TURN_MS };

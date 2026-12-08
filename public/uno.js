@@ -312,8 +312,10 @@ window.UnoUI = ctx => {
     if (g.mustSpin === s.me) return `<div class="row">${timer}<b>Tourbillon !</b><button class="btn unspinbtn" data-act="unspin">Tourner la roue</button></div>`;
     if (g.pickColor === s.me) return `<div class="stackc"><b>La roue te laisse choisir la couleur :</b><div class="row">${["r", "y", "g", "b"].map(c => `<button class="uncolb" style="--c:${COL[c][0]}" data-act="unpickcol" data-c="${c}">${COL[c][1]}</button>`).join("")}</div></div>`;
     if (g.mustSpin) return `<div class="row">${timer}<b>${esc(nameOf(s, g.mustSpin))} doit tourner la roue…</b></div>`;
-    if (!mine) return `<div class="row">${timer}<b>${g.inGame ? "Au tour de " + esc(nameOf(s, g.turn)) : "Tu regardes la partie"}</b>${unoBtn}</div>`;
+    if (!mine) return `<div class="row">${timer}<b>${g.inGame ? (g.auto ? esc(nameOf(s, g.turn)) + " pioche…" : "Au tour de " + esc(nameOf(s, g.turn))) : "Tu regardes la partie"}</b>${unoBtn}</div>`;
     let msg = "À toi de jouer", btns = "";
+    // Aucune carte jouable : le serveur pioche tout seul dans un instant.
+    if (g.auto) return `<div class="row">${timer}<b>${g.stack > 0 ? `Tu pioches ${g.stack} cartes…` : "Rien à jouer : tu pioches…"}</b>${unoBtn}</div>`;
     if (g.stack > 0) {
       msg = `+${g.stack} pour toi`;
       btns = `<button class="btn" data-act="undraw">Piocher ${g.stack}</button>${g.canChallenge ? `<button class="btn ghost" data-act="unchal">Contester le +4</button>` : ""}`;

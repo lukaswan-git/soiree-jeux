@@ -8,7 +8,7 @@
 // Règles maison, chacune activable par l'hôte :
 //   stack     : cumul des +2 et +4 (+2 sur +2, +4 sur +2 ou +4)
 //   challenge : contester un +4 (bluff : le poseur pioche 4 ; sinon le contestataire pioche 6)
-//   sevenZero : 7 = échange ta main avec un joueur, 0 = toutes les mains tournent
+//   sevenZero : 0 = toutes les mains tournent. Le 7 échange (un 7 sur deux, marqué « x ») est toujours dans le paquet.
 //   drawUntil : on pioche jusqu'à pouvoir jouer
 //   show      : version Show, avec des +6 et des +10 (jokers) en plus dans le paquet.
 //               Règle de pitié : un joueur qui atteint 25 cartes est éliminé de la manche.
@@ -36,15 +36,18 @@ function buildDeck(opts = {}, whirl = []) {
   const d = [], w = id => whirl.includes(id) ? id + "s" : id;
   for (const c of COLORS) {
     d.push(w(`${c}-0-1`));
-    for (let n = 1; n <= 9; n++) d.push(w(`${c}-${n}-1`), w(`${c}-${n}-2`));
+    // Le deuxième 7 de chaque couleur est un 7 échange (« x ») : il permet d'échanger son jeu avec un autre joueur.
+    for (let n = 1; n <= 9; n++) d.push(w(`${c}-${n}-1`), w(n === 7 ? `${c}-7-2x` : `${c}-${n}-2`));
     for (const v of ["skip", "rev", "d2"]) d.push(`${c}-${v}-1`, `${c}-${v}-2`);
   }
   for (let i = 1; i <= 4; i++) d.push(`w-wild-${i}`, `w-d4-${i}`);
+  // Joker Shield (2 par paquet) : sur un cumul de +, il le bloque et renvoie toutes les cartes au dernier qui a posé un +.
+  d.push("w-shield-1", "w-shield-2");
   // Show : 4 jokers +6 et 2 jokers +10, et un troisième +2 par couleur pour garder l'équilibre.
   if (opts.show) { for (let i = 1; i <= 4; i++) d.push(`w-d6-${i}`); d.push("w-d10-1", "w-d10-2"); for (const c of COLORS) d.push(`${c}-d2-3`); }
   return d;
 }
-const info = id => { const [c, v, k] = String(id).split("-"); return { c, v, whirl: !!k && k.endsWith("s") }; };
+const info = id => { const [c, v, k] = String(id).split("-"); return { c, v, whirl: !!k && k.endsWith("s"), swap: !!k && k.includes("x") }; };
 const points = id => { const { v, c } = info(id); return /^\d$/.test(v) ? +v : c === "w" ? 50 : 20; };
 
 function newGame(room) {
@@ -132,6 +135,7 @@ function canPlay(U, pid, id) {
   const { c, v } = info(id), top = info(U.discard[U.discard.length - 1]);
   if (U.mustSpin || U.pickColor) return false;
   if (U.stack > 0) {
+    if (v === "shield") return true;
     if (!U.opts.stack || !DRAW[v]) return false;
     return DRAW[v] >= DRAW[U.stackType];
   }
@@ -166,13 +170,15 @@ function play(room, pid, id, extra) {
   if (U.mustSpin === pid) return "Tourne d'abord la roue !";
   if (U.pickColor === pid) return "Choisis d'abord la couleur.";
   if (!canPlay(U, pid, id)) return U.stack > 0 ? (U.opts.stack ? `Renvoie avec un +${DRAW[U.stackType]} ou plus, ou pioche les ${U.stack} cartes.` : "Tu dois piocher.") : U.drawn ? "Tu ne peux jouer que la carte piochée." : "Cette carte ne se pose pas ici.";
-  const { c, v } = info(id);
+  const { c, v, swap } = info(id);
   let color = c;
   if (c === "w") { color = extra && COLORS.includes(extra.color) ? extra.color : null; if (!color) return "Choisis une couleur."; }
   let target = null;
-  if (U.opts.sevenZero && v === "7" && U.order.length > 1) {
+  // 7 échange : on choisit un joueur avec qui échanger, ou « keep » pour garder son jeu.
+  if (swap && U.order.length > 1) {
     target = extra && extra.target;
-    if (!U.order.includes(target) || target === pid || (U.out && U.out[target])) return "Choisis avec qui échanger ta main.";
+    if (target === "keep") target = null;
+    else if (!U.order.includes(target) || target === pid || (U.out && U.out[target])) return "Choisis avec qui échanger ta main, ou garde ton jeu.";
   }
   if (U.vuln && U.vuln !== pid) U.vuln = null;
   const prevColor = U.color;
@@ -185,10 +191,12 @@ function play(room, pid, id, extra) {
   if (U.hands[pid].length === 1) { if (!U.called[pid]) U.vuln = pid; }
   else if (U.hands[pid].length > 1) delete U.called[pid];
 
-  if (v === "7" && target) {
+  if (swap && target) {
     [U.hands[pid], U.hands[target]] = [U.hands[target], U.hands[pid]];
     say(U, `${name} échange sa main avec ${nameOf(room, target)}.`);
     fixUno(U, pid); fixUno(U, target);
+  } else if (swap && U.order.length > 1) {
+    say(U, `${name} pose un 7 échange et garde son jeu.`);
   } else if (U.opts.sevenZero && v === "0") {
     // Seuls les joueurs encore dans la manche font tourner leurs mains (les éliminés à 25 cartes sont sautés).
     const alive = U.order.filter(p => !(U.out && U.out[p])), hs = alive.map(p => U.hands[p]), n = alive.length;
@@ -201,13 +209,22 @@ function play(room, pid, id, extra) {
   if (!U.hands[pid].length) {
     const nx = U.order[idx(U, 1)];
     if (DRAW[v]) give(U, nx, v === "d10" ? DRAW[v] : U.stack + DRAW[v]);
+    if (v === "shield" && U.stack > 0 && U.lastMalus && U.lastMalus !== pid && !(U.out && U.out[U.lastMalus])) give(U, U.lastMalus, U.stack);
     U.stack = 0; U.vuln = null;
     say(U, `${name} pose sa dernière carte !`);
     endRound(U, pid);
     return null;
   }
 
-  if (v === "skip") { say(U, `${name} fait passer son tour à ${nameOf(room, U.order[idx(U, 1)])}.`); next(U, 2); }
+  if (v === "shield" && U.stack > 0) {
+    // Shield : le cumul est annulé pour ce joueur et part chez le dernier qui a posé un +.
+    const back = U.lastMalus, n = U.stack;
+    U.stack = 0; U.stackType = null; U.d4 = null;
+    if (back && back !== pid && !(U.out && U.out[back])) { const k = give(U, back, n); say(U, `${name} pose un Shield : ${nameOf(room, back)} pioche ${k} carte${k > 1 ? "s" : ""} !`); }
+    else say(U, `${name} pose un Shield : le cumul est annulé.`);
+    next(U, 1);
+  }
+  else if (v === "skip") { say(U, `${name} fait passer son tour à ${nameOf(room, U.order[idx(U, 1)])}.`); next(U, 2); }
   else if (v === "rev") {
     U.dir *= -1;
     if (U.order.length === 2) { say(U, `${name} inverse le sens : il rejoue.`); next(U, 2); }
@@ -220,7 +237,7 @@ function play(room, pid, id, extra) {
     if (U.opts.stack || contestable) {
       // Un +10 annule les + déjà cumulés : le suivant ne pioche que 10 cartes.
       const reset = v === "d10" && U.stack > 0;
-      U.stack = reset ? n : U.stack + n; U.stackType = v;
+      U.stack = reset ? n : U.stack + n; U.stackType = v; U.lastMalus = pid;
       U.d4 = contestable ? { pid, bluff: U.hands[pid].some(x => info(x).c === prevColor) } : null;
       say(U, reset ? `${name} pose un +10 : les + d'avant sont annulés, +10 seulement.` : `${name} pose un +${n}${U.stack > n ? ` (total +${U.stack})` : ""}.`);
       next(U, 1);
@@ -323,8 +340,8 @@ function challenge(room, pid) {
 function uno(room, pid) {
   const U = room.uno;
   if (!U || U.phase !== "play" || !U.hands[pid]) return null;
-  if (U.hands[pid].length > 2) return "Tu as encore trop de cartes pour dire Uno.";
-  if (U.hands[pid].length === 2 && cur(U) !== pid) return "Dis Uno au moment de poser ton avant-dernière carte.";
+  // Uno se dit seulement après avoir joué, quand il ne reste plus qu'une carte.
+  if (U.hands[pid].length !== 1) return "Tu dis Uno une fois ta carte posée, quand il ne t'en reste qu'une.";
   U.called[pid] = true;
   if (U.vuln === pid) U.vuln = null;
   say(U, `${nameOf(room, pid)} : « UNO ! »`);

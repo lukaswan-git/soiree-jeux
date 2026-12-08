@@ -885,7 +885,7 @@ body.ingame .orb{animation-play-state:paused}
 
 /* Wajin Uno (ordi) : choix de couleur du joker (et cible du 7) en fenêtre au centre de la table */
 @media(min-width:821px){
-  .unot .unpopwrap{position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:rgba(var(--ink-rgb),.18);border-radius:inherit;animation:unpopbg .25s ease both}
+  .unot .unpopwrap{position:absolute;inset:0;z-index:60;display:grid;place-items:start center;padding-top:calc(var(--wtop,120px) + 24px);background:rgba(var(--ink-rgb),.18);border-radius:inherit;animation:unpopbg .25s ease both}
   /* Choix où l'on peut aussi jouer une carte de sa main : pas de voile, les clics passent à côté de la fenêtre. */
   .unot .unpopwrap.free{background:none;pointer-events:none}.unot .unpopwrap.free .unpop{pointer-events:auto}
   .unot .unpop .timer{transform:scale(.8);margin:-6px}
@@ -904,4 +904,16 @@ body.ingame .orb{animation-play-state:paused}
   .card:has(.unot) .wkhead .spills{flex-wrap:nowrap;min-width:0;overflow-x:auto;scrollbar-width:none;justify-content:flex-start}
   .card:has(.unot) .wkhead .spills::-webkit-scrollbar{display:none}
   .card:has(.unot) .wkhead .spills>*{flex:none}
+}
+
+/* Wajin Uno (ordi) : adversaires = grand avatar + nom + nombre de cartes */
+@media(min-width:821px){
+  .unot .unseatav{flex-direction:column;gap:6px}
+  .unot .unav{width:var(--av);height:var(--av);border-radius:50%;padding:4px;background:rgba(255,255,255,.55);box-shadow:0 10px 24px rgba(var(--shadow-rgb),.28);transition:box-shadow .3s,transform .3s}
+  .unot .unav .avimg{display:block;width:100%!important;height:100%!important;border-radius:50%;object-fit:cover}
+  .unot .unseatav.turn .unav{background:#fff;box-shadow:0 0 0 3px var(--col),0 0 18px var(--col),0 0 36px var(--col);transform:scale(1.06)}
+  .unot .unseatav.out .unav{filter:grayscale(1);opacity:.55}
+  .unot .unseatav .unwho{padding:5px 16px}
+  .unot .unseatav .unwho b{font-size:15px}
+  .unot .unseatav .unwho .unn{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:17px;color:var(--ink)}
 }

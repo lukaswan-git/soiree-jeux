@@ -6,11 +6,13 @@ window.UnoUI = ctx => {
 
   // ---------- Les cartes ----------
   const COL = { r: ["#E5484D", "Rouge"], y: ["#F0B000", "Jaune"], g: ["#1FA36A", "Vert"], b: ["#2F6FE0", "Bleu"], w: ["#1F1B24", "Joker"] };
-  const NAME = { skip: "Passe", rev: "Inversion", d2: "+2", wild: "Joker", d4: "+4", d6: "+6", d10: "+10" };
-  const info = id => { const [c, v, k] = String(id).split("-"); return { c, v, whirl: !!k && k.endsWith("s") }; };
+  const NAME = { skip: "Passe", rev: "Inversion", d2: "+2", wild: "Joker", d4: "+4", d6: "+6", d10: "+10", shield: "Shield" };
+  const info = id => { const [c, v, k] = String(id).split("-"); return { c, v, whirl: !!k && k.endsWith("s"), swap: !!k && k.includes("x") }; };
   // Tourbillon (version Wizz) : spirale dessinée dans un rond blanc.
   const whirlIcon = (x, y, r, col) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="#fff" stroke="${col}" stroke-width="${r * .14}"/><path d="M0,0 C${r * .3},${-r * .25} ${r * .35},${r * .3} 0,${r * .32} C${-r * .55},${r * .35} ${-r * .55},${-r * .45} 0,${-r * .5} C${r * .7},${-r * .55} ${r * .75},${r * .55} ${r * .05},${r * .68}" fill="none" stroke="${col}" stroke-width="${r * .16}" stroke-linecap="round"/></g>`;
-  const cardName = id => { const { c, v, whirl } = info(id); return c === "w" ? (v === "wild" ? "Joker" : "Joker " + NAME[v]) : `${/^\d$/.test(v) ? v : NAME[v]} ${COL[c][1].toLowerCase()}${whirl ? " à tourbillon" : ""}`; };
+  // 7 échange : deux flèches opposées dans un rond blanc, en haut à droite.
+  const swapIcon = (x, y, r, col) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="#fff" stroke="${col}" stroke-width="${r * .14}"/><g fill="none" stroke="${col}" stroke-width="${r * .15}" stroke-linecap="round" stroke-linejoin="round"><path d="M${-r * .55},${-r * .2} L${r * .5},${-r * .2} M${r * .2},${-r * .5} L${r * .52},${-r * .2} L${r * .2},${r * .08}"/><path d="M${r * .55},${r * .28} L${-r * .5},${r * .28} M${-r * .2},${-r * .02} L${-r * .52},${r * .28} L${-r * .2},${r * .58}"/></g></g>`;
+  const cardName = id => { const { c, v, whirl, swap } = info(id); return c === "w" ? (v === "wild" ? "Joker" : "Joker " + NAME[v]) : `${/^\d$/.test(v) ? v : NAME[v]}${swap ? " échange" : ""} ${COL[c][1].toLowerCase()}${whirl ? " à tourbillon" : ""}`; };
   let uid = 0;
   // Grand symbole de la carte (chiffre, +2, passe, inversion), dessiné en deux tons comme les cartes de Wajin King.
   function sym(v, fill) {
@@ -28,20 +30,21 @@ window.UnoUI = ctx => {
     return q.map(([c, a, b]) => { const [x1, y1] = pt(a), [x2, y2] = pt(b); return `<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 0 1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${COL[c][0]}"/>`; }).join("") + `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#fff" stroke-width="6"/>`;
   };
   function cardSVG(id, w, chosen) {
-    const { c, v, whirl } = info(id), k = "un" + (++uid), small = w >= 60;
+    const { c, v, whirl, swap } = info(id), k = "un" + (++uid), small = w >= 60;
     const lbl = /^\d$/.test(v) ? v : v === "skip" ? "⊘" : v === "rev" ? "⇄" : NAME[v] && v !== "wild" ? NAME[v] : "★";
-    const corner = `<text x="18" y="${small ? 44 : 60}" font-size="${small ? 34 : 54}" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif">${lbl}</text>`;
+    const corner = v === "shield" ? `<path transform="translate(${small ? 14 : 12} ${small ? 14 : 10}) scale(${small ? .3 : .45}) translate(-56 -92)" d="M120,92 L184,116 C184,190 160,232 120,254 C80,232 56,190 56,116 Z" fill="#fff"/>` : `<text x="18" y="${small ? 44 : 60}" font-size="${small ? 34 : 54}" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif">${lbl}</text>`;
     if (c === "w") {
       const ring = chosen ? `<rect x="6" y="6" width="228" height="348" rx="22" fill="none" stroke="${COL[chosen][0]}" stroke-width="12"/>` : "";
-      const big = v === "wild" ? rosace(120, 186, 88) : `${rosace(120, 176, 74)}<text x="120" y="318" font-size="${v === "d10" ? 84 : 96}" text-anchor="middle" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif">${NAME[v]}</text>`;
+      // Shield : un bouclier aux quatre couleurs du jeu.
+      const big = v === "wild" ? rosace(120, 186, 88) : v === "shield" ? `<defs><clipPath id="${k}s"><path d="M120,92 L184,116 C184,190 160,232 120,254 C80,232 56,190 56,116 Z"/></clipPath></defs><g clip-path="url(#${k}s)">${rosace(120, 172, 110).replace(/<circle[^>]*\/>$/, "")}</g><path d="M120,92 L184,116 C184,190 160,232 120,254 C80,232 56,190 56,116 Z" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round"/><path d="M120,112 L120,236 M76,160 L164,160" stroke="#fff" stroke-width="6" opacity=".55"/><text x="120" y="312" font-size="50" text-anchor="middle" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif">SHIELD</text>` : `${rosace(120, 176, 74)}<text x="120" y="318" font-size="${v === "d10" ? 84 : 96}" text-anchor="middle" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif">${NAME[v]}</text>`;
       return `<svg class="unsvg" viewBox="0 0 240 360" aria-hidden="true"><rect width="240" height="360" fill="${COL.w[0]}"/>${big}${small ? corner : ""}
         ${small ? `<text x="224" y="344" text-anchor="end" font-size="13" font-weight="800" letter-spacing="2.4" fill="#fff" opacity=".8" font-family="Plus Jakarta Sans,sans-serif">${v === "wild" ? "JOKER" : "JOKER " + NAME[v]}</text>` : ""}${ring}</svg>`;
     }
     const col = COL[c][0], yl = 236, yr = 150;
     return `<svg class="unsvg" viewBox="0 0 240 360" aria-hidden="true"><defs><clipPath id="${k}o"><polygon points="0,0 240,0 240,${yr} 0,${yl}"/></clipPath><clipPath id="${k}w"><polygon points="0,${yl} 240,${yr} 240,360 0,360"/></clipPath></defs>
       <rect width="240" height="360" fill="#fff"/><polygon points="0,0 240,0 240,${yr} 0,${yl}" fill="${col}"/>
-      <g clip-path="url(#${k}o)">${sym(v, "#fff")}</g><g clip-path="url(#${k}w)">${sym(v, col)}</g>${small ? corner : ""}${whirl ? whirlIcon(200, 44, 26, col) : ""}
-      ${small ? `<text x="224" y="344" text-anchor="end" font-size="13" font-weight="800" letter-spacing="2.4" fill="${col}" font-family="Plus Jakarta Sans,sans-serif">${(/^\d$/.test(v) ? COL[c][1] : NAME[v] + " · " + COL[c][1]).toUpperCase()}</text>` : ""}</svg>`;
+      <g clip-path="url(#${k}o)">${sym(v, "#fff")}</g><g clip-path="url(#${k}w)">${sym(v, col)}</g>${small ? corner : ""}${whirl ? whirlIcon(200, 44, 26, col) : ""}${swap ? swapIcon(whirl ? 200 : 200, whirl ? 104 : 44, 26, col) : ""}
+      ${small ? `<text x="224" y="344" text-anchor="end" font-size="13" font-weight="800" letter-spacing="2.4" fill="${col}" font-family="Plus Jakarta Sans,sans-serif">${(/^\d$/.test(v) ? (swap ? "Échange · " : "") + COL[c][1] : NAME[v] + " · " + COL[c][1]).toUpperCase()}</text>` : ""}</svg>`;
   }
   const cardHTML = (id, o = {}) => `<div class="uncard ${o.cls || ""}" style="--w:${o.w || 96}px" role="img" aria-label="${esc(cardName(id))}">${cardSVG(id, o.w || 96, o.chosen)}</div>`;
   const back = (w, st = "") => `<div class="uncard unback" ${st ? "data-f " : ""}style="--w:${w}px${st}" aria-hidden="true"><svg class="unsvg" viewBox="0 0 240 360"><rect width="240" height="360" fill="#1F1B24"/><rect x="16" y="16" width="208" height="328" rx="18" fill="none" stroke="#F0B000" stroke-width="5" opacity=".9"/>
@@ -87,7 +90,7 @@ window.UnoUI = ctx => {
   // ---------- Salon ----------
   const OPTS = [["stack", "Cumul des +2 et +4", "On peut renvoyer un +2 sur un +2, et un +4 sur un +2 ou un +4 : le suivant pioche le total."],
     ["challenge", "Contester un +4", "Si le +4 était un bluff (le poseur avait la couleur), c'est lui qui pioche 4. Sinon, le contestataire pioche 6."],
-    ["sevenZero", "Règle du 7 et du 0", "Un 7 fait échanger ta main avec le joueur de ton choix, un 0 fait tourner toutes les mains."],
+    ["sevenZero", "Règle du 0", "Un 0 fait tourner toutes les mains. (Le 7 échange, toujours dans le paquet, fait échanger ta main avec le joueur de ton choix.)"],
     ["drawUntil", "Pioche jusqu'à jouer", "Quand tu ne peux pas jouer, tu pioches jusqu'à tomber sur une carte jouable."],
     ["show", "Version Show : +6 et +10", "Ajoute 4 jokers +6, 2 jokers +10 et un +2 de plus par couleur. Un +10 posé sur des + cumulés les annule : le suivant pioche 10 cartes seulement. Règle de pitié : à 25 cartes, tu es éliminé de la manche."],
     ["wizz", "Version Wizz : tourbillons et roue", "12 cartes numérotées au hasard portent un tourbillon : le joueur suivant doit tourner la roue (malus ou bonus) avant de jouer."]];
@@ -181,7 +184,14 @@ window.UnoUI = ctx => {
       // Ordi : les dos de cartes s'ouvrent en éventail (chaque carte tourne autour d'un point sous la main).
       const fanned = !narrow(), mid = (k - 1) / 2, fanCard = i => back(FW, fanned ? `;--fi:${(i - mid).toFixed(2)};--fy:${(((i - mid) ** 2) * FW * .008).toFixed(1)}px` : "");
       const fan = `<div class="unfanbox" style="width:${bw.toFixed(0)}px;height:${bh.toFixed(0)}px"><div class="unfan" style="--ov:${(-FW * .72).toFixed(1)}px;transform:translate(-50%,-50%) rotate(${rot.toFixed(1)}deg)">${Array.from({ length: k }, (_, i) => fanCard(i)).join("")}</div>${p.cards > k ? `<span class="unmore">+${p.cards - k}</span>` : ""}</div>`;
-      return `<div class="unseat ${!narrow() && Math.abs(Math.sin(a)) > .75 ? "row" : ""} ${turn ? "turn" : ""} ${p.on ? "" : "off"}" data-seat="${esc(p.pid)}" data-ang="${ang}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%">${fan}
+      // Ordi : à la place du paquet, le grand avatar du joueur (plus petit à plus de 4 joueurs), qui s'allume quand c'est son tour.
+      if (!narrow()) {
+        const AV = Math.round(innerHeight * (many ? .1 : .13));
+        return `<div class="unseat unseatav ${turn ? "turn" : ""} ${p.on ? "" : "off"} ${p.out ? "out" : ""}" data-seat="${esc(p.pid)}" data-ang="${ang}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%">
+          <div class="unav" style="--av:${AV}px">${ctx.av(p.av, AV)}</div>
+          <div class="unwho glass"><span><b>${esc(p.name)}</b><small>${p.out ? "<b>Éliminé</b>" : `<b class="unn">${p.cards}</b> carte${p.cards > 1 ? "s" : ""}`}${p.called && p.cards === 1 ? ' · <b class="unocall">UNO !</b>' : ""}</small></span></div>${catchBtn}</div>`;
+      }
+      return `<div class="unseat ${turn ? "turn" : ""} ${p.on ? "" : "off"}" data-seat="${esc(p.pid)}" data-ang="${ang}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%">${fan}
         <div class="unwho glass"><span><b>${esc(p.name)}</b><small>${p.out ? "<b>Éliminé</b>" : `${p.cards} carte${p.cards > 1 ? "s" : ""}`}${p.called && p.cards === 1 ? ' · <b class="unocall">UNO !</b>' : ""}</small></span></div>${catchBtn}</div>`;
     }).join("");
     const base = g.pile - g.under.length - 1;
@@ -250,6 +260,8 @@ window.UnoUI = ctx => {
       const R = Math.max(120, Math.min(W0 * .26, (H0 - topH - 10) / 2)), cy = topH + R;
       const wh = document.getElementById("unwheel"), cards = T.querySelector(".uncards");
       if (wh) { wh.style.width = 2 * R + "px"; wh.style.top = cy + "px"; }
+      // Fenêtre de choix : posée sur le haut de la roue, pour laisser voir la carte du dessus.
+      const UO = T.closest(".unot"); if (UO) UO.style.setProperty("--wtop", (cy - R) + "px");
       if (cards) { cards.style.top = cy + "px"; cards.style.setProperty("--cs", (R * 2 * .26).toFixed(0) + "px"); }
       T.style.setProperty("--ps", (R * 2 * .16).toFixed(0) + "px");
       T.querySelectorAll(".unpile").forEach(b => { const w = b.offsetWidth; b.style.top = cy + "px"; b.style.left = (W0 / 2 + (b.dataset.side === "r" ? 1 : -1) * (R + 26 + w / 2)) + "px"; });
@@ -346,9 +358,9 @@ window.UnoUI = ctx => {
   function action(s) {
     const g = s.game, timer = ctx.timerHTML(), mine = g.turn === s.me && g.phase === "play";
     const me = g.players.find(p => p.pid === s.me) || {};
-    const unoBtn = g.inGame && g.hand && (g.hand.length === 1 ? !me.called : g.hand.length === 2 && mine && !me.called) ? `<button class="btn unobtn" data-act="uncall">UNO !</button>` : "";
+    const unoBtn = g.inGame && g.hand && g.hand.length === 1 && !me.called ? `<button class="btn unobtn" data-act="uncall">UNO !</button>` : "";
     if (pick && pick.need === "color") return `<div class="stackc unpop"><b>Quelle couleur pour ton ${info(pick.card).v === "d4" ? "+4" : "Joker"} ?</b><div class="row">${["r", "y", "g", "b"].map(c => `<button class="uncolb" style="--c:${COL[c][0]}" data-act="uncolor" data-c="${c}">${COL[c][1]}</button>`).join("")}<button class="linkbtn" data-act="unpickno">Annuler</button></div></div>`;
-    if (pick && pick.need === "target") return `<div class="stackc unpop"><b>Le 7 : avec qui échanges-tu ta main ?</b><div class="row">${g.players.filter(p => p.pid !== s.me && !p.out).map(p => `<button class="btn ghost" data-act="untarget" data-id="${esc(p.pid)}">${esc(p.name)} (${p.cards})</button>`).join("")}<button class="linkbtn" data-act="unpickno">Annuler</button></div></div>`;
+    if (pick && pick.need === "target") return `<div class="stackc unpop"><b>7 échange : avec qui échanges-tu ta main ?</b><div class="row">${g.players.filter(p => p.pid !== s.me && !p.out).map(p => `<button class="btn ghost" data-act="untarget" data-id="${esc(p.pid)}">${esc(p.name)} (${p.cards})</button>`).join("")}<button class="btn" data-act="untarget" data-id="keep">Garder mon jeu</button><button class="linkbtn" data-act="unpickno">Annuler</button></div></div>`;
     if (g.mustSpin === s.me) return `<div class="stackc unpop"><b>Tourbillon !</b><div class="row">${timer}<button class="btn unspinbtn" data-act="unspin">Tourner la roue</button></div></div>`;
     if (g.pickColor === s.me) return `<div class="stackc unpop"><b>La roue te laisse choisir la couleur :</b><div class="row">${["r", "y", "g", "b"].map(c => `<button class="uncolb" style="--c:${COL[c][0]}" data-act="unpickcol" data-c="${c}">${COL[c][1]}</button>`).join("")}</div></div>`;
     if (g.mustSpin) return `<div class="row">${timer}<b>${esc(nameOf(s, g.mustSpin))} doit tourner la roue…</b></div>`;
@@ -373,7 +385,7 @@ window.UnoUI = ctx => {
     const g = s.game;
     if (!g.inGame) return "";
     const mine = g.turn === s.me && g.phase === "play";
-    const rank = c => { const { c: k, v } = info(c); return "rygbw".indexOf(k) * 100 + (/^\d$/.test(v) ? +v : { skip: 10, rev: 11, d2: 12, wild: 13, d4: 14, d6: 15, d10: 16 }[v]); };
+    const rank = c => { const { c: k, v } = info(c); return "rygbw".indexOf(k) * 100 + (/^\d$/.test(v) ? +v : { skip: 10, rev: 11, d2: 12, wild: 13, shield: 14, d4: 15, d6: 16, d10: 17 }[v]); };
     const sorted = [...g.hand].sort((a, b) => rank(a) - rank(b));
     const mid = (sorted.length - 1) / 2;
     return `<div class="hand unhand ${handOpen && !narrow() ? "open" : ""}" style="--cw:${narrow() ? 62 : handW(g.hand.length)}px;--kr:${Math.min(1, 5.5 / Math.max(1, (g.hand.length - 1) / 2)).toFixed(3)};--ka:${Math.min(1, (4 / Math.max(1, (g.hand.length - 1) / 2)) ** 2).toFixed(3)}">${sorted.map((c, i) => {
@@ -414,7 +426,7 @@ window.UnoUI = ctx => {
       if (!g || g.phase !== "play" || g.turn !== s.me || !g.playable.includes(c)) return true;
       const { c: col, v } = info(c);
       if (col === "w") { pick = { card: c, need: "color" }; ctx.paint(); return true; }
-      if (v === "7" && g.opts.sevenZero) { pick = { card: c, need: "target" }; ctx.paint(); return true; }
+      if (info(c).swap && g.players.filter(p => !p.out).length > 1) { pick = { card: c, need: "target" }; ctx.paint(); return true; }
       pick = null; ctx.send("uno:play", { card: c }); return true;
     }
     if (act === "uncolor") { if (pick) ctx.send("uno:play", { card: pick.card, color: b.dataset.c }); pick = null; return true; }

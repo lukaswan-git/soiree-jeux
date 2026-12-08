@@ -49,6 +49,17 @@ window.UnoUI = ctx => {
 
   // ---------- État local ----------
   let pick = null; // carte en attente d'un choix : { card, need: "color" | "target" }
+  // Main en éventail (ordi) : elle s'ouvre quand la souris touche une carte et reste ouverte tant que la souris
+  // est dans la zone de la main. Gardé ici pour que la mise à jour de l'écran ne la referme pas.
+  let handOpen = false, handT = 0;
+  const setOpen = on => { clearTimeout(handT); if (handOpen === on) return; handOpen = on; const H = document.querySelector(".unot .unhand"); if (H) H.classList.toggle("open", on); };
+  document.addEventListener("mouseover", e => {
+    const t = e.target.closest ? e.target : null; if (!t) return;
+    if (t.closest(".unot .unhand .hc")) return setOpen(true);
+    if (t.closest(".unot .unhand")) { clearTimeout(handT); return; }
+    if (handOpen) { clearTimeout(handT); handT = setTimeout(() => setOpen(false), 120); }
+  });
+  document.documentElement.addEventListener("mouseleave", () => { if (handOpen) setOpen(false); });
 
   // ---------- Salon ----------
   const OPTS = [["stack", "Cumul des +2 et +4", "On peut renvoyer un +2 sur un +2, et un +4 sur un +2 ou un +4 : le suivant pioche le total."],
@@ -77,7 +88,7 @@ window.UnoUI = ctx => {
   // du joueur qui doit jouer, dans le sens du jeu. Le disque central prend la couleur demandée.
   const narrow = () => matchMedia("(max-width:820px)").matches;
   // Tailles calées sur la hauteur de l'écran : tout grandit sur un grand écran.
-  const SZ = () => { const h = innerHeight; return { fan: Math.round(Math.min(88, Math.max(46, h * .085))), hand: Math.round(Math.min(160, Math.max(92, h * .15))) }; };
+  const SZ = () => { const h = innerHeight; return { fan: Math.round(Math.min(88, Math.max(46, h * .085))), hand: Math.round(Math.min(190, Math.max(92, h * .18))) }; };
   const seatOf = () => narrow() ? { rx: .4, ry: .47 } : { rx: .43, ry: .44 };
   const WC = ["#E5484D", "#2F6FE0", "#F0B000", "#1FA36A"];
   // Rotation d'une carte de la défausse : les cartes s'empilent en tournant, en boucle.
@@ -202,7 +213,7 @@ window.UnoUI = ctx => {
       const wh = document.getElementById("unwheel"), cards = T.querySelector(".uncards");
       if (wh) { wh.style.width = 2 * R + "px"; wh.style.top = cy + "px"; }
       if (cards) { cards.style.top = cy + "px"; cards.style.setProperty("--cs", (R * 2 * .26).toFixed(0) + "px"); }
-      T.style.setProperty("--ps", (R * 2 * .22).toFixed(0) + "px");
+      T.style.setProperty("--ps", (R * 2 * .16).toFixed(0) + "px");
       T.querySelectorAll(".unpile").forEach(b => { const w = b.offsetWidth; b.style.top = cy + "px"; b.style.left = (W0 / 2 + (b.dataset.side === "r" ? 1 : -1) * (R + 26 + w / 2)) + "px"; });
     }
     if (T && T.closest(".unot") && narrow()) {
@@ -319,7 +330,7 @@ window.UnoUI = ctx => {
     const rank = c => { const { c: k, v } = info(c); return "rygbw".indexOf(k) * 100 + (/^\d$/.test(v) ? +v : { skip: 10, rev: 11, d2: 12, wild: 13, d4: 14, d6: 15, d10: 16 }[v]); };
     const sorted = [...g.hand].sort((a, b) => rank(a) - rank(b));
     const mid = (sorted.length - 1) / 2;
-    return `<div class="hand unhand" style="--cw:${narrow() ? 62 : SZ().hand}px">${sorted.map((c, i) => {
+    return `<div class="hand unhand ${handOpen && !narrow() ? "open" : ""}" style="--cw:${narrow() ? 62 : SZ().hand}px">${sorted.map((c, i) => {
       const can = mine && g.playable.includes(c), gap = i > 0 && info(sorted[i - 1]).c !== info(c).c ? "catgap" : "", k = i - mid;
       return `<button style="--i:${k};--i2:${(k * k).toFixed(2)};z-index:${i + 1}" class="hc ${mine && !can ? "dim" : ""} ${can ? "can" : ""} ${g.drawn === c ? "new" : ""} ${pick && pick.card === c ? "sel" : ""} ${gap}" data-act="unplay" data-card="${esc(c)}" ${mine && !can ? 'aria-disabled="true"' : ""} aria-label="${esc(cardName(c))}">${cardHTML(c, { w: narrow() ? 62 : SZ().hand })}</button>`;
     }).join("")}</div>`;

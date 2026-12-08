@@ -657,11 +657,6 @@ main:has(.unot){padding:4px clamp(6px,1.2vw,18px) 8px}
   .unot .unhand{pointer-events:auto;width:fit-content;max-width:100%;margin:0 auto;padding:30px 20px 10px}
   /* Main façon « dock » : au survol, les autres cartes rapetissent et descendent, celle visée grossit. */
   .unot .unhand .hc{transform-origin:50% 100%;transition:transform .28s cubic-bezier(.3,.7,.3,1.2),filter .28s}
-  /* Souris hors de la main : toutes les cartes descendent pour laisser voir la table. */
-  .unot .unhand .hc{transform:translateY(64%) scale(.86)}
-  .unot .unhand:hover .hc{transform:translateY(16px) scale(.88)}
-  .unot .unhand:hover .hc:hover,.unot .unhand .hc.can:focus-visible{transform:translateY(-16px) scale(1.12);z-index:3}
-  .unot .unhand:hover .hc.dim:hover{transform:translateY(-4px) scale(1)}
 }
 .mutebtn{position:fixed;right:16px;bottom:16px;z-index:60;width:46px;height:46px;border-radius:50%;display:grid;place-items:center;border:1px solid var(--glass-border);color:var(--ink);cursor:pointer;transition:transform .3s var(--ease)}
 .mutebtn:hover{transform:translateY(-2px)}.mutebtn.off{opacity:.75}
@@ -685,12 +680,21 @@ main:has(.unot){padding:4px clamp(6px,1.2vw,18px) 8px}
 @media(min-width:821px){
   .unot .unhand{position:relative;display:block;width:100%;max-width:none;height:calc(var(--cw) * 1.5 + 30px);padding:0;margin:0;
     --step:var(--sc);--drop:52%;--arc:2.4px;--rot:3deg;--s:.82}
-  .unot .unhand:has(.hc:hover){--step:var(--so);--drop:0%;--arc:3.2px;--rot:4.2deg;--s:1}
+  /* Ouverte par uno.js (classe open) : elle reste ouverte tant que la souris est dans la zone de la main,
+     sinon la carte visée s'écartait de la souris et l'éventail s'ouvrait et se fermait en boucle. */
+  /* Zone de survol prolongée jusqu'en bas de l'écran : les cartes baissées au repos dépassent de la main. */
+  .unot .unhand::after{content:"";position:absolute;left:0;right:0;top:100%;height:240px}
+  .unot .unhand.open{--step:var(--so);--drop:0%;--arc:3.2px;--rot:4.2deg;--s:1}
   .unot .unhand .hc,.unot .unhand:hover .hc,.unot .unhand .hc+.hc,.unot .unhand .hc.catgap{position:absolute;left:50%;bottom:0;margin:0 0 0 calc(var(--cw) / -2);
-    transform-origin:50% 140%;transform:translateX(calc(var(--i) * var(--step))) translateY(calc(var(--drop) + var(--i2) * var(--arc) + var(--lift, 0px))) rotate(calc(var(--i) * var(--rot))) scale(calc(var(--s) * var(--hs, 1)));
+    transform-origin:50% 140%;transform:translateX(calc(var(--i) * var(--step))) translateY(calc(var(--drop) + var(--i2) * var(--arc))) rotate(calc(var(--i) * var(--rot))) scale(var(--s));
     transition:transform .38s cubic-bezier(.25,.8,.3,1.1)}
-  .unot .unhand .hc:hover,.unot .unhand .hc.can:focus-visible{--lift:-34px;--hs:1.14;z-index:50!important}
-  .unot .unhand .hc.dim:hover{--lift:-14px;--hs:1.04}
+  /* La carte visée monte dans son bouton : la zone de survol ne bouge pas, donc pas de clignotement. */
+  .unot .unhand .hc .uncard{transform-origin:50% 100%;transition:transform .24s cubic-bezier(.25,.8,.3,1.1)}
+  .unot .unhand.open .hc:hover .uncard,.unot .unhand .hc.can:focus-visible .uncard{transform:translateY(-34px) scale(1.14)}
+  .unot .unhand.open .hc.dim:hover .uncard{transform:translateY(-14px) scale(1.04)}
+  .unot .unhand .hc:hover,.unot .unhand .hc.can:focus-visible{z-index:50!important}
+  /* Zone de survol de chaque carte prolongée vers le bas, pour garder la carte levée sous la souris. */
+  .unot .unhand .hc::before{content:"";position:absolute;left:0;right:0;top:0;bottom:-90px}
   .unot .unhand .hc.can .uncard{box-shadow:0 0 0 3px #fff,0 8px 18px rgba(var(--ink-rgb),.25)}
 }
 @media(min-width:821px){.unot .actbar{position:absolute;left:calc(16px - var(--unox,22px));bottom:66px}}

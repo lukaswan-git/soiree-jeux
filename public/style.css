@@ -822,3 +822,8 @@ body.ingame .orb{animation-play-state:paused}
 .dz-cap span{font-weight:800;font-size:15px;color:var(--soft)}
 .dz-skip{position:absolute;right:22px;bottom:18px;font-weight:800;font-size:12px;letter-spacing:.5px;color:rgba(255,255,255,.85);text-shadow:0 1px 4px rgba(0,0,0,.35)}
 .dz-water{-webkit-mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent),linear-gradient(180deg,#000 72%,transparent 96%);mask-image:linear-gradient(90deg,transparent,#000 22%,#000 78%,transparent),linear-gradient(180deg,#000 72%,transparent 96%);-webkit-mask-composite:source-in;mask-composite:intersect;-webkit-mask-size:1240px 600px;mask-size:1240px 600px;-webkit-mask-position:-210px 0;mask-position:-210px 0;-webkit-mask-repeat:no-repeat;mask-repeat:no-repeat;width:1240px!important;height:600px!important;left:-210px!important;overflow:hidden!important}
+/* PC : bulle de navigation centrée sur la page (colonnes latérales de même largeur) */
+@media(min-width:761px){.top{display:grid;grid-template-columns:minmax(var(--side,160px),1fr) minmax(0,760px) minmax(var(--side,160px),1fr);column-gap:12px}.lefthead{justify-self:start}.righthead{justify-self:end}.navpill{width:100%}.navpill button{flex:1 1 auto;padding:10px 12px}}
+@media(min-width:761px) and (max-width:1180px){.cta{display:none}}
+@media(min-width:1181px){.top{--side:340px}}
+@media(min-width:761px) and (max-width:1350px){.navpill .pre{display:none}}

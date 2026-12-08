@@ -909,7 +909,8 @@ body.ingame .orb{animation-play-state:paused}
 /* Wajin Uno (ordi) : adversaires = grand avatar + nom + nombre de cartes */
 @media(min-width:821px){
   .unot .unseatav{flex-direction:column;gap:6px}
-  .unot .unav{width:var(--av);height:var(--av);border-radius:50%;padding:4px;background:rgba(255,255,255,.55);box-shadow:0 10px 24px rgba(var(--shadow-rgb),.28);transition:box-shadow .3s,transform .3s}
+  .unot .unav .avimg{transition:width .5s cubic-bezier(.3,.7,.3,1.2),height .5s cubic-bezier(.3,.7,.3,1.2)}
+  .unot .unav{width:var(--av);height:var(--av);border-radius:50%;padding:4px;background:rgba(255,255,255,.55);box-shadow:0 10px 24px rgba(var(--shadow-rgb),.28);transition:box-shadow .3s,transform .3s,width .5s cubic-bezier(.3,.7,.3,1.2),height .5s cubic-bezier(.3,.7,.3,1.2)}
   .unot .unav .avimg{display:block;width:100%!important;height:100%!important;border-radius:50%;object-fit:cover}
   .unot .unseatav.turn .unav{background:#fff;box-shadow:0 0 0 3px var(--col),0 0 18px var(--col),0 0 36px var(--col);transform:scale(1.06)}
   .unot .unseatav.out .unav{filter:grayscale(1);opacity:.55}

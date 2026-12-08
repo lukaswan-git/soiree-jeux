@@ -186,7 +186,8 @@ window.UnoUI = ctx => {
       const fan = `<div class="unfanbox" style="width:${bw.toFixed(0)}px;height:${bh.toFixed(0)}px"><div class="unfan" style="--ov:${(-FW * .72).toFixed(1)}px;transform:translate(-50%,-50%) rotate(${rot.toFixed(1)}deg)">${Array.from({ length: k }, (_, i) => fanCard(i)).join("")}</div>${p.cards > k ? `<span class="unmore">+${p.cards - k}</span>` : ""}</div>`;
       // Ordi : à la place du paquet, le grand avatar du joueur (plus petit à plus de 4 joueurs), qui s'allume quand c'est son tour.
       if (!narrow()) {
-        const AV = Math.round(innerHeight * (many ? .1 : .13));
+        // L'avatar grossit avec le nombre de cartes du joueur (de 1 à 20 cartes : de 70 % à 115 % de la taille de base).
+        const AV = Math.round(innerHeight * (many ? .095 : .12) * (.7 + .45 * Math.min(20, Math.max(1, p.cards) - 1) / 19));
         return `<div class="unseat unseatav ${turn ? "turn" : ""} ${p.on ? "" : "off"} ${p.out ? "out" : ""}" data-seat="${esc(p.pid)}" data-ang="${ang}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%">
           <div class="unav" style="--av:${AV}px">${ctx.av(p.av, AV)}</div>
           <div class="unwho glass"><span><b>${esc(p.name)}</b><small>${p.out ? "<b>Éliminé</b>" : `<b class="unn">${p.cards}</b> carte${p.cards > 1 ? "s" : ""}`}${p.called && p.cards === 1 ? ' · <b class="unocall">UNO !</b>' : ""}</small></span></div>${catchBtn}</div>`;

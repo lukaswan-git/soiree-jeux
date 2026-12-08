@@ -173,7 +173,8 @@ window.UnoUI = ctx => {
       const turn = g.phase === "play" && g.turn === p.pid;
       const catchBtn = g.vuln === p.pid && g.inGame ? `<button class="btn sm uncatch" data-act="uncatch" data-id="${esc(p.pid)}">Contre-Uno !</button>` : "";
       // Éventail de dos de cartes tourné vers le centre ; sa boîte suit la rotation pour ne pas chevaucher le nom.
-      const k = Math.min(p.cards, narrow() ? 8 : 12), rot = narrow() ? 0 : ang - 90, FW = narrow() ? 26 : SZ().fan, fw = k ? FW + (k - 1) * (FW * .28) : 0, fh = FW * 1.5;
+      // À plus de 4 joueurs, les paquets des adversaires rapetissent pour laisser la roue à sa taille.
+      const many = g.players.length > 4, k = Math.min(p.cards, narrow() ? 8 : many ? 7 : 12), rot = narrow() ? 0 : ang - 90, FW = narrow() ? 26 : Math.round(SZ().fan * (many ? Math.max(.45, 2.6 / (g.players.length - 1)) : 1)), fw = k ? FW + (k - 1) * (FW * .28) : 0, fh = FW * 1.5;
       // Éventail (ordi) : un peu plus large et plus haut qu'une rangée droite, à cause de la rotation des cartes.
       const th = Math.max(0, k - 1) / 2 * 4 * Math.PI / 180, fwx = narrow() ? fw : fw + 3 * fh * Math.sin(th) + FW * .2, fhx = narrow() ? fh : fh + Math.max(0, k - 1) ** 2 * FW * .004 + FW * .12;
       const side = Math.abs(Math.sin(rot * Math.PI / 180)), bw = fwx * (1 - side) + fhx * side, bh = fhx * (1 - side) + fwx * side;
@@ -244,7 +245,8 @@ window.UnoUI = ctx => {
     const T = document.getElementById("untable");
     if (T && T.closest(".unot") && !narrow()) {
       // La roue prend toute la place libre : sous le joueur du haut, jusqu'à mordre sur la main.
-      const W0 = T.clientWidth, H0 = T.clientHeight, topSeat = T.querySelector(".unseat.row"), topH = topSeat ? topSeat.offsetHeight + 12 : 16;
+      // Place réservée en haut toujours la même (celle d'un joueur en face à 2 joueurs) : la roue garde sa taille quel que soit le nombre de joueurs.
+      const W0 = T.clientWidth, H0 = T.clientHeight, topH = Math.round(SZ().fan * 1.78) + 12;
       const R = Math.max(120, Math.min(W0 * .26, (H0 - topH - 10) / 2)), cy = topH + R;
       const wh = document.getElementById("unwheel"), cards = T.querySelector(".uncards");
       if (wh) { wh.style.width = 2 * R + "px"; wh.style.top = cy + "px"; }
@@ -267,7 +269,8 @@ window.UnoUI = ctx => {
       const W = T.clientWidth, H = T.clientHeight;
       T.querySelectorAll(".unseat").forEach(el => {
         const a = +el.dataset.ang * Math.PI / 180, w = el.offsetWidth / 2 + 4, h = el.offsetHeight / 2 + 4;
-        const x = W / 2 + (W / 2 - w) * Math.cos(a), y = H / 2 + (H / 2 - h) * Math.sin(a);
+        // Ordi : les joueurs du bas restent au-dessus de la barre d'action et du compteur de cartes.
+        const x = W / 2 + (W / 2 - w) * Math.cos(a), y = Math.min(H / 2 + (H / 2 - h) * Math.sin(a), narrow() ? Infinity : H - h - 40);
         el.style.left = x + "px"; el.style.top = y + "px";
       });
     }
@@ -344,10 +347,10 @@ window.UnoUI = ctx => {
     const g = s.game, timer = ctx.timerHTML(), mine = g.turn === s.me && g.phase === "play";
     const me = g.players.find(p => p.pid === s.me) || {};
     const unoBtn = g.inGame && g.hand && (g.hand.length === 1 ? !me.called : g.hand.length === 2 && mine && !me.called) ? `<button class="btn unobtn" data-act="uncall">UNO !</button>` : "";
-    if (pick && pick.need === "color") return `<div class="stackc"><b>Quelle couleur pour ton ${info(pick.card).v === "d4" ? "+4" : "Joker"} ?</b><div class="row">${["r", "y", "g", "b"].map(c => `<button class="uncolb" style="--c:${COL[c][0]}" data-act="uncolor" data-c="${c}">${COL[c][1]}</button>`).join("")}<button class="linkbtn" data-act="unpickno">Annuler</button></div></div>`;
-    if (pick && pick.need === "target") return `<div class="stackc"><b>Le 7 : avec qui échanges-tu ta main ?</b><div class="row">${g.players.filter(p => p.pid !== s.me && !p.out).map(p => `<button class="btn ghost" data-act="untarget" data-id="${esc(p.pid)}">${esc(p.name)} (${p.cards})</button>`).join("")}<button class="linkbtn" data-act="unpickno">Annuler</button></div></div>`;
+    if (pick && pick.need === "color") return `<div class="stackc unpop"><b>Quelle couleur pour ton ${info(pick.card).v === "d4" ? "+4" : "Joker"} ?</b><div class="row">${["r", "y", "g", "b"].map(c => `<button class="uncolb" style="--c:${COL[c][0]}" data-act="uncolor" data-c="${c}">${COL[c][1]}</button>`).join("")}<button class="linkbtn" data-act="unpickno">Annuler</button></div></div>`;
+    if (pick && pick.need === "target") return `<div class="stackc unpop"><b>Le 7 : avec qui échanges-tu ta main ?</b><div class="row">${g.players.filter(p => p.pid !== s.me && !p.out).map(p => `<button class="btn ghost" data-act="untarget" data-id="${esc(p.pid)}">${esc(p.name)} (${p.cards})</button>`).join("")}<button class="linkbtn" data-act="unpickno">Annuler</button></div></div>`;
     if (g.mustSpin === s.me) return `<div class="row">${timer}<b>Tourbillon !</b><button class="btn unspinbtn" data-act="unspin">Tourner la roue</button></div>`;
-    if (g.pickColor === s.me) return `<div class="stackc"><b>La roue te laisse choisir la couleur :</b><div class="row">${["r", "y", "g", "b"].map(c => `<button class="uncolb" style="--c:${COL[c][0]}" data-act="unpickcol" data-c="${c}">${COL[c][1]}</button>`).join("")}</div></div>`;
+    if (g.pickColor === s.me) return `<div class="stackc unpop"><b>La roue te laisse choisir la couleur :</b><div class="row">${["r", "y", "g", "b"].map(c => `<button class="uncolb" style="--c:${COL[c][0]}" data-act="unpickcol" data-c="${c}">${COL[c][1]}</button>`).join("")}</div></div>`;
     if (g.mustSpin) return `<div class="row">${timer}<b>${esc(nameOf(s, g.mustSpin))} doit tourner la roue…</b></div>`;
     if (!mine) return `<div class="row">${timer}<b>${g.inGame ? (g.auto ? esc(nameOf(s, g.turn)) + " pioche…" : "Au tour de " + esc(nameOf(s, g.turn))) : "Tu regardes la partie"}</b>${unoBtn}</div>`;
     let msg = "À toi de jouer", btns = "";
@@ -395,7 +398,9 @@ window.UnoUI = ctx => {
     const head = `<div class="wkhead"><div class="row"><span class="wkt-title">WAJIN UNO</span><span class="badge">Manche ${g.round} / ${g.rounds}</span><span class="badge">Partie ${esc(s.code)}</span></div><div class="row spills"><span class="small mut" style="font-weight:800;letter-spacing:2px">SCORES</span>${scorePills(s)}</div></div>`;
     if (g.phase === "roundEnd" || g.phase === "end") return head + roundEnd(s);
     const mine = g.inGame && g.hand ? `<div class="unmycount glass" aria-live="polite"><b>${g.hand.length}</b> carte${g.hand.length > 1 ? "s" : ""} en main</div>` : "";
-    return head + `<div class="wkt unot">${table(s)}<div class="actbar">${action(s)}</div>${mine}<div class="unmine">${hand(s)}</div></div>`;
+    // Choix de couleur (joker, roue) et cible du 7 : fenêtre au centre de la table (ordi), à la place de la barre d'action.
+    const act = action(s), pop = !narrow() && act.includes("unpop");
+    return head + `<div class="wkt unot">${table(s)}${pop ? `<div class="unpopwrap">${act}</div>` : `<div class="actbar">${act}</div>`}${mine}<div class="unmine">${hand(s)}</div></div>`;
   }
 
   // ---------- Clics ----------

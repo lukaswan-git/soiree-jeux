@@ -882,3 +882,14 @@ body.ingame .orb{animation-play-state:paused}
 .thchip.on::before{content:"✓ ";font-weight:900}
 .thchip:disabled{cursor:default}
 .thchip:disabled:not(.on){opacity:.35}
+
+/* Wajin Uno (ordi) : choix de couleur du joker (et cible du 7) en fenêtre au centre de la table */
+@media(min-width:821px){
+  .unot .unpopwrap{position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:rgba(var(--ink-rgb),.18);border-radius:inherit;animation:unpopbg .25s ease both}
+  .unot .unpop{background:rgba(255,255,255,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:26px;padding:22px 28px;box-shadow:0 24px 60px rgba(var(--ink-rgb),.3);text-align:center;justify-items:center;animation:unpopin .3s cubic-bezier(.3,.7,.3,1.2) both}
+  .unot .unpop>b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:26px;letter-spacing:.5px}
+  .unot .unpop .row{justify-content:center;gap:10px;flex-wrap:wrap}
+  .unot .unpop .uncolb{padding:14px 24px;font-size:16px}
+}
+@keyframes unpopbg{from{opacity:0}}
+@keyframes unpopin{from{opacity:0;transform:scale(.9)}}

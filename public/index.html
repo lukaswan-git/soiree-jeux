@@ -26,7 +26,17 @@
     <button data-act="bk" data-nav="bk"><span><i class="pre">Wajin </i>Bloks</span></button>
     <button data-act="uno" data-nav="uno"><span><i class="pre">Wajin </i>Uno</span></button>
   </nav>
-  <div class="row righthead"><button class="btn glass cta" data-act="imp">Créer une partie</button>
+  <div class="row righthead"><div class="ctawrap"><button class="btn glass cta" data-act="ctamenu" aria-haspopup="true" aria-expanded="false" aria-controls="ctamenu">Créer une partie <svg class="ctachev" viewBox="0 0 24 24" width="16" height="16" aria-hidden="true"><path d="M6 9l6 6 6-6" fill="none" stroke="currentColor" stroke-width="2.6" stroke-linecap="round" stroke-linejoin="round"/></svg></button>
+    <div class="ctamenu glass" id="ctamenu" role="menu" aria-label="Choisir le jeu">
+      <label for="ctapseudo" class="ctalbl">Ton pseudo</label>
+      <input type="text" id="ctapseudo" maxlength="16" autocomplete="off" placeholder="Ton pseudo">
+      <p class="ctalbl">Choisis le jeu</p>
+      <button role="menuitem" data-act="ctago" data-k="imp"><span class="n">01</span><b>L'Imposteur</b><small>3 à 10</small></button>
+      <button role="menuitem" data-act="ctago" data-k="wk"><span class="n">02</span><b>Wajin King</b><small>2 à 8</small></button>
+      <button role="menuitem" data-act="ctago" data-k="bk"><span class="n">03</span><b>Wajin Bloks</b><small>2 ou 4</small></button>
+      <button role="menuitem" data-act="ctago" data-k="uno"><span class="n">04</span><b>Wajin Uno</b><small>2 à 10</small></button>
+      <p class="ctaerr" hidden></p>
+    </div></div>
   <button class="iconbtn glass" data-act="menu" aria-label="Retour au menu" title="Retour au menu"><svg viewBox="0 0 24 24" width="22" height="22" aria-hidden="true"><path d="M3 11.2 12 4l9 7.2" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><path d="M5.5 9.5V20h4.5v-5.5h4V20h4.5V9.5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linejoin="round"/></svg></button></div>
 </header>
 

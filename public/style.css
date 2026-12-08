@@ -827,3 +827,24 @@ body.ingame .orb{animation-play-state:paused}
 @media(min-width:761px) and (max-width:1180px){.cta{display:none}}
 @media(min-width:1181px){.top{--side:340px}}
 @media(min-width:761px) and (max-width:1350px){.navpill .pre{display:none}}
+/* Menu déroulant « Créer une partie » (en-tête PC) : pseudo + choix du jeu, la partie est créée tout de suite. */
+.ctawrap{position:relative}
+.cta{display:inline-flex;align-items:center;gap:8px}
+.ctachev{transition:transform .35s var(--ease)}
+.cta[aria-expanded="true"] .ctachev{transform:rotate(180deg)}
+.ctamenu{position:absolute;top:calc(100% + 10px);right:0;width:300px;padding:14px;border-radius:24px;display:grid;gap:6px;background:rgba(var(--cream-rgb),.82);
+  backdrop-filter:blur(26px) saturate(160%);-webkit-backdrop-filter:blur(26px) saturate(160%);
+  opacity:0;visibility:hidden;transform:translateY(-8px) scale(.97);transform-origin:top right;transition:opacity .22s var(--ease),transform .3s var(--ease),visibility 0s .3s;z-index:40}
+.ctamenu.open{opacity:1;visibility:visible;transform:none;transition:opacity .22s var(--ease),transform .3s var(--ease),visibility 0s}
+.ctamenu .ctalbl{margin:4px 4px 0;font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.ctamenu input[type=text]{min-height:44px;margin-bottom:6px;background:rgba(255,255,255,.7)}
+:root[data-theme="lagon"] .ctamenu input[type=text]{background:rgba(255,255,255,.12)}
+.ctamenu button{display:grid;grid-template-columns:30px 1fr auto;align-items:center;gap:10px;width:100%;padding:11px 12px;border:0;border-radius:16px;background:transparent;color:var(--ink);font:inherit;text-align:left;cursor:pointer;transition:background .2s}
+.ctamenu button:hover,.ctamenu button:focus-visible{background:rgba(var(--ink-rgb),.08);outline:none}
+:root[data-theme="lagon"] .ctamenu{background:rgba(19,38,90,.86)}
+:root[data-theme="lagon"] .ctamenu button:hover,:root[data-theme="lagon"] .ctamenu button:focus-visible{background:rgba(255,255,255,.14)}
+.ctamenu .n{font-family:Anton,sans-serif;font-size:15px;color:var(--soft)}
+.ctamenu b{font-weight:800;font-size:15px}
+.ctamenu small{font-size:12px;color:var(--soft);white-space:nowrap}
+.ctamenu .ctaerr{margin:2px 4px 0;font-size:13px;font-weight:600;color:var(--bad)}
+@media (prefers-reduced-motion:reduce){.ctamenu,.ctamenu.open{transform:none}}

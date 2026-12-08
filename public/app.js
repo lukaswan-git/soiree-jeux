@@ -649,6 +649,8 @@ document.addEventListener("submit", e => {
 document.addEventListener("click", e => {
   const b = e.target.closest("[data-act]"); if (!b || b.type === "checkbox") return; const act = b.dataset.act; err = "";
   if (["leave", "lsetup", "olobby"].includes(act) || (act === "imp" && (mode === "local" || mode === "online"))) goBack = true;
+  if (act === "ctamenu") { ctaToggle(); return; }
+  if (act === "ctago") { ctaGo(b.dataset.k); return; }
   if (act === "menu") { leaveOnline(); mode = "hub"; render(); }
   if (act === "back") { if (mode !== "hub") { try { history.back(); } catch (x) { leaveOnline(); mode = "hub"; render(); } } }
   if (act === "rulesopen") { openRules(b.dataset.g); return; }
@@ -710,6 +712,38 @@ document.addEventListener("click", e => {
     render();
   }
 });
+// Menu « Créer une partie » de l'en-tête : on tape son pseudo, on choisit le jeu, et la partie est créée tout de suite.
+function ctaToggle(open) {
+  const m = $("#ctamenu"), btn = document.querySelector('[data-act="ctamenu"]'); if (!m) return;
+  if (open === undefined) open = !m.classList.contains("open");
+  if (open === m.classList.contains("open")) return;
+  m.classList.toggle("open", open); if (btn) btn.setAttribute("aria-expanded", open);
+  if (open) {
+    const i = $("#ctapseudo"); i.value = drafts.pseudo || ""; m.querySelector(".ctaerr").hidden = true;
+    setTimeout(() => (i.value.trim() ? m.querySelector("[data-act=ctago]") : i).focus(), 60);
+  }
+}
+function ctaGo(kind) {
+  const m = $("#ctamenu"), e = m.querySelector(".ctaerr"), i = $("#ctapseudo"), name = i.value.trim().slice(0, 16);
+  const say = t => { e.textContent = t; e.hidden = false; };
+  if (!name) { say("Choisis d'abord un pseudo."); i.focus(); return; }
+  if (!socket || !socket.connected) return say("Pas de connexion au serveur. Réessaie dans quelques secondes.");
+  drafts.pseudo = name; ctaToggle(false); leaveOnline(); err = "";
+  mode = kind; enter(null, kind === "imp" ? undefined : kind);
+}
+document.addEventListener("click", e => { if (!e.target.closest(".ctawrap")) ctaToggle(false); });
+document.addEventListener("input", e => { if (e.target.id === "ctapseudo") $("#ctamenu .ctaerr").hidden = true; });
+document.addEventListener("keydown", e => {
+  if (!e.target.closest || !e.target.closest(".ctawrap")) return;
+  if (e.key === "Escape") { ctaToggle(false); document.querySelector('[data-act="ctamenu"]').focus(); }
+  if (e.key === "Enter" && e.target.id === "ctapseudo") { e.preventDefault(); const f = $("#ctamenu [data-act=ctago]"); if (f) f.focus(); }
+  if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+    const l = [...document.querySelectorAll("#ctamenu [data-act=ctago]")], k = l.indexOf(document.activeElement);
+    e.preventDefault();
+    l[k < 0 ? 0 : (k + (e.key === "ArrowDown" ? 1 : l.length - 1)) % l.length].focus();
+  }
+});
+
 render();
 }
 

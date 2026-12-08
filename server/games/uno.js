@@ -172,7 +172,7 @@ function play(room, pid, id, extra) {
   let target = null;
   if (U.opts.sevenZero && v === "7" && U.order.length > 1) {
     target = extra && extra.target;
-    if (!U.order.includes(target) || target === pid) return "Choisis avec qui échanger ta main.";
+    if (!U.order.includes(target) || target === pid || (U.out && U.out[target])) return "Choisis avec qui échanger ta main.";
   }
   if (U.vuln && U.vuln !== pid) U.vuln = null;
   const prevColor = U.color;
@@ -190,8 +190,9 @@ function play(room, pid, id, extra) {
     say(U, `${name} échange sa main avec ${nameOf(room, target)}.`);
     fixUno(U, pid); fixUno(U, target);
   } else if (U.opts.sevenZero && v === "0") {
-    const hs = U.order.map(p => U.hands[p]), n = U.order.length;
-    U.order.forEach((p, i) => { U.hands[p] = hs[((i - U.dir) % n + n) % n]; });
+    // Seuls les joueurs encore dans la manche font tourner leurs mains (les éliminés à 25 cartes sont sautés).
+    const alive = U.order.filter(p => !(U.out && U.out[p])), hs = alive.map(p => U.hands[p]), n = alive.length;
+    alive.forEach((p, i) => { U.hands[p] = hs[((i - U.dir) % n + n) % n]; });
     say(U, "Toutes les mains tournent !");
     U.order.forEach(p => fixUno(U, p));
   }

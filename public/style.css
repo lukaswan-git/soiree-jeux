@@ -690,9 +690,9 @@ main:has(.unot){padding:4px clamp(6px,1.2vw,18px) 8px}
     transition:transform .38s cubic-bezier(.25,.8,.3,1.1)}
   /* La carte visée monte dans son bouton : la zone de survol ne bouge pas, donc pas de clignotement. */
   .unot .unhand .hc .uncard{transform-origin:50% 100%;transition:transform .24s cubic-bezier(.25,.8,.3,1.1)}
-  .unot .unhand.open .hc:hover .uncard,.unot .unhand .hc.can:focus-visible .uncard{transform:translateY(-34px) scale(1.14)}
-  .unot .unhand.open .hc.dim:hover .uncard{transform:translateY(-14px) scale(1.04)}
-  .unot .unhand .hc:hover,.unot .unhand .hc.can:focus-visible{z-index:50!important}
+  .unot .unhand.open .hc.cur .uncard,.unot .unhand .hc.can:focus-visible .uncard{transform:translateY(-34px) scale(1.14)}
+  .unot .unhand.open .hc.dim.cur .uncard{transform:translateY(-14px) scale(1.04)}
+  .unot .unhand.open .hc.cur,.unot .unhand .hc.can:focus-visible{z-index:50!important}
   /* Zone de survol de chaque carte prolongée vers le bas, pour garder la carte levée sous la souris. */
   .unot .unhand .hc::before{content:"";position:absolute;left:0;right:0;top:0;bottom:-90px}
   .unot .unhand .hc.can .uncard{box-shadow:0 0 0 3px #fff,0 8px 18px rgba(var(--ink-rgb),.25)}

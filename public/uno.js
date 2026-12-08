@@ -44,7 +44,7 @@ window.UnoUI = ctx => {
       ${small ? `<text x="224" y="344" text-anchor="end" font-size="13" font-weight="800" letter-spacing="2.4" fill="${col}" font-family="Plus Jakarta Sans,sans-serif">${(/^\d$/.test(v) ? COL[c][1] : NAME[v] + " · " + COL[c][1]).toUpperCase()}</text>` : ""}</svg>`;
   }
   const cardHTML = (id, o = {}) => `<div class="uncard ${o.cls || ""}" style="--w:${o.w || 96}px" role="img" aria-label="${esc(cardName(id))}">${cardSVG(id, o.w || 96, o.chosen)}</div>`;
-  const back = w => `<div class="uncard unback" style="--w:${w}px" aria-hidden="true"><svg class="unsvg" viewBox="0 0 240 360"><rect width="240" height="360" fill="#1F1B24"/><rect x="16" y="16" width="208" height="328" rx="18" fill="none" stroke="#F0B000" stroke-width="5" opacity=".9"/>
+  const back = (w, st = "") => `<div class="uncard unback" ${st ? "data-f " : ""}style="--w:${w}px${st}" aria-hidden="true"><svg class="unsvg" viewBox="0 0 240 360"><rect width="240" height="360" fill="#1F1B24"/><rect x="16" y="16" width="208" height="328" rx="18" fill="none" stroke="#F0B000" stroke-width="5" opacity=".9"/>
     <g transform="rotate(-28 120 180)"><text x="120" y="168" text-anchor="middle" font-size="44" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif">WAJIN</text><text x="120" y="232" text-anchor="middle" font-size="68" fill="#F0B000" font-family="Archivo Black,Anton,Impact,sans-serif">UNO</text></g></svg></div>`;
 
   // ---------- État local ----------
@@ -88,7 +88,7 @@ window.UnoUI = ctx => {
   // du joueur qui doit jouer, dans le sens du jeu. Le disque central prend la couleur demandée.
   const narrow = () => matchMedia("(max-width:820px)").matches;
   // Tailles calées sur la hauteur de l'écran : tout grandit sur un grand écran.
-  const SZ = () => { const h = innerHeight; return { fan: Math.round(Math.min(88, Math.max(46, h * .085))), hand: Math.round(Math.min(190, Math.max(92, h * .18))) }; };
+  const SZ = () => { const h = innerHeight; return { fan: Math.round(Math.min(108, Math.max(52, h * .1))), hand: Math.round(Math.min(150, Math.max(88, h * .15))) }; };
   const seatOf = () => narrow() ? { rx: .4, ry: .47 } : { rx: .43, ry: .44 };
   const WC = ["#E5484D", "#2F6FE0", "#F0B000", "#1FA36A"];
   // Rotation d'une carte de la défausse : les cartes s'empilent en tournant, en boucle.
@@ -117,6 +117,15 @@ window.UnoUI = ctx => {
     const [x0, y0] = pt(r1, a0), [x1, y1] = pt(r1, a1), [x2, y2] = pt(r0, a1), [x3, y3] = pt(r0, a0), big = a1 - a0 > 180 ? 1 : 0, f = v => v.toFixed(2);
     return `M${f(x0)},${f(y0)} A${r1},${r1} 0 ${big} 1 ${f(x1)},${f(y1)} L${f(x2)},${f(y2)} A${r0},${r0} 0 ${big} 0 ${f(x3)},${f(y3)} Z`;
   }
+  // Néon : l'angle ne fait que croître dans le sens du jeu, pour que la lueur glisse toujours vers le joueur suivant.
+  let neonA = null, neonKey = "";
+  function neonAngle(s) {
+    const g = s.game, t = seatAngle(s, g.turn) + 90, k = g.id + ":" + g.round;
+    if (neonA == null || neonKey !== k) { neonA = t; neonKey = k; return neonA; }
+    let d = ((t - neonA) % 360 + 360) % 360; if (g.dir < 0 && d) d -= 360;
+    if (d > 180 && g.dir > 0 && g.players.length === 2) d -= 360;
+    neonA += d; return neonA;
+  }
   function table(s) {
     const g = s.game, n = g.players.length, mine = g.turn === s.me && g.phase === "play", canDraw = mine && !g.drawn, sp = 360 / n;
     // Les cases de la roue, une par joueur. Version Wizz : les joueurs passent sur une bande extérieure fine,
@@ -134,7 +143,7 @@ window.UnoUI = ctx => {
         <circle r="${disc}" fill="var(--col)" class="undiscbg"/><circle r="${disc}" fill="url(#unshine)"/><defs><radialGradient id="unshine" cx=".4" cy=".35" r=".7"><stop offset="0" stop-color="#fff" stop-opacity=".45"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
         <circle r="${disc}" fill="none" stroke="#fff" stroke-width="2.5"/>
         <g id="unarrow" class="unarrow" ${wz ? "" : 'style="display:none"'}><path d="M-34,-5 L46,-5 L46,-11 L64,0 L46,11 L46,5 L-34,5 L-40,11 L-46,11 L-40,0 L-46,-11 L-40,-11 Z" fill="#E5484D" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><circle r="6" fill="#fff"/><circle r="3" fill="#211C27"/></g></svg>
-        <div class="unchevs">${chev}</div>${wav}</div>`;
+        <div class="unchevs">${chev}</div>${wav}<div class="unneon" aria-hidden="true"></div><div class="unneonhi" id="unneonhi" aria-hidden="true" style="--na:${neonAngle(s)}deg"></div></div>`;
     // Les joueurs autour de la roue (sauf moi : ma main est en dessous).
     const seats = g.players.filter(p => p.pid !== s.me).map(p => {
       const SEAT = seatOf(), ang = seatAngle(s, p.pid), a = ang * Math.PI / 180, x = 50 + SEAT.rx * 100 * Math.cos(a), y = (narrow() ? 47 : 50) + SEAT.ry * 100 * Math.sin(a);
@@ -142,8 +151,12 @@ window.UnoUI = ctx => {
       const catchBtn = g.vuln === p.pid && g.inGame ? `<button class="btn sm uncatch" data-act="uncatch" data-id="${esc(p.pid)}">Contre-Uno !</button>` : "";
       // Éventail de dos de cartes tourné vers le centre ; sa boîte suit la rotation pour ne pas chevaucher le nom.
       const k = Math.min(p.cards, narrow() ? 8 : 12), rot = narrow() ? 0 : ang - 90, FW = narrow() ? 26 : SZ().fan, fw = k ? FW + (k - 1) * (FW * .28) : 0, fh = FW * 1.5;
-      const side = Math.abs(Math.sin(rot * Math.PI / 180)), bw = fw * (1 - side) + fh * side, bh = fh * (1 - side) + fw * side;
-      const fan = `<div class="unfanbox" style="width:${bw.toFixed(0)}px;height:${bh.toFixed(0)}px"><div class="unfan" style="--ov:${(-FW * .72).toFixed(1)}px;transform:translate(-50%,-50%) rotate(${rot.toFixed(1)}deg)">${Array.from({ length: k }, () => back(FW)).join("")}</div>${p.cards > k ? `<span class="unmore">+${p.cards - k}</span>` : ""}</div>`;
+      // Éventail (ordi) : un peu plus large et plus haut qu'une rangée droite, à cause de la rotation des cartes.
+      const th = Math.max(0, k - 1) / 2 * 4 * Math.PI / 180, fwx = narrow() ? fw : fw + 3 * fh * Math.sin(th) + FW * .2, fhx = narrow() ? fh : fh + Math.max(0, k - 1) ** 2 * FW * .004 + FW * .12;
+      const side = Math.abs(Math.sin(rot * Math.PI / 180)), bw = fwx * (1 - side) + fhx * side, bh = fhx * (1 - side) + fwx * side;
+      // Ordi : les dos de cartes s'ouvrent en éventail (chaque carte tourne autour d'un point sous la main).
+      const fanned = !narrow(), mid = (k - 1) / 2, fanCard = i => back(FW, fanned ? `;--fi:${(i - mid).toFixed(2)};--fy:${(((i - mid) ** 2) * FW * .008).toFixed(1)}px` : "");
+      const fan = `<div class="unfanbox" style="width:${bw.toFixed(0)}px;height:${bh.toFixed(0)}px"><div class="unfan" style="--ov:${(-FW * .72).toFixed(1)}px;transform:translate(-50%,-50%) rotate(${rot.toFixed(1)}deg)">${Array.from({ length: k }, (_, i) => fanCard(i)).join("")}</div>${p.cards > k ? `<span class="unmore">+${p.cards - k}</span>` : ""}</div>`;
       return `<div class="unseat ${!narrow() && Math.abs(Math.sin(a)) > .75 ? "row" : ""} ${turn ? "turn" : ""} ${p.on ? "" : "off"}" data-seat="${esc(p.pid)}" data-ang="${ang}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%">${fan}
         <div class="unwho glass"><span><b>${esc(p.name)}</b><small>${p.out ? "<b>Éliminé</b>" : `${p.cards} carte${p.cards > 1 ? "s" : ""}`}${p.called && p.cards === 1 ? ' · <b class="unocall">UNO !</b>' : ""}</small></span></div>${catchBtn}</div>`;
     }).join("");
@@ -246,7 +259,7 @@ window.UnoUI = ctx => {
       // Éventail : serré au repos, il s'ouvre en grand quand la souris passe sur les cartes.
       const n = H.children.length, w = SZ().hand, W = H.clientWidth;
       H.style.setProperty("--sc", Math.min(w * .42, W * .42 / Math.max(1, n)).toFixed(1) + "px");
-      H.style.setProperty("--so", Math.min(w * .92, (W - 60 - w) / Math.max(1, n - 1)).toFixed(1) + "px");
+      H.style.setProperty("--so", Math.min(w * .8, (W - 60 - w) / Math.max(1, n - 1)).toFixed(1) + "px");
     } else if (H && H.children.length > 1) {
       const n = H.children.length, cw = H.children[0].offsetWidth, gaps = narrow() ? 0 : H.querySelectorAll(".catgap").length * 6, W = H.clientWidth - 8, gap = narrow() ? 4 : 8;
       let ov = Math.min(gap, (W - gaps - n * cw) / (n - 1));
@@ -355,7 +368,8 @@ window.UnoUI = ctx => {
     if (g.phase === "lobby") return lobby(s);
     const head = `<div class="wkhead"><div class="row"><span class="wkt-title">WAJIN UNO</span><span class="badge">Manche ${g.round} / ${g.rounds}</span><span class="badge">Partie ${esc(s.code)}</span></div><div class="row spills"><span class="small mut" style="font-weight:800;letter-spacing:2px">SCORES</span>${scorePills(s)}</div></div>`;
     if (g.phase === "roundEnd" || g.phase === "end") return head + roundEnd(s);
-    return head + `<div class="wkt unot">${table(s)}<div class="actbar">${action(s)}</div><div class="unmine">${hand(s)}</div></div>`;
+    const mine = g.inGame && g.hand ? `<div class="unmycount glass" aria-live="polite"><b>${g.hand.length}</b> carte${g.hand.length > 1 ? "s" : ""} en main</div>` : "";
+    return head + `<div class="wkt unot">${table(s)}<div class="actbar">${action(s)}</div>${mine}<div class="unmine">${hand(s)}</div></div>`;
   }
 
   // ---------- Clics ----------

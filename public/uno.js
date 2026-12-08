@@ -349,7 +349,7 @@ window.UnoUI = ctx => {
     const unoBtn = g.inGame && g.hand && (g.hand.length === 1 ? !me.called : g.hand.length === 2 && mine && !me.called) ? `<button class="btn unobtn" data-act="uncall">UNO !</button>` : "";
     if (pick && pick.need === "color") return `<div class="stackc unpop"><b>Quelle couleur pour ton ${info(pick.card).v === "d4" ? "+4" : "Joker"} ?</b><div class="row">${["r", "y", "g", "b"].map(c => `<button class="uncolb" style="--c:${COL[c][0]}" data-act="uncolor" data-c="${c}">${COL[c][1]}</button>`).join("")}<button class="linkbtn" data-act="unpickno">Annuler</button></div></div>`;
     if (pick && pick.need === "target") return `<div class="stackc unpop"><b>Le 7 : avec qui échanges-tu ta main ?</b><div class="row">${g.players.filter(p => p.pid !== s.me && !p.out).map(p => `<button class="btn ghost" data-act="untarget" data-id="${esc(p.pid)}">${esc(p.name)} (${p.cards})</button>`).join("")}<button class="linkbtn" data-act="unpickno">Annuler</button></div></div>`;
-    if (g.mustSpin === s.me) return `<div class="row">${timer}<b>Tourbillon !</b><button class="btn unspinbtn" data-act="unspin">Tourner la roue</button></div>`;
+    if (g.mustSpin === s.me) return `<div class="stackc unpop"><b>Tourbillon !</b><div class="row">${timer}<button class="btn unspinbtn" data-act="unspin">Tourner la roue</button></div></div>`;
     if (g.pickColor === s.me) return `<div class="stackc unpop"><b>La roue te laisse choisir la couleur :</b><div class="row">${["r", "y", "g", "b"].map(c => `<button class="uncolb" style="--c:${COL[c][0]}" data-act="unpickcol" data-c="${c}">${COL[c][1]}</button>`).join("")}</div></div>`;
     if (g.mustSpin) return `<div class="row">${timer}<b>${esc(nameOf(s, g.mustSpin))} doit tourner la roue…</b></div>`;
     if (!mine) return `<div class="row">${timer}<b>${g.inGame ? (g.auto ? esc(nameOf(s, g.turn)) + " pioche…" : "Au tour de " + esc(nameOf(s, g.turn))) : "Tu regardes la partie"}</b>${unoBtn}</div>`;
@@ -361,6 +361,8 @@ window.UnoUI = ctx => {
       btns = `<button class="btn" data-act="undraw">Piocher ${g.stack}</button>${g.canChallenge ? `<button class="btn ghost" data-act="unchal">Contester le +4</button>` : ""}`;
     } else if (g.drawn) { msg = "Joue la carte piochée ou passe"; btns = `<button class="btn ghost" data-act="unpass">Passer</button>`; }
     else if (!g.playable.length) { msg = "À toi de jouer"; btns = `<button class="btn" data-act="undraw">Piocher</button>`; }
+    // Un vrai choix (renvoyer ou piocher, contester, jouer la carte piochée ou passer) : fenêtre au centre, la main reste cliquable.
+    if (g.stack > 0 || g.drawn) return `<div class="stackc unpop free"><b>${msg}</b>${g.stack > 0 && g.playable.length ? '<span class="small mut">ou renvoie avec une carte de ta main</span>' : g.drawn ? '<span class="small mut">clique la carte piochée (★) dans ta main pour la jouer</span>' : ""}<div class="row">${timer}${btns}${unoBtn}</div></div>`;
     return `<div class="row">${timer}<b>${msg}</b>${btns}${unoBtn}</div>`;
   }
   // Sur téléphone, la dernière action s'affiche au-dessus de la barre d'action.
@@ -400,7 +402,7 @@ window.UnoUI = ctx => {
     const mine = g.inGame && g.hand ? `<div class="unmycount glass" aria-live="polite"><b>${g.hand.length}</b> carte${g.hand.length > 1 ? "s" : ""} en main</div>` : "";
     // Choix de couleur (joker, roue) et cible du 7 : fenêtre au centre de la table (ordi), à la place de la barre d'action.
     const act = action(s), pop = !narrow() && act.includes("unpop");
-    return head + `<div class="wkt unot">${table(s)}${pop ? `<div class="unpopwrap">${act}</div>` : `<div class="actbar">${act}</div>`}${mine}<div class="unmine">${hand(s)}</div></div>`;
+    return head + `<div class="wkt unot">${table(s)}${pop ? `<div class="unpopwrap ${act.includes("unpop free") ? "free" : ""}">${act}</div>` : `<div class="actbar">${act}</div>`}${mine}<div class="unmine">${hand(s)}</div></div>`;
   }
 
   // ---------- Clics ----------

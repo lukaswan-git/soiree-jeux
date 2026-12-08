@@ -886,6 +886,9 @@ body.ingame .orb{animation-play-state:paused}
 /* Wajin Uno (ordi) : choix de couleur du joker (et cible du 7) en fenêtre au centre de la table */
 @media(min-width:821px){
   .unot .unpopwrap{position:absolute;inset:0;z-index:60;display:grid;place-items:center;background:rgba(var(--ink-rgb),.18);border-radius:inherit;animation:unpopbg .25s ease both}
+  /* Choix où l'on peut aussi jouer une carte de sa main : pas de voile, les clics passent à côté de la fenêtre. */
+  .unot .unpopwrap.free{background:none;pointer-events:none}.unot .unpopwrap.free .unpop{pointer-events:auto}
+  .unot .unpop .timer{transform:scale(.8);margin:-6px}
   .unot .unpop{background:rgba(255,255,255,.92);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);border-radius:26px;padding:22px 28px;box-shadow:0 24px 60px rgba(var(--ink-rgb),.3);text-align:center;justify-items:center;animation:unpopin .3s cubic-bezier(.3,.7,.3,1.2) both}
   .unot .unpop>b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:26px;letter-spacing:.5px}
   .unot .unpop .row{justify-content:center;gap:10px;flex-wrap:wrap}
@@ -893,3 +896,12 @@ body.ingame .orb{animation-play-state:paused}
 }
 @keyframes unpopbg{from{opacity:0}}
 @keyframes unpopin{from{opacity:0;transform:scale(.9)}}
+
+/* Wajin Uno (ordi) : l'en-tête des scores reste sur une ligne (défile si besoin), pour que la table et la roue ne changent jamais de taille */
+@media(min-width:821px){
+  .card:has(.unot) .wkhead{flex-wrap:nowrap}
+  .card:has(.unot) .wkhead>.row:first-child{flex:none;flex-wrap:nowrap}
+  .card:has(.unot) .wkhead .spills{flex-wrap:nowrap;min-width:0;overflow-x:auto;scrollbar-width:none;justify-content:flex-start}
+  .card:has(.unot) .wkhead .spills::-webkit-scrollbar{display:none}
+  .card:has(.unot) .wkhead .spills>*{flex:none}
+}

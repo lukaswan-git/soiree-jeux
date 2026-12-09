@@ -186,9 +186,9 @@ window.UnoUI = ctx => {
       const fan = `<div class="unfanbox" style="width:${bw.toFixed(0)}px;height:${bh.toFixed(0)}px"><div class="unfan" style="--ov:${(-FW * .72).toFixed(1)}px;transform:translate(-50%,-50%) rotate(${rot.toFixed(1)}deg)">${Array.from({ length: k }, (_, i) => fanCard(i)).join("")}</div>${p.cards > k ? `<span class="unmore">+${p.cards - k}</span>` : ""}</div>`;
       // Ordi : à la place du paquet, le grand avatar du joueur (plus petit à plus de 4 joueurs), qui s'allume quand c'est son tour.
       if (!narrow()) {
-        // De 1 à 20 cartes : de 45 % à 180 % de la taille de base. Le joueur du haut reste sous la roue (taille plafonnée).
+        // De 1 à 20 cartes : de 80 % à 200 % de la taille de base. Le joueur du haut reste sous la roue (taille plafonnée).
         const top = Math.sin(a) < -.75, base = innerHeight * (many ? .085 : .1);
-        let AV = Math.round(base * (.45 + 1.35 * Math.min(20, Math.max(1, p.cards) - 1) / 19));
+        let AV = Math.round(base * (.8 + 1.2 * Math.min(20, Math.max(1, p.cards) - 1) / 19));
         // Un petit rond par carte restante, sur un ou plusieurs anneaux autour de l'avatar.
         const D = 7, GAP = 4, rings = av => { const out = []; let ring = 0, left = p.out ? 0 : p.cards;
           while (left > 0 && ring < 4) {
@@ -236,7 +236,7 @@ window.UnoUI = ctx => {
   function layoutChevs() {
     const T = document.getElementById("untable"); if (!T) return;
     T.querySelectorAll(".unchev").forEach((el, i) => {
-      const a = i * 15 + 7.5, [x, y] = pt(49.4, a);
+      const a = i * 15 + 7.5, [x, y] = pt(narrow() ? 49.4 : 54.6, a); // ordi : en dehors du néon, bien visibles
       el.style.left = (50 + x) + "%"; el.style.top = (50 + y) + "%";
       el.style.transform = `rotate(${a + 90 + (T.classList.contains("ccw") ? 180 : 0)}deg)`;
     });

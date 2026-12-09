@@ -926,3 +926,9 @@ body.ingame .orb{animation-play-state:paused}
   .unot .unseatav.turn .undot{background:var(--col);box-shadow:0 0 0 1.5px #fff,0 0 6px var(--col)}
   .unot .unseatav.ontop{flex-direction:row;gap:10px}
 }
+
+/* Wajin Uno (ordi) : grosses flèches blanches autour de la roue, qui défilent dans le sens du jeu */
+@media(min-width:821px){
+  .unot .unchev::before{left:-8px;top:-8px;width:13px;height:13px;border-top:4px solid #fff;border-right:4px solid #fff;border-radius:2px;filter:drop-shadow(0 0 2px rgba(var(--shadow-rgb),.7)) drop-shadow(0 0 6px var(--col));animation-name:unflow2}
+}
+@keyframes unflow2{0%,100%{opacity:.25}50%{opacity:1}}

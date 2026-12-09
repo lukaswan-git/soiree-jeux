@@ -172,6 +172,8 @@ window.UnoUI = ctx => {
         <circle r="${disc}" fill="none" stroke="#fff" stroke-width="2.5"/>
         <g id="unarrow" class="unarrow" ${wz ? "" : 'style="display:none"'}><path d="M-34,-5 L46,-5 L46,-11 L64,0 L46,11 L46,5 L-34,5 L-40,11 L-46,11 L-40,0 L-46,-11 L-40,-11 Z" fill="#E5484D" stroke="#fff" stroke-width="2.2" stroke-linejoin="round"/><circle r="6" fill="#fff"/><circle r="3" fill="#211C27"/></g></svg>
         <div class="unchevs">${chev}</div>${wav}<div class="unneon" aria-hidden="true"></div><div class="unneonhi" id="unneonhi" aria-hidden="true" style="--na:${neonAngle(s)}deg"></div></div>`;
+    // Ordi : nouvelle table vue en perspective (prototype).
+    if (!narrow()) return tableP(s, wheel);
     // Les joueurs autour de la roue (sauf moi : ma main est en dessous).
     const seats = g.players.filter(p => p.pid !== s.me).map(p => {
       const SEAT = seatOf(), ang = seatAngle(s, p.pid), a = ang * Math.PI / 180, x = 50 + SEAT.rx * 100 * Math.cos(a), y = (narrow() ? 47 : 50) + SEAT.ry * 100 * Math.sin(a);
@@ -214,6 +216,59 @@ window.UnoUI = ctx => {
     const pile = narrow() ? pileOf("l") : pileOf("l") + pileOf("r");
     return `<div class="untable ${g.dir < 0 ? "ccw" : ""}" id="untable" style="--col:${COL[g.color][0]}">${infoPanel(s)}${wheel}
       <div class="uncards"><div class="undisc" id="undisc">${stackCards}</div>${narrow() ? pile : ""}</div>${narrow() ? "" : pile}${seats}</div>`;
+  }
+  // ---------- Table en perspective (ordi) ----------
+  // Un sol de table vu de biais (lueur de la couleur demandée, grosses flèches courbes du sens du jeu),
+  // la défausse et la pioche au centre, et les adversaires autour avec leur main en éventail (dos de cartes).
+  function arrowPath(a0, a1, rIn, rOut) {
+    const P = (r, a) => pt(r, a).map(v => v.toFixed(2)).join(","), mid = (rIn + rOut) / 2, w = rOut - rIn, big = Math.abs(a1 - a0) > 180 ? 1 : 0;
+    return `M${P(rOut, a0)} A${rOut},${rOut} 0 ${big} 1 ${P(rOut, a1)} L${P(rOut + w * .75, a1)} L${P(mid, a1 + 16)} L${P(rIn - w * .75, a1)} L${P(rIn, a1)} A${rIn},${rIn} 0 ${big} 0 ${P(rIn, a0)} Z`;
+  }
+  function floorSVG() {
+    const facets = Array.from({ length: 16 }, (_, i) => { const a = i * 22.5, [x1, y1] = pt(98, a), [x2, y2] = pt(98, a + 11.25); return `<path d="M0,0 L${x1.toFixed(1)},${y1.toFixed(1)} L${x2.toFixed(1)},${y2.toFixed(1)} Z"/>`; }).join("");
+    const arrow = (a0, a1, i) => `<path d="${arrowPath(a0, a1, 63, 75)}" fill="url(#unarg${i})"/>`;
+    const grad = (i, a0, a1) => { const [x0, y0] = pt(70, a0), [x1, y1] = pt(70, a1); return `<linearGradient id="unarg${i}" gradientUnits="userSpaceOnUse" x1="${x0.toFixed(1)}" y1="${y0.toFixed(1)}" x2="${x1.toFixed(1)}" y2="${y1.toFixed(1)}"><stop offset="0" stop-color="#fff" stop-opacity="0"/><stop offset=".55" stop-color="#fff" stop-opacity=".75"/><stop offset="1" stop-color="#fff"/></linearGradient>`; };
+    return `<svg viewBox="-100 -100 200 200" aria-hidden="true"><defs>
+      <radialGradient id="unglow"><stop offset="0" style="stop-color:var(--col)" stop-opacity=".95"/><stop offset=".45" style="stop-color:var(--col)" stop-opacity=".45"/><stop offset="1" style="stop-color:var(--col)" stop-opacity="0"/></radialGradient>
+      <radialGradient id="unglow2"><stop offset="0" stop-color="#fff" stop-opacity=".75"/><stop offset=".5" stop-color="#fff" stop-opacity=".18"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient>
+      ${grad(0, 125, 235)}${grad(1, 305, 415)}</defs>
+      <circle r="99" fill="url(#unglow)" class="unfglow"/><circle r="60" fill="url(#unglow2)"/>
+      <g fill="#fff" opacity=".07">${facets}</g>
+      <circle r="96" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.2"/><circle r="91" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width=".8" stroke-dasharray="2 3"/>
+      <g class="unarrows">${arrow(125, 235, 0)}${arrow(305, 415, 1)}</g></svg>`;
+  }
+  // Place d'un adversaire sur la table : réparti en arc de la gauche à la droite en passant par le haut, dans l'ordre du jeu.
+  function seatPhi(s, pid) {
+    const ids = s.game.players.map(p => p.pid), n = ids.length, me = ids.includes(s.me) ? ids.indexOf(s.me) : -1;
+    const k = me < 0 ? ids.indexOf(pid) : ((ids.indexOf(pid) - me) % n + n) % n - 1, m = me < 0 ? n : n - 1;
+    return 150 + (k + .5) / m * 240;
+  }
+  function seatP(s, p) {
+    const g = s.game, many = g.players.length > 4, ang = seatAngle(s, p.pid), phi = seatPhi(s, p.pid), a = phi * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+    const side = c < -.35 ? "l" : c > .35 ? "r" : "t", turn = g.phase === "play" && g.turn === p.pid;
+    // Plus le joueur est loin (haut de la table), plus sa main est petite.
+    const FW = Math.round(innerHeight * (many ? .078 : .098) * (1 + .28 * sn)), k = Math.min(p.cards, many ? 9 : 12), mid = (k - 1) / 2;
+    const fan = Array.from({ length: k }, (_, i) => back(FW, `;--fi:${(i - mid).toFixed(2)};--fy:${(((i - mid) ** 2) * FW * .006).toFixed(1)}px`)).join("");
+    // Avatar : il grossit avec le nombre de cartes, avec un petit rond par carte (plus petit qu'avant : l'éventail montre déjà la main).
+    let AV = avSize(innerHeight * (many ? .05 : .058), p.cards), R = dotRings(p.out ? 0 : p.cards, AV);
+    while (AV + 2 * R.ext > innerHeight * (many ? .13 : .16) && AV > 24) { AV -= 3; R = dotRings(p.out ? 0 : p.cards, AV); }
+    const catchBtn = g.vuln === p.pid && g.inGame ? `<button class="btn sm uncatch" data-act="uncatch" data-id="${esc(p.pid)}">Contre-Uno !</button>` : "";
+    return `<div class="unseat unseatp ${side} ${turn ? "turn" : ""} ${p.on ? "" : "off"} ${p.out ? "out" : ""}" data-seat="${esc(p.pid)}" data-ang="${ang}" data-phi="${phi}" style="--fw:${FW}px">
+      <div class="untag"><div class="unav" style="--av:${AV}px;--ext:${R.ext}px">${ctx.av(p.av, AV)}${R.dots.join("")}</div>
+        <div class="untagl"><b>${esc(p.name)}</b><span>${p.out ? "Éliminé" : `<b class="unn">${p.cards}</b> carte${p.cards > 1 ? "s" : ""}`}${p.called && p.cards === 1 ? ' · <b class="unocall">UNO !</b>' : ""}</span></div></div>
+      <div class="unfanp"><div class="unfan" style="--ov:${(-FW * (k > 8 ? .78 : .7)).toFixed(1)}px">${fan}</div>${p.cards > k ? `<span class="unmore">+${p.cards - k}</span>` : ""}</div>${catchBtn}</div>`;
+  }
+  function tableP(s, wheel) {
+    const g = s.game, mine = g.turn === s.me && g.phase === "play", canDraw = mine && !g.drawn;
+    const seats = g.players.filter(p => p.pid !== s.me).map(p => seatP(s, p)).join("");
+    const base = g.pile - g.under.length - 1;
+    const stackCards = g.under.map((c, i) => `<div class="unpc" style="transform:rotate(${pileRot(base + i)}deg) translate(${(Math.sin(base + i) * 9).toFixed(1)}px,${(Math.cos((base + i) * 1.7) * 6).toFixed(1)}px)">${cardHTML(c, { w: 96 })}</div>`).join("")
+      + `<div class="unpc untop" id="untop" style="--r:${pileRot(g.pile - 1)}deg">${cardHTML(g.top, { w: 96, chosen: info(g.top).c === "w" ? g.color : null })}</div>`;
+    const spinning = !!g.wheel && (g.mustSpin || fxLock > Date.now());
+    const pile = `<button class="unpile l" data-act="undraw" data-side="l" ${canDraw ? "" : "disabled"} aria-label="Piocher"><span class="undeck">${back(84)}${back(84)}${back(84)}</span><span class="small">${g.stack > 0 && mine ? `Piocher ${g.stack}` : canDraw ? "Piocher" : "Pioche"} · ${g.deck}</span></button>`;
+    return `<div class="untable persp ${g.dir < 0 ? "ccw" : ""} ${spinning ? "spin" : ""} ${g.wheel ? "wz" : ""}" id="untable" style="--col:${COL[g.color][0]}">${infoPanel(s)}
+      <div class="unfloor" id="unfloor">${floorSVG()}</div>${wheel}
+      <div class="uncards"><div class="undisc" id="undisc">${stackCards}</div></div>${pile}${seats}</div>`;
   }
   function infoPanel(s) {
     const g = s.game;
@@ -265,7 +320,8 @@ window.UnoUI = ctx => {
   function fit() {
     // Les joueurs sont posés sur une ellipse qui épouse les bords de la table, sans jamais en sortir.
     const T = document.getElementById("untable");
-    if (T && T.closest(".unot") && !narrow()) {
+    if (T && T.closest(".unot") && T.classList.contains("persp")) fitP(T);
+    else if (T && T.closest(".unot") && !narrow()) {
       // La roue prend toute la place libre : sous le joueur du haut, jusqu'à mordre sur la main.
       // Place réservée en haut toujours la même (celle d'un joueur en face à 2 joueurs) : la roue garde sa taille quel que soit le nombre de joueurs.
       const W0 = T.clientWidth, H0 = T.clientHeight, topH = Math.round(SZ().fan * 1.78) + 12;
@@ -290,7 +346,7 @@ window.UnoUI = ctx => {
       if (wh) { wh.style.width = 2 * R + "px"; wh.style.top = cy + "px"; }
       if (cards) cards.style.top = cy + "px";
     }
-    if (T && T.closest(".unot")) {
+    if (T && T.closest(".unot") && !T.classList.contains("persp")) {
       const W = T.clientWidth, H = T.clientHeight;
       T.querySelectorAll(".unseat").forEach(el => {
         const a = +el.dataset.ang * Math.PI / 180, w = el.offsetWidth / 2 + 4, h = el.offsetHeight / 2 + 4;
@@ -320,20 +376,38 @@ window.UnoUI = ctx => {
       if (over > 0) { ov -= over / (n - 1); H.style.setProperty("--ov", ov.toFixed(1) + "px"); }
     }
   }
+  // Table en perspective : le sol au centre, un peu au-dessus du milieu (la main déborde en bas), les adversaires sur une ellipse autour.
+  function fitP(T) {
+    const W = T.clientWidth, H = T.clientHeight, cx = W / 2, cy = H * .54;
+    const D = Math.min(W * .6, H * 1.35), F = document.getElementById("unfloor");
+    if (F) { F.style.width = D + "px"; F.style.height = D + "px"; F.style.top = cy + "px"; }
+    const cards = T.querySelector(".uncards"), cs = Math.round(Math.min(H * .2, 150));
+    if (cards) { cards.style.top = (cy - cs * .1) + "px"; cards.style.setProperty("--cs", cs + "px"); }
+    T.style.setProperty("--ps", Math.round(cs * .82) + "px");
+    const P = T.querySelector(".unpile"); if (P) { P.style.top = (cy - cs * .05) + "px"; P.style.left = (cx - cs * 1.4) + "px"; }
+    const wh = document.getElementById("unwheel"); if (wh) { const R = Math.min(H * .36, W * .22); wh.style.width = 2 * R + "px"; wh.style.top = cy + "px"; }
+    const UO = T.closest(".unot"); if (UO) UO.style.setProperty("--wtop", Math.max(10, cy - cs * 1.4) + "px");
+    T.querySelectorAll(".unseatp").forEach(el => {
+      const a = +el.dataset.phi * Math.PI / 180, w = el.offsetWidth / 2 + 10 + (Math.abs(Math.cos(a)) > .5 ? parseFloat(el.style.getPropertyValue("--fw")) * .35 : 0), h = el.offsetHeight / 2 + 6, c = Math.cos(a), sn = Math.sin(a);
+      // Les côtés restent dans la table, le joueur du haut colle au bord haut.
+      const x = cx + (W / 2 - w) * c, y = Math.min(h + (cy - h) * (1 + sn) - H * .04, H - h - 150);
+      el.style.left = x + "px"; el.style.top = y + "px";
+    });
+  }
   // Version Wizz : la flèche fait plusieurs tours et s'arrête sur la case tirée, qui s'allume ; puis elle revient au joueur.
   let spinSeen = null;
   function spinFx(g) {
     const n = g.wheel.length, seg = g.spin.seg, target = FX0 + seg * 360 / n;
     cancelAnimationFrame(raf);
     const from = ptrAng == null ? target : ptrAng, d = 3 * 360 + (((target - from) % 360) + 360) % 360, t0 = performance.now(), dur = 2600;
-    fxLock = Date.now() + dur + 1800; fxOn = null;
+    fxLock = Date.now() + dur + 1800; fxOn = null; const TT = document.getElementById("untable"); if (TT) TT.classList.add("spin");
     const step = now => {
       const t = Math.min(1, (now - t0) / dur); ptrAng = from + d * (1 - Math.pow(1 - t, 3)); placePtr(ptrAng);
       if (t < 1) raf = requestAnimationFrame(step);
       else { ptrAng = ((target % 360) + 360) % 360; fxOn = { seg, until: Date.now() + 1800 }; const el = document.querySelector(`.unfx[data-fx="${seg}"]`); if (el) el.classList.add("on"); }
     };
     raf = requestAnimationFrame(step);
-    setTimeout(() => { fxLock = 0; document.querySelectorAll(".unfx.on").forEach(e => e.classList.remove("on")); }, dur + 1850);
+    setTimeout(() => { fxLock = 0; document.querySelectorAll(".unfx.on").forEach(e => e.classList.remove("on")); const T = document.getElementById("untable"); if (T) T.classList.remove("spin"); }, dur + 1850);
   }
   function after() {
     const s = S(), g = s && s.game;

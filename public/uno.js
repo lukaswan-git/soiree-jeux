@@ -188,19 +188,14 @@ window.UnoUI = ctx => {
       if (!narrow()) {
         // De 1 à 20 cartes : de 80 % à 200 % de la taille de base. Le joueur du haut reste sous la roue (taille plafonnée).
         const top = Math.sin(a) < -.75, base = innerHeight * (many ? .085 : .1);
-        let AV = Math.round(base * (.8 + 1.2 * Math.min(20, Math.max(1, p.cards) - 1) / 19));
-        // Un petit rond par carte restante, sur un ou plusieurs anneaux autour de l'avatar.
-        const D = 7, GAP = 4, rings = av => { const out = []; let ring = 0, left = p.out ? 0 : p.cards;
-          while (left > 0 && ring < 4) {
-            const r = av / 2 + 8 + ring * (D + GAP), cap = Math.max(6, Math.floor(2 * Math.PI * r / (D + GAP))), m = Math.min(left, cap);
-            for (let j = 0; j < m; j++) { const t = (-90 + j * 360 / cap) * Math.PI / 180; out.push(`<i class="undot" style="left:${(av / 2 + r * Math.cos(t)).toFixed(1)}px;top:${(av / 2 + r * Math.sin(t)).toFixed(1)}px"></i>`); }
-            left -= m; ring++;
-          }
-          return { dots: out, ext: ring ? 8 + ring * (D + GAP) : 0 }; };
+        let AV = avSize(base, p.cards);
+        const rings = av => dotRings(p.out ? 0 : p.cards, av);
         let R0 = rings(AV);
         // Le joueur du haut doit tenir au-dessus de la roue : on réduit son avatar si besoin.
         const lim = Math.round(SZ().fan * 1.78);
         while (top && AV + 2 * R0.ext > lim && AV > 28) { AV -= 4; R0 = rings(AV); }
+        // À plus de 4 joueurs, deux voisins chargés ne doivent pas se chevaucher : diamètre total plafonné.
+        while (many && AV + 2 * R0.ext > innerHeight * .18 && AV > 28) { AV -= 4; R0 = rings(AV); }
         const dots = R0.dots, ext = R0.ext;
         return `<div class="unseat unseatav ${top ? "ontop" : ""} ${turn ? "turn" : ""} ${p.on ? "" : "off"} ${p.out ? "out" : ""}" data-seat="${esc(p.pid)}" data-ang="${ang}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%">
           <div class="unav" style="--av:${AV}px;--ext:${ext}px">${ctx.av(p.av, AV)}${dots.join("")}</div>
@@ -421,12 +416,33 @@ window.UnoUI = ctx => {
       <div class="scroll"><table class="rtable"><thead><tr><th></th><th>Joueur</th><th>Cartes restantes</th><th>Manche</th><th>Total</th></tr></thead><tbody>${rows}</tbody></table></div>
       <div class="row" style="margin-top:14px">${end ? "" : ctx.timerHTML()}${btns}</div></div>`;
   }
+  // Un petit rond par carte restante, sur un ou plusieurs anneaux autour d'un avatar de taille av.
+  function dotRings(cards, av) {
+    const D = 7, GAP = 4, out = []; let ring = 0, left = cards;
+    while (left > 0 && ring < 4) {
+      const r = av / 2 + 8 + ring * (D + GAP), cap = Math.max(6, Math.floor(2 * Math.PI * r / (D + GAP))), m = Math.min(left, cap);
+      for (let j = 0; j < m; j++) { const t = (-90 + j * 360 / cap) * Math.PI / 180; out.push(`<i class="undot" style="left:${(av / 2 + r * Math.cos(t)).toFixed(1)}px;top:${(av / 2 + r * Math.sin(t)).toFixed(1)}px"></i>`); }
+      left -= m; ring++;
+    }
+    return { dots: out, ext: ring ? 8 + ring * (D + GAP) : 0 };
+  }
+  // Taille d'un avatar : de 80 % (1 carte) à 200 % (20 cartes) de la taille de base.
+  const avSize = (base, cards) => Math.round(base * (.8 + 1.2 * Math.min(20, Math.max(1, cards) - 1) / 19));
   function game(s) {
     const g = s.game;
     if (g.phase === "lobby") return lobby(s);
     const head = `<div class="wkhead"><div class="row"><span class="wkt-title">WAJIN UNO</span><span class="badge">Manche ${g.round} / ${g.rounds}</span><span class="badge">Partie ${esc(s.code)}</span></div><div class="row spills"><span class="small mut" style="font-weight:800;letter-spacing:2px">SCORES</span>${scorePills(s)}</div></div>`;
     if (g.phase === "roundEnd" || g.phase === "end") return head + roundEnd(s);
-    const mine = g.inGame && g.hand ? `<div class="unmycount glass" aria-live="polite"><b>${g.hand.length}</b> carte${g.hand.length > 1 ? "s" : ""} en main</div>` : "";
+    const count = g.inGame && g.hand ? `<div class="unmycount glass" aria-live="polite"><b>${g.hand.length}</b> carte${g.hand.length > 1 ? "s" : ""} en main</div>` : "";
+    // Ordi : mon avatar, avec le même visuel que les adversaires (taille selon mes cartes + un rond par carte).
+    const meP = g.players.find(p => p.pid === s.me);
+    let mine = count;
+    if (count && meP && !narrow()) {
+      let AV = avSize(innerHeight * .085, g.hand.length), R = dotRings(g.hand.length, AV);
+      // Il doit tenir dans le coin, sous le joueur du bas à droite.
+      while (AV + 2 * R.ext > innerHeight * (g.players.length > 4 ? .17 : .24) && AV > 28) { AV -= 4; R = dotRings(g.hand.length, AV); }
+      mine = `<div class="unmyav ${g.players.length > 4 ? "row" : ""} ${g.phase === "play" && g.turn === s.me ? "turn" : ""}"><div class="unav" style="--av:${AV}px;--ext:${R.ext}px">${ctx.av(meP.av, AV)}${R.dots.join("")}</div>${count}</div>`;
+    }
     // Choix de couleur (joker, roue) et cible du 7 : fenêtre au centre de la table (ordi), à la place de la barre d'action.
     const act = action(s), pop = !narrow() && act.includes("unpop");
     return head + `<div class="wkt unot">${table(s)}${pop ? `<div class="unpopwrap ${act.includes("unpop free") ? "free" : ""}">${act}</div>` : `<div class="actbar">${act}</div>`}${mine}<div class="unmine">${hand(s)}</div></div>`;

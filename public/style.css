@@ -932,3 +932,11 @@ body.ingame .orb{animation-play-state:paused}
   .unot .unchev::before{left:-8px;top:-8px;width:13px;height:13px;border-top:4px solid #fff;border-right:4px solid #fff;border-radius:2px;filter:drop-shadow(0 0 2px rgba(var(--shadow-rgb),.7)) drop-shadow(0 0 6px var(--col));animation-name:unflow2}
 }
 @keyframes unflow2{0%,100%{opacity:.25}50%{opacity:1}}
+/* Wajin Uno (ordi) : mon avatar en bas à droite, même visuel que les adversaires */
+@media(min-width:821px){
+  .unot .unmyav{position:absolute;right:calc(64px - var(--unox,22px));bottom:12px;z-index:8;display:flex;flex-direction:column;align-items:center;gap:6px;pointer-events:none}
+  .unot .unmyav .unmycount{position:static}
+  .unot .unmyav.row{flex-direction:row;align-items:flex-end;gap:10px}
+  .unot .unmyav.turn .unav{background:#fff;box-shadow:0 0 0 3px var(--col),0 0 18px var(--col),0 0 36px var(--col);transform:scale(1.06)}
+  .unot .unmyav.turn .undot{background:var(--col);box-shadow:0 0 0 1.5px #fff,0 0 6px var(--col)}
+}

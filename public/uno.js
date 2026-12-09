@@ -51,6 +51,7 @@ window.UnoUI = ctx => {
     <g transform="rotate(-28 120 180)"><text x="120" y="168" text-anchor="middle" font-size="44" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif">WAJIN</text><text x="120" y="232" text-anchor="middle" font-size="68" fill="#F0B000" font-family="Archivo Black,Anton,Impact,sans-serif">UNO</text></g></svg></div>`;
 
   // ---------- État local ----------
+  let keepSel = []; // cartes choisies à garder (case « tout poser sauf 2 »)
   let peekSeen = null, peekT = 0; // jeu regardé (case de la roue) : fenêtre fermée par le joueur ou à la fin du temps
   let pick = null; // carte en attente d'un choix : { card, need: "color" | "target" }
   // Main en éventail (ordi) : elle s'ouvre quand la souris touche une carte et reste ouverte tant que la souris
@@ -138,7 +139,7 @@ window.UnoUI = ctx => {
     if (k === "d2") return T("+2", 9);
     if (k === "d6") return T("+6", 9);
     if (k === "d10") return T("+10", 7.5);
-    if (k === "race") return T("UNO", 5.6);
+    if (k === "race") return `<g pointer-events="none" font-family="Archivo Black,Anton,Impact,sans-serif" text-anchor="middle" fill="#fff"><text x="${x.toFixed(1)}" y="${(y - 1.6 * sc).toFixed(1)}" font-size="${5.4 * sc}">UNO</text><text x="${x.toFixed(1)}" y="${(y + 4.4 * sc).toFixed(1)}" font-size="${5.4 * sc}">WIZZ</text></g>`;
     // Pioche jusqu'à une couleur : une carte de cette couleur avec un point d'interrogation.
     if (k === "untilb" || k === "untilr") return g(`<rect x="-4.6" y="-6.4" width="9.2" height="12.8" rx="1.8" fill="${k === "untilb" ? "#2F6FE0" : "#E5484D"}" stroke="#fff" stroke-width="1.3"/>`) + T("?", 7);
     // Pose tout sauf 2 : deux cartes gardées et une flèche vers le bas.
@@ -459,7 +460,7 @@ window.UnoUI = ctx => {
     fit(); requestAnimationFrame(fit); layoutChevs();
     // Ordi : à mon tour, la main se lève toute seule (comme si la souris était dessus) et reste levée jusqu'à la fin du tour.
     // Elle reste baissée tant que la roue Wizz est à l'écran (elle cacherait le repère).
-    const myTurn = !!(g && g.phase === "play" && g.turn === s.me && g.inGame && !narrow() && !g.mustSpin && !g.spinWait && !g.race && !g.pickPeek && fxLock < Date.now() && !(g.spin && spinSeen !== null && g.spin.n !== spinSeen));
+    const myTurn = !!(g && g.phase === "play" && g.turn === s.me && g.inGame && !narrow() && !g.mustSpin && !g.spinWait && !g.race && !g.pickPeek && !g.pickKeep && !g.pickNum && fxLock < Date.now() && !(g.spin && spinSeen !== null && g.spin.n !== spinSeen));
     if (myTurn && !wasMine) setOpen(true);
     else if (!myTurn && wasMine && !(handEl() && handEl().matches(":hover"))) setOpen(false);
     wasMine = myTurn;
@@ -500,11 +501,23 @@ window.UnoUI = ctx => {
     if (pick && pick.need === "target") return `<div class="stackc unpop"><b>7 échange : avec qui échanges-tu ta main ?</b><div class="row">${g.players.filter(p => p.pid !== s.me && !p.out).map(p => `<button class="btn ghost" data-act="untarget" data-id="${esc(p.pid)}">${esc(p.name)} (${p.cards})</button>`).join("")}<button class="btn" data-act="untarget" data-id="keep">Garder mon jeu</button><button class="linkbtn" data-act="unpickno">Annuler</button></div></div>`;
     // Uno Wizz : tout le monde appuie, le dernier pioche 4.
     if (g.spinWait) return `<div class="row">${timer}<b>La roue tourne…</b></div>`;
-    if ((g.race || g.pickPeek) && (spinEnd > Date.now() || (g.spin && spinSeen !== null && g.spin.n !== spinSeen))) return `<div class="row">${timer}<b>La roue tourne…</b></div>`;
+    if ((g.race || g.pickPeek || g.pickKeep || g.pickNum) && (spinEnd > Date.now() || (g.spin && spinSeen !== null && g.spin.n !== spinSeen))) return `<div class="row">${timer}<b>La roue tourne…</b></div>`;
     if (g.race && g.inGame && !me.out) {
       const done = g.race.pressed.includes(s.me);
       return `<div class="stackc unpop unrace"><b>UNO WIZZ !</b><span class="small mut">Le dernier à appuyer pioche 4 cartes.</span><div class="row">${done ? `<b>C'est bon, tu as appuyé !</b>` : `<button class="btn unobtn unracebtn" data-act="unrace">UNO !</button>`}</div></div>`;
     }
+    // Tout poser sauf 2 : je choisis les 2 cartes que je garde.
+    if (g.pickKeep === s.me) {
+      const sel = keepSel.filter(c => (g.hand || []).includes(c));
+      return `<div class="stackc unpop unkeep"><b>Choisis les 2 cartes que tu gardes</b><span class="small mut">Toutes les autres sont posées.</span><div class="unpeekcards">${(g.hand || []).map(c => `<button class="unkeepc ${sel.includes(c) ? "on" : ""}" data-act="unkeepc" data-card="${esc(c)}" aria-pressed="${sel.includes(c)}">${cardHTML(c, { w: 64 })}</button>`).join("")}</div><div class="row">${timer}<button class="btn" data-act="unkeepok" ${sel.length === 2 ? "" : "disabled"}>Garder ces 2 cartes</button></div></div>`;
+    }
+    // Même chiffre : je choisis le chiffre ; chaque bouton montre combien de cartes partent.
+    if (g.pickNum === s.me) {
+      const cnt = {}; (g.hand || []).forEach(c => { const v = info(c).v; if (/^\d$/.test(v)) cnt[v] = (cnt[v] || 0) + 1; });
+      return `<div class="stackc unpop"><b>Quel chiffre poses-tu ?</b><span class="small mut">Toutes tes cartes de ce chiffre sont posées.</span><div class="row">${timer}${Object.keys(cnt).sort().map(v => `<button class="btn ghost unnumb" data-act="unnum" data-n="${v}"><b>${v}</b> <span class="small">× ${cnt[v]}</span></button>`).join("")}</div></div>`;
+    }
+    if (g.pickNum) return `<div class="row">${timer}<b>${esc(nameOf(s, g.pickNum))} choisit le chiffre à poser…</b></div>`;
+    if (g.pickKeep) return `<div class="row">${timer}<b>${esc(nameOf(s, g.pickKeep))} choisit les 2 cartes qu'il garde…</b></div>`;
     if (g.pickPeek === s.me) return `<div class="stackc unpop"><b>De quel joueur veux-tu voir le jeu ?</b><div class="row">${g.players.filter(p => p.pid !== s.me && !p.out).map(p => `<button class="btn ghost" data-act="unpeek" data-id="${esc(p.pid)}">${esc(p.name)} (${p.cards})</button>`).join("")}</div></div>`;
     if (g.peek && peekSeen !== g.peek.n) return `<div class="stackc unpop free unpeekv"><b>Le jeu de ${esc(g.peek.name)}</b><div class="unpeekcards">${g.peek.hand.map(c => cardHTML(c, { w: 64 })).join("")}</div><div class="row"><button class="btn ghost" data-act="unpeekclose">Fermer</button></div></div>`;
     if (g.mustSpin === s.me) return `<div class="stackc unpop"><b>Tourbillon !</b><div class="row">${timer}<button class="btn unspinbtn" data-act="unspin">Tourner la roue</button></div></div>`;
@@ -610,6 +623,9 @@ window.UnoUI = ctx => {
     if (act === "unnext") { ctx.send("uno:next"); return true; }
     if (act === "unspin") { ctx.send("uno:spin"); return true; }
     if (act === "unpeek") { ctx.send("uno:peek", b.dataset.id); return true; }
+    if (act === "unnum") { ctx.send("uno:num", b.dataset.n); return true; }
+    if (act === "unkeepc") { const c = b.dataset.card; keepSel = keepSel.includes(c) ? keepSel.filter(x => x !== c) : [...keepSel, c].slice(-2); ctx.paint(); return true; }
+    if (act === "unkeepok") { if (keepSel.length === 2) ctx.send("uno:keep", keepSel); keepSel = []; return true; }
     if (act === "unrace") { ctx.send("uno:race"); return true; }
     if (act === "unpeekclose") { if (g && g.peek) peekSeen = g.peek.n; ctx.paint(); return true; }
     if (act === "unpickcol") { ctx.send("uno:color", b.dataset.c); return true; }

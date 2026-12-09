@@ -918,3 +918,11 @@ body.ingame .orb{animation-play-state:paused}
   .unot .unseatav .unwho b{font-size:15px}
   .unot .unseatav .unwho .unn{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:17px;color:var(--ink)}
 }
+
+/* Wajin Uno (ordi) : petits ronds autour de l'avatar, un par carte restante */
+@media(min-width:821px){
+  .unot .unav{position:relative;margin:var(--ext,0px)}
+  .unot .undot{position:absolute;width:7px;height:7px;margin:-3.5px 0 0 -3.5px;border-radius:50%;background:#fff;box-shadow:0 0 0 1.5px rgba(var(--shadow-rgb),.55),0 1px 3px rgba(0,0,0,.3)}
+  .unot .unseatav.turn .undot{background:var(--col);box-shadow:0 0 0 1.5px #fff,0 0 6px var(--col)}
+  .unot .unseatav.ontop{flex-direction:row;gap:10px}
+}

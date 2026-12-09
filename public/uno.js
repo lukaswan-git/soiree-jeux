@@ -186,10 +186,24 @@ window.UnoUI = ctx => {
       const fan = `<div class="unfanbox" style="width:${bw.toFixed(0)}px;height:${bh.toFixed(0)}px"><div class="unfan" style="--ov:${(-FW * .72).toFixed(1)}px;transform:translate(-50%,-50%) rotate(${rot.toFixed(1)}deg)">${Array.from({ length: k }, (_, i) => fanCard(i)).join("")}</div>${p.cards > k ? `<span class="unmore">+${p.cards - k}</span>` : ""}</div>`;
       // Ordi : à la place du paquet, le grand avatar du joueur (plus petit à plus de 4 joueurs), qui s'allume quand c'est son tour.
       if (!narrow()) {
-        // L'avatar grossit avec le nombre de cartes du joueur (de 1 à 20 cartes : de 70 % à 115 % de la taille de base).
-        const AV = Math.round(innerHeight * (many ? .095 : .12) * (.7 + .45 * Math.min(20, Math.max(1, p.cards) - 1) / 19));
-        return `<div class="unseat unseatav ${turn ? "turn" : ""} ${p.on ? "" : "off"} ${p.out ? "out" : ""}" data-seat="${esc(p.pid)}" data-ang="${ang}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%">
-          <div class="unav" style="--av:${AV}px">${ctx.av(p.av, AV)}</div>
+        // De 1 à 20 cartes : de 45 % à 180 % de la taille de base. Le joueur du haut reste sous la roue (taille plafonnée).
+        const top = Math.sin(a) < -.75, base = innerHeight * (many ? .085 : .1);
+        let AV = Math.round(base * (.45 + 1.35 * Math.min(20, Math.max(1, p.cards) - 1) / 19));
+        // Un petit rond par carte restante, sur un ou plusieurs anneaux autour de l'avatar.
+        const D = 7, GAP = 4, rings = av => { const out = []; let ring = 0, left = p.out ? 0 : p.cards;
+          while (left > 0 && ring < 4) {
+            const r = av / 2 + 8 + ring * (D + GAP), cap = Math.max(6, Math.floor(2 * Math.PI * r / (D + GAP))), m = Math.min(left, cap);
+            for (let j = 0; j < m; j++) { const t = (-90 + j * 360 / cap) * Math.PI / 180; out.push(`<i class="undot" style="left:${(av / 2 + r * Math.cos(t)).toFixed(1)}px;top:${(av / 2 + r * Math.sin(t)).toFixed(1)}px"></i>`); }
+            left -= m; ring++;
+          }
+          return { dots: out, ext: ring ? 8 + ring * (D + GAP) : 0 }; };
+        let R0 = rings(AV);
+        // Le joueur du haut doit tenir au-dessus de la roue : on réduit son avatar si besoin.
+        const lim = Math.round(SZ().fan * 1.78);
+        while (top && AV + 2 * R0.ext > lim && AV > 28) { AV -= 4; R0 = rings(AV); }
+        const dots = R0.dots, ext = R0.ext;
+        return `<div class="unseat unseatav ${top ? "ontop" : ""} ${turn ? "turn" : ""} ${p.on ? "" : "off"} ${p.out ? "out" : ""}" data-seat="${esc(p.pid)}" data-ang="${ang}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%">
+          <div class="unav" style="--av:${AV}px;--ext:${ext}px">${ctx.av(p.av, AV)}${dots.join("")}</div>
           <div class="unwho glass"><span><b>${esc(p.name)}</b><small>${p.out ? "<b>Éliminé</b>" : `<b class="unn">${p.cards}</b> carte${p.cards > 1 ? "s" : ""}`}${p.called && p.cards === 1 ? ' · <b class="unocall">UNO !</b>' : ""}</small></span></div>${catchBtn}</div>`;
       }
       return `<div class="unseat ${turn ? "turn" : ""} ${p.on ? "" : "off"}" data-seat="${esc(p.pid)}" data-ang="${ang}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%">${fan}

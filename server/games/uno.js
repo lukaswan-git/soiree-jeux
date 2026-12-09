@@ -22,7 +22,9 @@ const COLORS = ["r", "y", "g", "b"];
 const OPTS = ["stack", "challenge", "sevenZero", "drawUntil", "show", "wizz"];
 // Valeur de pioche des cartes « +n ». On peut renvoyer une carte de valeur égale ou supérieure.
 const DRAW = { d2: 2, d4: 4, d6: 6, d10: 10 };
-const MERCY = 25;
+const MERCY = 25, MERCY_WIZZ = 30;
+// Seuil d'élimination : 25 cartes en version Show, 30 en version Wizz (le plus bas si les deux sont cochées), sinon aucun.
+const mercyOf = U => U.opts.show ? MERCY : U.opts.wizz ? MERCY_WIZZ : 0;
 // La roue de la version Wizz (cases choisies par Lukas). bad = malus pour celui qui tourne.
 const WHEEL = [
   { k: "untilb", t: "Pioche jusqu'à tomber sur du bleu", bad: true }, { k: "dump2", t: "Pose tout ton jeu sauf 2 cartes", bad: false },
@@ -111,20 +113,24 @@ function give(U, pid, n) {
   let k = 0;
   for (let i = 0; i < n; i++) { const c = drawOne(U); if (!c) break; U.hands[pid].push(c); k++; }
   if (U.hands[pid].length > 1) delete U.called[pid];
-  if (U.opts.show && U.hands[pid].length >= MERCY && !U.toOut.includes(pid)) U.toOut.push(pid);
+  if (mercyOf(U) && U.hands[pid].length >= mercyOf(U) && !U.toOut.includes(pid)) U.toOut.push(pid);
   return k;
 }
-// Règle de pitié (version Show) : les joueurs à 25 cartes ou plus quittent la manche ; leurs cartes retournent dans la pioche.
+// Règle de pitié (Show : 25 cartes, Wizz : 30) : les joueurs au seuil ou plus quittent la manche ; leurs cartes retournent dans la pioche.
 function settleOut(room) {
   const U = room.uno;
-  if (!U || U.phase !== "play" || !U.toOut || !U.toOut.length) return;
+  if (!U || U.phase !== "play" || U.ending || !U.toOut) return;
+  // Aussi après un échange ou une rotation des mains : toute main au-dessus du seuil est éliminée.
+  const lim = mercyOf(U);
+  if (lim) U.order.forEach(p => { if (!(U.out && U.out[p]) && U.hands[p].length >= lim && !U.toOut.includes(p)) U.toOut.push(p); });
+  if (!U.toOut.length) return;
   for (const p of U.toOut) {
     if (U.out[p]) continue;
     U.out[p] = true;
     U.outPts += U.hands[p].reduce((t, c) => t + points(c), 0);
     U.deck.push(...shuffle(U.hands[p])); U.hands[p] = [];
     delete U.called[p]; if (U.vuln === p) U.vuln = null; if (U.mustSpin === p) U.mustSpin = null; if (U.pickColor === p) U.pickColor = null; if (U.pickPeek === p) U.pickPeek = null; if (U.pickKeep === p) U.pickKeep = null; if (U.pickNum === p) U.pickNum = null;
-    say(U, `${nameOf(room, p)} a ${MERCY} cartes : éliminé de la manche !`);
+    say(U, `${nameOf(room, p)} a ${mercyOf(U)} cartes ou plus : éliminé de la manche !`);
   }
   U.toOut = [];
   const alive = U.order.filter(p => !U.out[p]);
@@ -296,7 +302,7 @@ function spinApply(room) {
     const col = W.k === "untilb" ? "b" : "r"; let k = 0, c;
     do { c = drawOne(U); if (!c) break; H.push(c); k++; } while (info(c).c !== col && k < 40);
     if (H.length > 1) delete U.called[pid];
-    if (U.opts.show && H.length >= MERCY && !U.toOut.includes(pid)) U.toOut.push(pid);
+    if (mercyOf(U) && H.length >= mercyOf(U) && !U.toOut.includes(pid)) U.toOut.push(pid);
     say(U, `Roue : ${name} pioche jusqu'au ${col === "b" ? "bleu" : "rouge"} : ${k} carte${k > 1 ? "s" : ""}, puis joue.`);
   }
   else if (W.k === "dump2") {

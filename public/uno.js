@@ -274,11 +274,13 @@ window.UnoUI = ctx => {
   }
   // Version Wizz (ordi) : roue en relief posée de biais sur la table. C'est le plateau qui tourne,
   // la case tirée s'arrête devant le repère, au bord le plus proche de nous.
+  // Un contour de couleur différente pour chaque case (cases sombres).
+  const WCOL = ["#7CC7FF", "#F6D36B", "#FF8FB1", "#8BE3A8", "#FF9F6B", "#C9A2FF", "#6EE7E0", "#FF6B7A", "#E8E4D8"];
   function wheel3D(s) {
     const g = s.game, n = g.wheel.length, disc = 34, r0 = 94;
     const wedges = g.wheel.map((w, i) => {
       const a = FX0 + i * 360 / n, h = 180 / n, [ix, iy] = pt(66, a), on = fxOn && fxOn.seg === i && fxOn.until > Date.now();
-      return `<path d="${wedge(a - h + 1.2, a + h - 1.2, disc + 3, r0 - 3)}" stroke-width="1.6" stroke-linejoin="round" class="unfx unfx3 ${i % 2 ? "alt" : ""} ${on ? "on" : ""}" data-fx="${i}"><title>${esc(w.t)}</title></path><g transform="rotate(${(a - 90).toFixed(1)} ${ix.toFixed(1)} ${iy.toFixed(1)})">${fxIcon(w.k, ix, iy, 2.1)}</g>`;
+      return `<path d="${wedge(a - h + 1.8, a + h - 1.8, disc + 4, r0 - 4)}" stroke-width="2.8" stroke-linejoin="round" style="--wst:${WCOL[i % WCOL.length]}" class="unfx unfx3 ${i % 2 ? "alt" : ""} ${on ? "on" : ""}" data-fx="${i}"><title>${esc(w.t)}</title></path><g transform="rotate(${(a - 90).toFixed(1)} ${ix.toFixed(1)} ${iy.toFixed(1)})">${fxIcon(w.k, ix, iy, 2.1)}</g>`;
     }).join("");
     const lines = "";
     const lights = Array.from({ length: 24 }, (_, i) => { const [x, y] = pt(97, i * 15); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.1" class="unwl" style="--i:${i % 2}"/>`; }).join("");

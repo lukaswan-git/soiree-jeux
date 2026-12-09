@@ -83,7 +83,7 @@ function startRound(U) {
   U.turn = (U.first + U.round - 1) % U.order.length; // chacun commence une manche à tour de rôle
   U.stack = 0; U.stackType = null; U.d4 = null;
   U.drawn = null; U.called = {}; U.vuln = null;
-  U.mustSpin = null; U.pickColor = null; U.pickPeek = null; U.peek = null; U.race = null; U.spin = U.spin || null;
+  U.mustSpin = null; U.pickColor = null; U.pickPeek = null; U.peek = null; U.race = null; U.spinWait = null; U.spin = U.spin || null;
   U.out = {}; U.outPts = 0; U.toOut = [];
   U.phase = "play"; U.winner = null; U.roundRes = null;
   U.log = [];
@@ -175,6 +175,7 @@ function play(room, pid, id, extra) {
   if (U.pickColor === pid) return "Choisis d'abord la couleur.";
   if (U.pickPeek === pid) return "Choisis d'abord le joueur dont tu regardes le jeu.";
   if (U.race) return "Uno Wizz en cours : appuie sur UNO !";
+  if (U.spinWait) return "La roue tourne…";
   if (!canPlay(U, pid, id)) return U.stack > 0 ? (U.opts.stack ? `Renvoie avec un +${DRAW[U.stackType]} ou plus, ou pioche les ${U.stack} cartes.` : "Tu dois piocher.") : U.drawn ? "Tu ne peux jouer que la carte piochée." : "Cette carte ne se pose pas ici.";
   const { c, v, swap } = info(id);
   let color = c;
@@ -265,9 +266,17 @@ function play(room, pid, id, extra) {
 function spin(room, pid) {
   const U = room.uno;
   if (!U || U.phase !== "play" || U.mustSpin !== pid) return "Tu n'as pas de roue à tourner.";
-  const seg = Math.floor(Math.random() * WHEEL.length), W = WHEEL[seg], name = nameOf(room, pid);
+  const seg = Math.floor(Math.random() * WHEEL.length);
   U.mustSpin = null;
   U.spin = { n: ((U.spin && U.spin.n) || 0) + 1, seg, pid };
+  // L'effet de la case attend que la roue ait fini de tourner chez tout le monde (appliqué par timeout).
+  U.spinWait = { seg, pid }; U.deadline = Date.now() + SPIN_MS + 200;
+  say(U, `${nameOf(room, pid)} fait tourner la roue…`);
+  return null;
+}
+function spinApply(room) {
+  const U = room.uno, { seg, pid } = U.spinWait, W = WHEEL[seg], name = nameOf(room, pid);
+  U.spinWait = null;
   U.deadline = Date.now() + TURN_MS;
   if (U.vuln && U.vuln !== pid) U.vuln = null;
   const H = U.hands[pid];
@@ -306,7 +315,7 @@ function spin(room, pid) {
     say(U, `Roue : toutes les mains tournent ! ${name} joue.`);
   }
   else if (W.k === "race") {
-    U.race = { pressed: [], until: Date.now() + SPIN_MS + RACE_MS }; // le bouton apparaît quand la roue s'arrête U.deadline = U.race.until;
+    U.race = { pressed: [], until: Date.now() + RACE_MS }; U.deadline = U.race.until;
     say(U, "Roue : UNO WIZZ ! Le dernier à appuyer sur UNO pioche 4 cartes !");
   }
   if (U.hands[pid] && U.hands[pid].length !== 1) { if (U.vuln === pid) U.vuln = null; }
@@ -364,6 +373,7 @@ function draw(room, pid) {
   if (U.pickColor === pid) return "Choisis d'abord la couleur.";
   if (U.pickPeek === pid) return "Choisis d'abord le joueur dont tu regardes le jeu.";
   if (U.race) return "Uno Wizz en cours : appuie sur UNO !";
+  if (U.spinWait) return "La roue tourne…";
   if (U.stack > 0) {
     const k = give(U, pid, U.stack);
     say(U, `${name} pioche ${k} carte${k > 1 ? "s" : ""} et passe son tour.`);
@@ -442,7 +452,7 @@ function nextRound(room) {
 const AUTO_MS = 1800;
 function autoDraw(room) {
   const U = room.uno;
-  if (!U || U.phase !== "play" || U.mustSpin || U.pickColor || U.pickPeek || U.race || U.drawn) { if (U) U.auto = null; return; }
+  if (!U || U.phase !== "play" || U.mustSpin || U.pickColor || U.pickPeek || U.race || U.spinWait || U.drawn) { if (U) U.auto = null; return; }
   const pid = cur(U);
   if (playable(U, pid).length || (U.d4 && U.stack > 0)) { U.auto = null; return; }
   const key = [U.id, U.round, pid, U.discard.length, U.deck.length, U.hands[pid].length, U.stack].join(":");
@@ -459,6 +469,7 @@ function timeout(room) {
   if (U.phase !== "play") return;
   if (U.mustSpin) { spin(room, U.mustSpin); return; }
   if (U.pickColor) { chooseColor(room, U.pickColor, COLORS[Math.floor(Math.random() * 4)]); return; }
+  if (U.spinWait) return void spinApply(room);
   if (U.race) return void raceEnd(room);
   if (U.pickPeek) { const t = U.order.filter(p => p !== U.pickPeek && !(U.out && U.out[p])); if (t.length) peekAt(room, U.pickPeek, t[Math.floor(Math.random() * t.length)]); else U.pickPeek = null; return; }
   const pid = cur(U);
@@ -479,7 +490,7 @@ function view(room, pid) {
     phase: U.phase, id: U.id, round: U.round, rounds: ROUNDS, opts: U.opts,
     left: U.deadline ? Math.max(0, U.deadline - Date.now()) : 0, total: U.phase === "roundEnd" ? END_MS : U.auto ? AUTO_MS : TURN_MS,
     top: U.discard[U.discard.length - 1], under: U.discard.slice(-7, -1), pile: U.discard.length, color: U.color, dir: U.dir, turn: cur(U), deck: U.deck.length,
-    stack: U.stack, stackType: U.stackType, mustSpin: U.mustSpin, pickColor: U.pickColor, pickPeek: U.pickPeek, race: U.race ? { pressed: U.race.pressed.slice(), left: Math.max(0, U.race.until - Date.now()) } : null, spin: U.spin, wheel: U.opts.wizz ? WHEEL : null, canChallenge: !!U.d4 && U.stack > 0, auto: !!U.auto, vuln: U.vuln, log: U.log.slice(),
+    stack: U.stack, stackType: U.stackType, mustSpin: U.mustSpin, pickColor: U.pickColor, pickPeek: U.pickPeek, spinWait: !!U.spinWait, race: U.race ? { pressed: U.race.pressed.slice(), left: Math.max(0, U.race.until - Date.now()) } : null, spin: U.spin, wheel: U.opts.wizz ? WHEEL : null, canChallenge: !!U.d4 && U.stack > 0, auto: !!U.auto, vuln: U.vuln, log: U.log.slice(),
     inGame: U.order.includes(pid),
     players: U.order.map(p => ({ pid: p, name: P(p).name || "?", av: P(p).av, on: !!P(p).on, cards: U.hands[p].length, out: !!(U.out && U.out[p]), score: U.scores[p], called: !!U.called[p], hist: U.hist[p] })),
     winner: U.winner, roundRes: U.roundRes

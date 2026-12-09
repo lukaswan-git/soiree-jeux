@@ -62,7 +62,7 @@ function newGame(room) {
   order.forEach(p => { scores[p] = 0; hist[p] = []; });
   const opts = Object.assign({}, room.unoOpt);
   // Wizz : 12 cartes numérotées au hasard reçoivent un tourbillon, différentes à chaque partie.
-  const whirl = opts.wizz ? shuffle(buildDeck().filter(c => /^\d$/.test(info(c).v))).slice(0, 12) : [];
+  const whirl = opts.wizz ? shuffle(buildDeck().filter(c => /^\d$/.test(info(c).v))).slice(0, 16) : [];
   room.uno = { id: Date.now().toString(36), order, scores, hist, round: 0, opts, whirl, first: Math.floor(Math.random() * order.length) };
   startRound(room.uno);
   return true;

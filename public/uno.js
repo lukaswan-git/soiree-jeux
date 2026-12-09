@@ -549,7 +549,9 @@ window.UnoUI = ctx => {
       <div class="row" style="margin-top:14px">${end ? "" : ctx.timerHTML()}${btns}</div></div>`;
   }
   // Un petit rond par carte restante, sur un ou plusieurs anneaux autour d'un avatar de taille av.
+  // (Retirés à la demande de Lukas le 2026-12-09 : plus de petits ronds autour des avatars.)
   function dotRings(cards, av) {
+    return { dots: [], ext: 0 };
     const D = 7, GAP = 4, out = []; let ring = 0, left = cards;
     while (left > 0 && ring < 4) {
       const r = av / 2 + 8 + ring * (D + GAP), cap = Math.max(6, Math.floor(2 * Math.PI * r / (D + GAP))), m = Math.min(left, cap);

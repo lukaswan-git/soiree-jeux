@@ -258,7 +258,27 @@ window.UnoUI = ctx => {
         <div class="untagl"><b>${esc(p.name)}</b><span>${p.out ? "Éliminé" : `<b class="unn">${p.cards}</b> carte${p.cards > 1 ? "s" : ""}`}${p.called && p.cards === 1 ? ' · <b class="unocall">UNO !</b>' : ""}</span></div></div>
       <div class="unfanp"><div class="unfan" style="--ov:${(-FW * (k > 8 ? .78 : .7)).toFixed(1)}px">${fan}</div>${p.cards > k ? `<span class="unmore">+${p.cards - k}</span>` : ""}</div>${catchBtn}</div>`;
   }
+  // Version Wizz (ordi) : roue en relief posée de biais sur la table. C'est le plateau qui tourne,
+  // la case tirée s'arrête devant le repère, au bord le plus proche de nous.
+  function wheel3D(s) {
+    const g = s.game, n = g.wheel.length, disc = 34, r0 = 94;
+    const wedges = g.wheel.map((w, i) => {
+      const a = FX0 + i * 360 / n, h = 180 / n, [ix, iy] = pt(66, a), on = fxOn && fxOn.seg === i && fxOn.until > Date.now();
+      return `<path d="${wedge(a - h, a + h, disc, r0)}" fill="${w.bad ? (i % 2 ? "#B4232A" : "#D93A42") : (i % 2 ? "#1C8C5C" : "#2A63CC")}" class="unfx ${on ? "on" : ""}" data-fx="${i}"><title>${esc(w.t)}</title></path><g transform="rotate(${(a - 90).toFixed(1)} ${ix.toFixed(1)} ${iy.toFixed(1)})">${fxIcon(w.k, ix, iy, 2.1)}</g>`;
+    }).join("");
+    const lines = g.wheel.map((w, i) => { const a = FX0 + (i + .5) * 360 / n, [x0, y0] = pt(disc, a), [x1, y1] = pt(r0, a); return `<path d="M${x0.toFixed(1)},${y0.toFixed(1)} L${x1.toFixed(1)},${y1.toFixed(1)}" stroke="#F6D36B" stroke-width="1.6"/>`; }).join("");
+    const lights = Array.from({ length: 24 }, (_, i) => { const [x, y] = pt(97, i * 15); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.1" class="unwl" style="--i:${i % 2}"/>`; }).join("");
+    const face = `<svg viewBox="-100 -100 200 200" aria-hidden="true"><defs><radialGradient id="unwshine" cx=".38" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+      <circle r="100" fill="#E9B42F"/><circle r="95.5" fill="#211C27"/>
+      <g id="unwrot" class="unwrot">${wedges}${lines}<circle r="${r0}" fill="none" stroke="#F6D36B" stroke-width="2"/></g>
+      <circle r="${disc}" fill="var(--col)" class="undiscbg" stroke="#F6D36B" stroke-width="2.4"/><circle r="100" fill="url(#unwshine)" pointer-events="none"/>${lights}
+      <path d="M0,79 L-9,101 L9,101 Z" fill="#fff" stroke="#211C27" stroke-width="2" stroke-linejoin="round"/></svg>`;
+    const rims = Array.from({ length: 12 }, (_, i) => `<i class="unwrim" style="--z:${(-2 - i * 1.7).toFixed(1)}px"></i>`).join("");
+    const hub = Array.from({ length: 5 }, (_, i) => `<i class="unwhub" style="--z:${(2 + i * 2.4).toFixed(1)}px"></i>`).join("");
+    return `<div class="unwheel unw3" id="unwheel"><div class="unwshadow"></div><div class="unw3d">${rims}<div class="unwface">${face}</div>${hub}</div></div>`;
+  }
   function tableP(s, wheel) {
+    if (s.game.wheel) wheel = wheel3D(s);
     const g = s.game, mine = g.turn === s.me && g.phase === "play", canDraw = mine && !g.drawn;
     const seats = g.players.filter(p => p.pid !== s.me).map(p => seatP(s, p)).join("");
     const base = g.pile - g.under.length - 1;
@@ -283,6 +303,9 @@ window.UnoUI = ctx => {
   function placePtr(a) {
     const P = document.getElementById("unarrow");
     if (P) P.setAttribute("transform", `rotate(${a.toFixed(2)})`);
+    // Roue en relief : c'est le plateau qui tourne, la case visée vient devant le repère (en bas).
+    const Q = document.getElementById("unwrot");
+    if (Q) Q.setAttribute("transform", `rotate(${(90 - a).toFixed(2)})`);
   }
   // Petites flèches sur le bord blanc de la roue : elles défilent dans le sens du jeu.
   function layoutChevs() {
@@ -385,8 +408,10 @@ window.UnoUI = ctx => {
     if (cards) { cards.style.top = (cy - cs * .1) + "px"; cards.style.setProperty("--cs", cs + "px"); }
     T.style.setProperty("--ps", Math.round(cs * .82) + "px");
     const P = T.querySelector(".unpile"); if (P) { P.style.top = (cy - cs * .05) + "px"; P.style.left = (cx - cs * 1.4) + "px"; }
-    const wh = document.getElementById("unwheel"); if (wh) { const R = Math.min(H * .36, W * .22); wh.style.width = 2 * R + "px"; wh.style.top = cy + "px"; }
-    const UO = T.closest(".unot"); if (UO) UO.style.setProperty("--wtop", Math.max(10, cy - cs * 1.4) + "px");
+    const wh = document.getElementById("unwheel"), R = Math.min(H * .43, W * .24), wy = cy - H * .05;
+    if (wh) { wh.style.width = 2 * R + "px"; wh.style.top = wy + "px"; }
+    // Fenêtre de choix au-dessus du centre ; en version Wizz, au-dessus de la roue pour la laisser voir.
+    const UO = T.closest(".unot"); if (UO) UO.style.setProperty("--wtop", Math.max(10, wh ? wy - R * .7 - 180 : cy - cs * 1.4) + "px");
     T.querySelectorAll(".unseatp").forEach(el => {
       const a = +el.dataset.phi * Math.PI / 180, w = el.offsetWidth / 2 + 10 + (Math.abs(Math.cos(a)) > .5 ? parseFloat(el.style.getPropertyValue("--fw")) * .35 : 0), h = el.offsetHeight / 2 + 6, c = Math.cos(a), sn = Math.sin(a);
       // Les côtés restent dans la table, le joueur du haut colle au bord haut.

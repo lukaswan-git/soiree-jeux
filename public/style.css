@@ -950,8 +950,22 @@ body.ingame .orb{animation-play-state:paused}
   .untable.persp .unarrows{transform-origin:0 0;transition:transform .7s cubic-bezier(.5,0,.3,1);filter:drop-shadow(0 0 2px #fff) drop-shadow(0 0 6px rgba(255,255,255,.7))}
   .untable.persp.ccw .unarrows{transform:scaleY(-1)}
   /* Roue : seulement en version Wizz, au centre pendant qu'elle tourne. */
-  .untable.persp .unwheel{z-index:40;opacity:0;pointer-events:none;transform:translate(-50%,-50%) scale(.6);transition:opacity .35s,transform .45s cubic-bezier(.3,.7,.3,1.2)}
-  .untable.persp.spin .unwheel{opacity:1;transform:translate(-50%,-50%) scale(1)}
+  .untable.persp .unwheel{z-index:40;opacity:0;pointer-events:none;filter:none;transform:translate(-50%,-50%) translateY(60px) scale(.55);transition:opacity .35s,transform .6s cubic-bezier(.3,.7,.3,1.25)}
+  .untable.persp.spin .unwheel{opacity:1;transform:translate(-50%,-50%)}
+  /* Roue Wizz en relief : plateau incliné, tranche dorée (disques empilés), moyeu, ombre sur la table. */
+  .unw3{perspective:1200px}
+  .unw3 .unw3d{position:absolute;inset:0;transform-style:preserve-3d;transform:rotateX(52deg);transition:transform .9s cubic-bezier(.3,.7,.3,1.2)}
+  .untable.persp:not(.spin) .unw3 .unw3d{transform:rotateX(70deg) rotateZ(-40deg)}
+  .unw3 .unwface{position:absolute;inset:0;border-radius:50%;transform:translateZ(0)}
+  .unw3 .unwface svg{display:block;width:100%;height:100%}
+  .unw3 .unwrim{position:absolute;inset:0;border-radius:50%;background:linear-gradient(100deg,#7A4E06,#F3C64E 38%,#FFF1B8 50%,#C88D1A 64%,#6E4405);transform:translateZ(var(--z))}
+  .unw3 .unwrim:last-child,.unw3 .unwrim:nth-last-child(1){box-shadow:0 0 0 1px rgba(0,0,0,.25)}
+  .unw3 .unwhub{position:absolute;left:50%;top:50%;width:13%;height:13%;margin:-6.5% 0 0 -6.5%;border-radius:50%;background:radial-gradient(circle at 38% 32%,#FFF7D6,#F0B000 45%,#7A4E06);transform:translateZ(var(--z));box-shadow:0 0 0 1.5px rgba(0,0,0,.2)}
+  .unw3 .unwhub:nth-last-of-type(1){width:9%;height:9%;margin:-4.5% 0 0 -4.5%}
+  .unw3 .unwshadow{position:absolute;left:4%;right:4%;top:44%;height:40%;border-radius:50%;background:radial-gradient(closest-side,rgba(0,0,0,.42),rgba(0,0,0,0));filter:blur(8px);transform:translateY(16%)}
+  .unw3 .unwl{fill:#FFF1B8;filter:drop-shadow(0 0 2px #fff)}
+  .untable.persp.spin .unw3 .unwl{animation:unwchase .5s steps(1) infinite;animation-delay:calc(var(--i) * .25s)}
+  @keyframes unwchase{50%{fill:#7A4E06;filter:none}}
   .untable.persp .unneon,.untable.persp .unneonhi,.untable.persp .unchevs{display:none}
   /* Défausse en tas, posée sur le sol ; la pioche à sa gauche. */
   .untable.persp .uncards{z-index:3}

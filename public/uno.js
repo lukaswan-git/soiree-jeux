@@ -278,9 +278,9 @@ window.UnoUI = ctx => {
     const g = s.game, n = g.wheel.length, disc = 34, r0 = 94;
     const wedges = g.wheel.map((w, i) => {
       const a = FX0 + i * 360 / n, h = 180 / n, [ix, iy] = pt(66, a), on = fxOn && fxOn.seg === i && fxOn.until > Date.now();
-      return `<path d="${wedge(a - h, a + h, disc, r0)}" fill="${w.bad ? (i % 2 ? "#B4232A" : "#D93A42") : (i % 2 ? "#1C8C5C" : "#2A63CC")}" class="unfx ${on ? "on" : ""}" data-fx="${i}"><title>${esc(w.t)}</title></path><g transform="rotate(${(a - 90).toFixed(1)} ${ix.toFixed(1)} ${iy.toFixed(1)})">${fxIcon(w.k, ix, iy, 2.1)}</g>`;
+      return `<path d="${wedge(a - h + 1.2, a + h - 1.2, disc + 3, r0 - 3)}" stroke-width="1.6" stroke-linejoin="round" class="unfx unfx3 ${i % 2 ? "alt" : ""} ${on ? "on" : ""}" data-fx="${i}"><title>${esc(w.t)}</title></path><g transform="rotate(${(a - 90).toFixed(1)} ${ix.toFixed(1)} ${iy.toFixed(1)})">${fxIcon(w.k, ix, iy, 2.1)}</g>`;
     }).join("");
-    const lines = g.wheel.map((w, i) => { const a = FX0 + (i + .5) * 360 / n, [x0, y0] = pt(disc, a), [x1, y1] = pt(r0, a); return `<path d="M${x0.toFixed(1)},${y0.toFixed(1)} L${x1.toFixed(1)},${y1.toFixed(1)}" stroke="#F6D36B" stroke-width="1.6"/>`; }).join("");
+    const lines = "";
     const lights = Array.from({ length: 24 }, (_, i) => { const [x, y] = pt(97, i * 15); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.1" class="unwl" style="--i:${i % 2}"/>`; }).join("");
     const face = `<svg viewBox="-100 -100 200 200" aria-hidden="true"><defs><radialGradient id="unwshine" cx=".38" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
       <circle r="100" fill="#E9B42F"/><circle r="95.5" fill="#211C27"/>

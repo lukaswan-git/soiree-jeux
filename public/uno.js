@@ -51,10 +51,11 @@ window.UnoUI = ctx => {
     <g transform="rotate(-28 120 180)"><text x="120" y="168" text-anchor="middle" font-size="44" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif">WAJIN</text><text x="120" y="232" text-anchor="middle" font-size="68" fill="#F0B000" font-family="Archivo Black,Anton,Impact,sans-serif">UNO</text></g></svg></div>`;
 
   // ---------- État local ----------
+  let peekSeen = null, peekT = 0; // jeu regardé (case de la roue) : fenêtre fermée par le joueur ou à la fin du temps
   let pick = null; // carte en attente d'un choix : { card, need: "color" | "target" }
   // Main en éventail (ordi) : elle s'ouvre quand la souris touche une carte et reste ouverte tant que la souris
   // est dans la zone de la main. Gardé ici pour que la mise à jour de l'écran ne la referme pas.
-  let handOpen = false, handT = 0;
+  let handOpen = false, handT = 0, wasMine = false;
   // Carte choisie (levée) : celle que la souris survole, ou celle choisie avec la molette. Un clic sur la main joue celle-ci.
   let selCard = null, lastXY = "";
   const handEl = () => document.querySelector(".unot .unhand");
@@ -83,9 +84,9 @@ window.UnoUI = ctx => {
     const t = e.target.closest ? e.target : null; if (!t) return;
     if (t.closest(".unot .unhand .hc")) { if (!selCard) setSel(t.closest(".hc").dataset.card); return setOpen(true); }
     if (t.closest(".unot .unhand")) { clearTimeout(handT); return; }
-    if (handOpen) { clearTimeout(handT); handT = setTimeout(() => setOpen(false), 120); }
+    if (handOpen && !wasMine) { clearTimeout(handT); handT = setTimeout(() => setOpen(false), 120); }
   });
-  document.documentElement.addEventListener("mouseleave", () => { if (handOpen) setOpen(false); });
+  document.documentElement.addEventListener("mouseleave", () => { if (handOpen && !wasMine) setOpen(false); });
 
   // ---------- Salon ----------
   const OPTS = [["stack", "Cumul des +2 et +4", "On peut renvoyer un +2 sur un +2, et un +4 sur un +2 ou un +4 : le suivant pioche le total."],
@@ -130,11 +131,24 @@ window.UnoUI = ctx => {
   const pt = (r, a) => [r * Math.cos(a * Math.PI / 180), r * Math.sin(a * Math.PI / 180)];
   // Version Wizz : la première case des effets est en haut, les autres suivent dans le sens horaire.
   const FX0 = -90;
-  let fxOn = null, fxLock = 0;
+  let fxOn = null, fxLock = 0, spinEnd = 0; // spinEnd : fin du tour de roue (les fenêtres de la case tirée attendent l'arrêt)
   function fxIcon(k, x, y, sc = 1) {
     const T = (t, fs) => `<text x="${x.toFixed(1)}" y="${(y + .5).toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="${fs * sc}" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif" pointer-events="none">${t}</text>`;
     const g = inner => `<g transform="translate(${x.toFixed(1)} ${y.toFixed(1)}) scale(${sc})" pointer-events="none">${inner}</g>`;
     if (k === "d2") return T("+2", 9);
+    if (k === "d6") return T("+6", 9);
+    if (k === "d10") return T("+10", 7.5);
+    if (k === "race") return T("UNO", 5.6);
+    // Pioche jusqu'à une couleur : une carte de cette couleur avec un point d'interrogation.
+    if (k === "untilb" || k === "untilr") return g(`<rect x="-4.6" y="-6.4" width="9.2" height="12.8" rx="1.8" fill="${k === "untilb" ? "#2F6FE0" : "#E5484D"}" stroke="#fff" stroke-width="1.3"/>`) + T("?", 7);
+    // Pose tout sauf 2 : deux cartes gardées et une flèche vers le bas.
+    if (k === "dump2") return g(`<rect x="-6" y="-5.5" width="6.4" height="9" rx="1.2" fill="#fff" transform="rotate(-12 -3 -1)"/><rect x="-0.4" y="-5.5" width="6.4" height="9" rx="1.2" fill="#fff" transform="rotate(12 3 -1)"/>`) + T("2", 6.2).replace('fill="#fff"', 'fill="#211C27"');
+    // Même chiffre : trois cartes « 7 ».
+    if (k === "same") return g(`${[-4.2, 0, 4.2].map((x, i) => `<g transform="translate(${x} ${i === 1 ? -1 : 0.5}) rotate(${(i - 1) * 12})"><rect x="-2.9" y="-4.2" width="5.8" height="8.4" rx="1" fill="#fff"/><text y="2.4" text-anchor="middle" font-size="6" fill="#211C27" font-family="Archivo Black,Anton,Impact,sans-serif">7</text></g>`).join("")}`);
+    // Regarder un jeu : un œil.
+    if (k === "peek") return g(`<path d="M-6.5,0 C-3.5,-5 3.5,-5 6.5,0 C3.5,5 -3.5,5 -6.5,0 Z" fill="#fff"/><circle r="2.6" fill="#211C27"/><circle cx=".9" cy="-.9" r=".8" fill="#fff"/>`);
+    // Toutes les mains tournent : trois flèches en rond.
+    if (k === "rot") return g(`<g fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round">${[0, 120, 240].map(a => `<path transform="rotate(${a})" d="M-4.6,-2.2 A5,5 0 0 1 2.2,-4.6"/><path transform="rotate(${a})" d="M0.6,-6.2 L2.4,-4.6 L0.4,-3"/>`).join("")}</g>`);
     if (k === "d4") return T("+4", 9);
     if (k === "skip") return g(`<circle r="5.4" fill="none" stroke="#fff" stroke-width="2"/><path d="M-3.8,-3.8 L3.8,3.8" stroke="#fff" stroke-width="2"/>`);
     if (k === "rev") return g(`<path d="M-5,-1.5 C-4,-5 2,-6 4.5,-2.5 M2,-4 L4.8,-2.2 L5.6,-5.4 M5,1.5 C4,5 -2,6 -4.5,2.5 M-2,4 L-4.8,2.2 L-5.6,5.4" fill="none" stroke="#fff" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"/>`);
@@ -425,20 +439,27 @@ window.UnoUI = ctx => {
     const n = g.wheel.length, seg = g.spin.seg, target = FX0 + seg * 360 / n;
     cancelAnimationFrame(raf);
     const from = ptrAng == null ? target : ptrAng, d = 3 * 360 + (((target - from) % 360) + 360) % 360, t0 = performance.now(), dur = 2600;
-    fxLock = Date.now() + dur + 1800; fxOn = null; const TT = document.getElementById("untable"); if (TT) TT.classList.add("spin");
+    fxLock = Date.now() + dur + 1800; spinEnd = Date.now() + dur; setTimeout(() => ctx.paint(), dur + 60); fxOn = null; const TT = document.getElementById("untable"); if (TT) TT.classList.add("spin");
     const step = now => {
       const t = Math.min(1, (now - t0) / dur); ptrAng = from + d * (1 - Math.pow(1 - t, 3)); placePtr(ptrAng);
       if (t < 1) raf = requestAnimationFrame(step);
       else { ptrAng = ((target % 360) + 360) % 360; fxOn = { seg, until: Date.now() + 1800 }; const el = document.querySelector(`.unfx[data-fx="${seg}"]`); if (el) el.classList.add("on"); }
     };
     raf = requestAnimationFrame(step);
-    setTimeout(() => { fxLock = 0; document.querySelectorAll(".unfx.on").forEach(e => e.classList.remove("on")); const T = document.getElementById("untable"); if (T) T.classList.remove("spin"); }, dur + 1850);
+    setTimeout(() => { fxLock = 0; document.querySelectorAll(".unfx.on").forEach(e => e.classList.remove("on")); const T = document.getElementById("untable"); if (T) T.classList.remove("spin"); ctx.paint(); }, dur + 1850);
   }
   function after() {
     const s = S(), g = s && s.game;
     if (g && g.wheel && g.spin && g.phase === "play") { if (spinSeen !== null && g.spin.n !== spinSeen) spinFx(g); spinSeen = g.spin.n; }
     else if (g && g.phase !== "lobby") spinSeen = g.spin ? g.spin.n : 0;
     fit(); requestAnimationFrame(fit); layoutChevs();
+    // Ordi : à mon tour, la main se lève toute seule (comme si la souris était dessus) et reste levée jusqu'à la fin du tour.
+    // Elle reste baissée tant que la roue Wizz est à l'écran (elle cacherait le repère).
+    const myTurn = !!(g && g.phase === "play" && g.turn === s.me && g.inGame && !narrow() && !g.mustSpin && !g.race && !g.pickPeek && fxLock < Date.now() && !(g.spin && spinSeen !== null && g.spin.n !== spinSeen));
+    if (myTurn && !wasMine) setOpen(true);
+    else if (!myTurn && wasMine && !(handEl() && handEl().matches(":hover"))) setOpen(false);
+    wasMine = myTurn;
+    if (g && g.peek && peekSeen !== g.peek.n) { clearTimeout(peekT); const n = g.peek.n; peekT = setTimeout(() => { if (peekSeen !== n) { peekSeen = n; ctx.paint(); } }, g.peek.left); }
     if (!g || g.phase !== "play") { prev = null; ptrAng = null; return; }
     const key = g.id + ":" + g.round;
     const target = seatAngle(s, g.turn);
@@ -473,9 +494,18 @@ window.UnoUI = ctx => {
     const unoBtn = g.inGame && g.hand && g.hand.length === 1 && !me.called ? `<button class="btn unobtn" data-act="uncall">UNO !</button>` : "";
     if (pick && pick.need === "color") return `<div class="stackc unpop"><b>Quelle couleur pour ton ${info(pick.card).v === "d4" ? "+4" : "Joker"} ?</b><div class="row">${["r", "y", "g", "b"].map(c => `<button class="uncolb" style="--c:${COL[c][0]}" data-act="uncolor" data-c="${c}">${COL[c][1]}</button>`).join("")}<button class="linkbtn" data-act="unpickno">Annuler</button></div></div>`;
     if (pick && pick.need === "target") return `<div class="stackc unpop"><b>7 échange : avec qui échanges-tu ta main ?</b><div class="row">${g.players.filter(p => p.pid !== s.me && !p.out).map(p => `<button class="btn ghost" data-act="untarget" data-id="${esc(p.pid)}">${esc(p.name)} (${p.cards})</button>`).join("")}<button class="btn" data-act="untarget" data-id="keep">Garder mon jeu</button><button class="linkbtn" data-act="unpickno">Annuler</button></div></div>`;
+    // Uno Wizz : tout le monde appuie, le dernier pioche 4.
+    if ((g.race || g.pickPeek) && (spinEnd > Date.now() || (g.spin && spinSeen !== null && g.spin.n !== spinSeen))) return `<div class="row">${timer}<b>La roue tourne…</b></div>`;
+    if (g.race && g.inGame && !me.out) {
+      const done = g.race.pressed.includes(s.me);
+      return `<div class="stackc unpop unrace"><b>UNO WIZZ !</b><span class="small mut">Le dernier à appuyer pioche 4 cartes.</span><div class="row">${done ? `<b>C'est bon, tu as appuyé !</b>` : `<button class="btn unobtn unracebtn" data-act="unrace">UNO !</button>`}</div></div>`;
+    }
+    if (g.pickPeek === s.me) return `<div class="stackc unpop"><b>De quel joueur veux-tu voir le jeu ?</b><div class="row">${g.players.filter(p => p.pid !== s.me && !p.out).map(p => `<button class="btn ghost" data-act="unpeek" data-id="${esc(p.pid)}">${esc(p.name)} (${p.cards})</button>`).join("")}</div></div>`;
+    if (g.peek && peekSeen !== g.peek.n) return `<div class="stackc unpop free unpeekv"><b>Le jeu de ${esc(g.peek.name)}</b><div class="unpeekcards">${g.peek.hand.map(c => cardHTML(c, { w: 64 })).join("")}</div><div class="row"><button class="btn ghost" data-act="unpeekclose">Fermer</button></div></div>`;
     if (g.mustSpin === s.me) return `<div class="stackc unpop"><b>Tourbillon !</b><div class="row">${timer}<button class="btn unspinbtn" data-act="unspin">Tourner la roue</button></div></div>`;
     if (g.pickColor === s.me) return `<div class="stackc unpop"><b>La roue te laisse choisir la couleur :</b><div class="row">${["r", "y", "g", "b"].map(c => `<button class="uncolb" style="--c:${COL[c][0]}" data-act="unpickcol" data-c="${c}">${COL[c][1]}</button>`).join("")}</div></div>`;
     if (g.mustSpin) return `<div class="row">${timer}<b>${esc(nameOf(s, g.mustSpin))} doit tourner la roue…</b></div>`;
+    if (g.pickPeek) return `<div class="row">${timer}<b>${esc(nameOf(s, g.pickPeek))} choisit quel jeu regarder…</b></div>`;
     if (!mine) return `<div class="row">${timer}<b>${g.inGame ? (g.auto ? esc(nameOf(s, g.turn)) + " pioche…" : "Au tour de " + esc(nameOf(s, g.turn))) : "Tu regardes la partie"}</b>${unoBtn}</div>`;
     let msg = "À toi de jouer", btns = "";
     // Aucune carte jouable : le serveur pioche tout seul dans un instant.
@@ -572,6 +602,9 @@ window.UnoUI = ctx => {
     if (act === "uncatch") { ctx.send("uno:catch", b.dataset.id); return true; }
     if (act === "unnext") { ctx.send("uno:next"); return true; }
     if (act === "unspin") { ctx.send("uno:spin"); return true; }
+    if (act === "unpeek") { ctx.send("uno:peek", b.dataset.id); return true; }
+    if (act === "unrace") { ctx.send("uno:race"); return true; }
+    if (act === "unpeekclose") { if (g && g.peek) peekSeen = g.peek.n; ctx.paint(); return true; }
     if (act === "unpickcol") { ctx.send("uno:color", b.dataset.c); return true; }
     return false;
   }

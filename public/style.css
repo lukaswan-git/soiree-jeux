@@ -1005,3 +1005,8 @@ body.ingame .orb{animation-play-state:paused}
   .unseatp .unmore{right:-4px;bottom:-4px;font-size:13px}
 }
 @media(prefers-reduced-motion:reduce){.untable.persp .unfglow{animation:none}}
+/* Wajin Uno, roue Wizz : jeu d'un adversaire regardé, bouton Uno Wizz */
+.unpeekcards{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;max-width:560px}
+.unpeekcards .uncard{box-shadow:0 4px 10px rgba(0,0,0,.2)}
+.unracebtn{font-size:26px;padding:14px 34px}
+.unrace>b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:30px;letter-spacing:1px;color:#E5484D}

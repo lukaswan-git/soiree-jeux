@@ -114,6 +114,8 @@ window.UnoUI = ctx => {
   // du joueur qui doit jouer, dans le sens du jeu. Le disque central prend la couleur demandée.
   const narrow = () => matchMedia("(max-width:820px)").matches;
   // Tailles calées sur la hauteur de l'écran : tout grandit sur un grand écran.
+  // Place laissée au joueur du haut, au-dessus de la roue (ordi).
+  const topLim = () => Math.round(SZ().fan * 1.78 * .72);
   const SZ = () => { const h = innerHeight; return { fan: Math.round(Math.min(108, Math.max(52, h * .1))), hand: Math.round(Math.min(150, Math.max(88, h * .15))) }; };
   const seatOf = () => narrow() ? { rx: .4, ry: .47 } : { rx: .43, ry: .44 };
   const WC = ["#E5484D", "#2F6FE0", "#F0B000", "#1FA36A"];
@@ -192,7 +194,7 @@ window.UnoUI = ctx => {
         const rings = av => dotRings(p.out ? 0 : p.cards, av);
         let R0 = rings(AV);
         // Le joueur du haut doit tenir au-dessus de la roue : on réduit son avatar si besoin.
-        const lim = Math.round(SZ().fan * 1.78);
+        const lim = topLim();
         while (top && AV + 2 * R0.ext > lim && AV > 28) { AV -= 4; R0 = rings(AV); }
         // À plus de 4 joueurs, deux voisins chargés ne doivent pas se chevaucher : diamètre total plafonné.
         while (many && AV + 2 * R0.ext > innerHeight * .18 && AV > 28) { AV -= 4; R0 = rings(AV); }
@@ -267,7 +269,8 @@ window.UnoUI = ctx => {
       // La roue prend toute la place libre : sous le joueur du haut, jusqu'à mordre sur la main.
       // Place réservée en haut toujours la même (celle d'un joueur en face à 2 joueurs) : la roue garde sa taille quel que soit le nombre de joueurs.
       const W0 = T.clientWidth, H0 = T.clientHeight, topH = Math.round(SZ().fan * 1.78) + 12;
-      const R = Math.max(120, Math.min(W0 * .26, (H0 - topH - 10) / 2)), cy = topH + R;
+      // La roue est ensuite remontée (le joueur du haut a un peu moins de place) : même taille, mieux centrée.
+      const R = Math.max(120, Math.min(W0 * .26, (H0 - topH - 10) / 2)), cy = topLim() + 12 + R;
       const wh = document.getElementById("unwheel"), cards = T.querySelector(".uncards");
       if (wh) { wh.style.width = 2 * R + "px"; wh.style.top = cy + "px"; }
       // Fenêtre de choix : posée sur le haut de la roue, pour laisser voir la carte du dessus.

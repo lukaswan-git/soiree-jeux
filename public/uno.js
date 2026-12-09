@@ -277,16 +277,18 @@ window.UnoUI = ctx => {
   // Un contour de couleur différente pour chaque case (cases sombres).
   const WCOL = ["#7CC7FF", "#F6D36B", "#FF8FB1", "#8BE3A8", "#FF9F6B", "#C9A2FF", "#6EE7E0", "#FF6B7A", "#E8E4D8"];
   function wheel3D(s) {
-    const g = s.game, n = g.wheel.length, disc = 34, r0 = 94;
+    const g = s.game, n = g.wheel.length, disc = 34, r0 = 95.5;
     const wedges = g.wheel.map((w, i) => {
       const a = FX0 + i * 360 / n, h = 180 / n, [ix, iy] = pt(66, a), on = fxOn && fxOn.seg === i && fxOn.until > Date.now();
-      return `<path d="${wedge(a - h + 1.8, a + h - 1.8, disc + 4, r0 - 4)}" stroke-width="2.8" stroke-linejoin="round" style="--wst:${WCOL[i % WCOL.length]}" class="unfx unfx3 ${i % 2 ? "alt" : ""} ${on ? "on" : ""}" data-fx="${i}"><title>${esc(w.t)}</title></path><g transform="rotate(${(a - 90).toFixed(1)} ${ix.toFixed(1)} ${iy.toFixed(1)})">${fxIcon(w.k, ix, iy, 2.1)}</g>`;
+      const d = wedge(a - h, a + h, disc, r0);
+      // Contour à l'intérieur de la case (trait découpé par la case elle-même) : les cases s'emboîtent sans jour.
+      return `<clipPath id="unwc${i}"><path d="${d}"/></clipPath><path d="${d}" clip-path="url(#unwc${i})" stroke-width="6" stroke-linejoin="round" style="--wst:${WCOL[i % WCOL.length]}" class="unfx unfx3 ${i % 2 ? "alt" : ""} ${on ? "on" : ""}" data-fx="${i}"><title>${esc(w.t)}</title></path><g transform="rotate(${(a - 90).toFixed(1)} ${ix.toFixed(1)} ${iy.toFixed(1)})">${fxIcon(w.k, ix, iy, 2.1)}</g>`;
     }).join("");
-    const lines = "";
+    const lines = g.wheel.map((w, i) => { const a = FX0 + (i + .5) * 360 / n, [x0, y0] = pt(disc, a), [x1, y1] = pt(r0, a); return `<path d="M${x0.toFixed(1)},${y0.toFixed(1)} L${x1.toFixed(1)},${y1.toFixed(1)}" stroke="#14111A" stroke-width="1.6"/>`; }).join("");
     const lights = Array.from({ length: 24 }, (_, i) => { const [x, y] = pt(97, i * 15); return `<circle cx="${x.toFixed(1)}" cy="${y.toFixed(1)}" r="2.1" class="unwl" style="--i:${i % 2}"/>`; }).join("");
     const face = `<svg viewBox="-100 -100 200 200" aria-hidden="true"><defs><radialGradient id="unwshine" cx=".38" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
       <circle r="100" fill="#E9B42F"/><circle r="95.5" fill="#211C27"/>
-      <g id="unwrot" class="unwrot">${wedges}${lines}<circle r="${r0}" fill="none" stroke="#F6D36B" stroke-width="2"/></g>
+      <g id="unwrot" class="unwrot">${wedges}${lines}</g>
       <circle r="${disc}" fill="var(--col)" class="undiscbg" stroke="#F6D36B" stroke-width="2.4"/><circle r="100" fill="url(#unwshine)" pointer-events="none"/>${lights}
       <path d="M0,79 L-9,101 L9,101 Z" fill="#fff" stroke="#211C27" stroke-width="2" stroke-linejoin="round"/></svg>`;
     const rims = Array.from({ length: 12 }, (_, i) => `<i class="unwrim" style="--z:${(-2 - i * 1.7).toFixed(1)}px"></i>`).join("");

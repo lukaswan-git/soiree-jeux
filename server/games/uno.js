@@ -175,7 +175,9 @@ function play(room, pid, id, extra) {
   if (c === "w") { color = extra && COLORS.includes(extra.color) ? extra.color : null; if (!color) return "Choisis une couleur."; }
   let target = null;
   // 7 échange : on choisit un joueur avec qui échanger, ou « keep » pour garder son jeu.
-  if (swap && U.order.length > 1) {
+  // Dernière carte : pas d'échange (sinon le poseur récupérerait une main) ; il gagne directement.
+  const last = U.hands[pid].length === 1;
+  if (swap && U.order.length > 1 && !last) {
     target = extra && extra.target;
     if (target === "keep") target = null;
     else if (!U.order.includes(target) || target === pid || (U.out && U.out[target])) return "Choisis avec qui échanger ta main, ou garde ton jeu.";
@@ -195,9 +197,9 @@ function play(room, pid, id, extra) {
     [U.hands[pid], U.hands[target]] = [U.hands[target], U.hands[pid]];
     say(U, `${name} échange sa main avec ${nameOf(room, target)}.`);
     fixUno(U, pid); fixUno(U, target);
-  } else if (swap && U.order.length > 1) {
+  } else if (swap && U.order.length > 1 && !last) {
     say(U, `${name} pose un 7 échange et garde son jeu.`);
-  } else if (U.opts.sevenZero && v === "0") {
+  } else if (U.opts.sevenZero && v === "0" && !last) {
     // Seuls les joueurs encore dans la manche font tourner leurs mains (les éliminés à 25 cartes sont sautés).
     const alive = U.order.filter(p => !(U.out && U.out[p])), hs = alive.map(p => U.hands[p]), n = alive.length;
     alive.forEach((p, i) => { U.hands[p] = hs[((i - U.dir) % n + n) % n]; });

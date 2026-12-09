@@ -559,7 +559,7 @@ window.UnoUI = ctx => {
       if (!g || g.phase !== "play" || g.turn !== s.me || !g.playable.includes(c)) return true;
       const { c: col, v } = info(c);
       if (col === "w") { pick = { card: c, need: "color" }; ctx.paint(); return true; }
-      if (info(c).swap && g.players.filter(p => !p.out).length > 1) { pick = { card: c, need: "target" }; ctx.paint(); return true; }
+      if (info(c).swap && g.hand.length > 1 && g.players.filter(p => !p.out).length > 1) { pick = { card: c, need: "target" }; ctx.paint(); return true; }
       pick = null; ctx.send("uno:play", { card: c }); return true;
     }
     if (act === "uncolor") { if (pick) ctx.send("uno:play", { card: pick.card, color: b.dataset.c }); pick = null; return true; }

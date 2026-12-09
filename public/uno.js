@@ -289,7 +289,7 @@ window.UnoUI = ctx => {
     const face = `<svg viewBox="-100 -100 200 200" aria-hidden="true"><defs><radialGradient id="unwshine" cx=".38" cy=".3" r=".75"><stop offset="0" stop-color="#fff" stop-opacity=".35"/><stop offset=".6" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
       <circle r="100" fill="#E9B42F"/><circle r="95.5" fill="#211C27"/>
       <g id="unwrot" class="unwrot">${wedges}${lines}</g>
-      <circle r="${disc}" fill="var(--col)" class="undiscbg" stroke="#F6D36B" stroke-width="2.4"/><circle r="100" fill="url(#unwshine)" pointer-events="none"/>${lights}
+      <circle r="${disc}" fill="#16131B" stroke="#F6D36B" stroke-width="2.4"/><circle r="${disc - 6}" fill="none" stroke="#F6D36B" stroke-opacity=".35" stroke-width="1"/><circle r="100" fill="url(#unwshine)" pointer-events="none"/>${lights}
       <path d="M0,79 L-9,101 L9,101 Z" fill="#fff" stroke="#211C27" stroke-width="2" stroke-linejoin="round"/></svg>`;
     const rims = Array.from({ length: 12 }, (_, i) => `<i class="unwrim" style="--z:${(-2 - i * 1.7).toFixed(1)}px"></i>`).join("");
     const hub = Array.from({ length: 5 }, (_, i) => `<i class="unwhub" style="--z:${(2 + i * 2.4).toFixed(1)}px"></i>`).join("");

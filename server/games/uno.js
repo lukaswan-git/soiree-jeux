@@ -83,7 +83,7 @@ function startRound(U) {
   U.turn = (U.first + U.round - 1) % U.order.length; // chacun commence une manche à tour de rôle
   U.stack = 0; U.stackType = null; U.d4 = null;
   U.drawn = null; U.called = {}; U.vuln = null;
-  U.mustSpin = null; U.pickColor = null; U.pickPeek = null; U.peek = null; U.race = null; U.spinWait = null; U.pickKeep = null; U.pickNum = null; U.spin = U.spin || null;
+  U.ending = null; U.mustSpin = null; U.pickColor = null; U.pickPeek = null; U.peek = null; U.race = null; U.spinWait = null; U.pickKeep = null; U.pickNum = null; U.spin = U.spin || null;
   U.out = {}; U.outPts = 0; U.toOut = [];
   U.phase = "play"; U.winner = null; U.roundRes = null;
   U.log = [];
@@ -154,7 +154,14 @@ function next(U, steps = 1) {
   U.deadline = Date.now() + TURN_MS;
 }
 
+// Fin de manche : on laisse d'abord quelques secondes pour voir la dernière carte posée (tout est bloqué), puis les scores.
+const END_PAUSE = 3000;
 function endRound(U, pid) {
+  if (U.ending) return;
+  U.ending = pid; U.auto = null; U.deadline = Date.now() + END_PAUSE;
+}
+function finishRound(U, pid) {
+  U.ending = null;
   let pts = 0;
   const res = {};
   for (const p of U.order) { const s = U.hands[p].reduce((t, c) => t + points(c), 0); res[p] = { left: U.hands[p].length, cardPts: s, pts: 0, out: !!(U.out && U.out[p]) }; if (p !== pid) pts += s; }
@@ -475,7 +482,7 @@ function nextRound(room) {
 const AUTO_MS = 1800;
 function autoDraw(room) {
   const U = room.uno;
-  if (!U || U.phase !== "play" || U.mustSpin || U.pickColor || U.pickPeek || U.race || U.spinWait || U.pickKeep || U.pickNum || U.drawn) { if (U) U.auto = null; return; }
+  if (!U || U.phase !== "play" || U.ending || U.mustSpin || U.pickColor || U.pickPeek || U.race || U.spinWait || U.pickKeep || U.pickNum || U.drawn) { if (U) U.auto = null; return; }
   const pid = cur(U);
   if (playable(U, pid).length || (U.d4 && U.stack > 0)) { U.auto = null; return; }
   const key = [U.id, U.round, pid, U.discard.length, U.deck.length, U.hands[pid].length, U.stack].join(":");
@@ -490,6 +497,7 @@ function timeout(room) {
   if (!U) return;
   if (U.phase === "roundEnd") return void startRound(U);
   if (U.phase !== "play") return;
+  if (U.ending) return void finishRound(U, U.ending);
   if (U.mustSpin) { spin(room, U.mustSpin); return; }
   if (U.pickColor) { chooseColor(room, U.pickColor, COLORS[Math.floor(Math.random() * 4)]); return; }
   if (U.spinWait) return void spinApply(room);
@@ -515,7 +523,7 @@ function view(room, pid) {
     phase: U.phase, id: U.id, round: U.round, rounds: ROUNDS, opts: U.opts,
     left: U.deadline ? Math.max(0, U.deadline - Date.now()) : 0, total: U.phase === "roundEnd" ? END_MS : U.auto ? AUTO_MS : TURN_MS,
     top: U.discard[U.discard.length - 1], under: U.discard.slice(-7, -1), pile: U.discard.length, color: U.color, dir: U.dir, turn: cur(U), deck: U.deck.length,
-    stack: U.stack, stackType: U.stackType, mustSpin: U.mustSpin, pickColor: U.pickColor, pickPeek: U.pickPeek, pickKeep: U.pickKeep, pickNum: U.pickNum, spinWait: !!U.spinWait, race: U.race ? { pressed: U.race.pressed.slice(), left: Math.max(0, U.race.until - Date.now()) } : null, spin: U.spin, wheel: U.opts.wizz ? WHEEL : null, canChallenge: !!U.d4 && U.stack > 0, auto: !!U.auto, vuln: U.vuln, log: U.log.slice(),
+    stack: U.stack, stackType: U.stackType, ending: U.ending || null, mustSpin: U.mustSpin, pickColor: U.pickColor, pickPeek: U.pickPeek, pickKeep: U.pickKeep, pickNum: U.pickNum, spinWait: !!U.spinWait, race: U.race ? { pressed: U.race.pressed.slice(), left: Math.max(0, U.race.until - Date.now()) } : null, spin: U.spin, wheel: U.opts.wizz ? WHEEL : null, canChallenge: !!U.d4 && U.stack > 0, auto: !!U.auto, vuln: U.vuln, log: U.log.slice(),
     inGame: U.order.includes(pid),
     players: U.order.map(p => ({ pid: p, name: P(p).name || "?", av: P(p).av, on: !!P(p).on, cards: U.hands[p].length, out: !!(U.out && U.out[p]), score: U.scores[p], called: !!U.called[p], hist: U.hist[p] })),
     winner: U.winner, roundRes: U.roundRes
@@ -529,5 +537,7 @@ function view(room, pid) {
   return v;
 }
 
+// Pendant la pause de fin de manche, plus aucune action.
+const guard = fn => (room, ...a) => room.uno && room.uno.ending ? "La manche se termine…" : fn(room, ...a);
 const settled = fn => (room, ...a) => { const r = fn(room, ...a); if (!r) settleOut(room); return r; };
-module.exports = { autoDraw, newGame, play: settled(play), draw: settled(draw), pass, challenge: settled(challenge), uno, catchUno: settled(catchUno), nextRound, spin: settled(spin), chooseColor, peekAt, keepCards, dropNumber: settled(dropNumber), racePress: settled(racePress), timeout: settled(timeout), WHEEL, DRAW, view, buildDeck, info, points, canPlay, playable, ROUNDS, MIN_PLAYERS, MAX_PLAYERS, OPTS, COLORS, TURN_MS };
+module.exports = { autoDraw, newGame, play: guard(settled(play)), draw: guard(settled(draw)), pass: guard(pass), challenge: guard(settled(challenge)), uno: guard(uno), catchUno: guard(settled(catchUno)), nextRound, spin: guard(settled(spin)), chooseColor: guard(chooseColor), peekAt: guard(peekAt), keepCards: guard(keepCards), dropNumber: guard(settled(dropNumber)), racePress: guard(settled(racePress)), timeout: settled(timeout), WHEEL, DRAW, view, buildDeck, info, points, canPlay, playable, ROUNDS, MIN_PLAYERS, MAX_PLAYERS, OPTS, COLORS, TURN_MS };

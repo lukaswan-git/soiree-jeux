@@ -94,7 +94,7 @@ window.UnoUI = ctx => {
     ["sevenZero", "Règle du 0", "Un 0 fait tourner toutes les mains. (Le 7 échange, toujours dans le paquet, fait échanger ta main avec le joueur de ton choix.)"],
     ["drawUntil", "Pioche jusqu'à jouer", "Quand tu ne peux pas jouer, tu pioches jusqu'à tomber sur une carte jouable."],
     ["show", "Version Show : +6 et +10", "Ajoute 4 jokers +6, 2 jokers +10 et un +2 de plus par couleur. Un +10 posé sur des + cumulés les annule : le suivant pioche 10 cartes seulement. Règle de pitié : à 25 cartes, tu es éliminé de la manche."],
-    ["wizz", "Version Wizz : tourbillons et roue", "12 cartes numérotées au hasard portent un tourbillon : le joueur suivant doit tourner la roue (malus ou bonus) avant de jouer."]];
+    ["wizz", "Version Wizz : tourbillons et roue", "16 cartes numérotées au hasard portent un tourbillon : le joueur suivant doit tourner la roue (malus ou bonus) avant de jouer."]];
   function lobby(s) {
     const onN = s.players.filter(p => p.on).length;
     const rows = OPTS.map(([k, n, d]) => s.isHost

@@ -1014,3 +1014,7 @@ body.ingame .orb{animation-play-state:paused}
 .unw3{--wfa:#241F2B;--wfb:#2A2431;--wst:#F6D36B}
 .unw3 .unfx3{opacity:1;fill:var(--wfa);stroke:var(--wst)}.unw3 .unfx3.alt{fill:var(--wfb)}
 .unw3 .unfx3.on{fill:color-mix(in srgb,var(--wst) 30%,var(--wfa));filter:drop-shadow(0 0 4px var(--wst))}
+.unkeepc{padding:0;border:0;background:none;cursor:pointer;border-radius:10px;transition:transform .2s}
+.unkeepc:hover{transform:translateY(-4px)}
+.unkeepc.on{transform:translateY(-8px)}.unkeepc.on .uncard{box-shadow:0 0 0 3px #F6D36B,0 8px 18px rgba(0,0,0,.3)}
+.unnumb b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:22px}

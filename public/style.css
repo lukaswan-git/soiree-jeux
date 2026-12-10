@@ -1042,3 +1042,6 @@ body.ingame .orb{animation-play-state:paused}
 .unkeepc:hover{transform:translateY(-4px)}
 .unkeepc.on{transform:translateY(-8px)}.unkeepc.on .uncard{box-shadow:0 0 0 3px #F6D36B,0 8px 18px rgba(0,0,0,.3)}
 .unnumb b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:22px}
+/* Boutons UNO / Contre-Uno au-dessus des fenêtres et de la roue Wizz */
+@media(min-width:821px){.unot .unquick{position:absolute;left:50%;bottom:200px;transform:translateX(-50%);z-index:80;display:flex;gap:12px;pointer-events:auto}
+  .unot .unquick .btn{font-size:18px;padding:12px 26px;box-shadow:0 8px 24px rgba(0,0,0,.3)}}

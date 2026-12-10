@@ -6,13 +6,16 @@ window.MusicUI = function (ctx) {
   const { send, esc } = ctx;
   const store = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
   let M = null, recvAt = 0, open = false, visible = false, player = null, ready = false, loadedId = null, apiLoading = false, err = "", needTap = false, vol = +store.get("mu-vol", "70");
+  // La musique (et la bulle) ne viennent que chez ceux qui la veulent : on ouvre le panneau au moins une fois.
+  let wanted = (() => { try { return sessionStorage.getItem("mu-on") === "1"; } catch (e) { return false; } })();
+  const setWanted = v => { wanted = v; try { sessionStorage.setItem("mu-on", v ? "1" : "0"); } catch (e) {} };
 
   const root = document.createElement("div");
   root.id = "mu"; root.className = "mu"; root.hidden = true;
   root.innerHTML = `<button class="mubtn glass" data-mu="toggle" aria-expanded="false"><span class="munote" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/></svg></span><span class="mulabel">Musique</span></button>
     <section class="mupanel glass" aria-label="Musique du salon">
       <div class="muhead"><b>Musique du salon</b><button class="muclose" data-mu="toggle" aria-label="Réduire (la musique continue)">×</button></div>
-      <div class="muplayer"><div id="muyt"></div><div class="muempty">Aucune musique. Colle un lien YouTube ci-dessous.</div><span class="mugrip" aria-hidden="true"></span></div>
+      <div class="muplayer"><div id="muyt"></div><div class="muempty">Aucune musique. Colle un lien YouTube ci-dessous.</div><span class="mugrip" aria-hidden="true"></span><button class="muoff" data-mu="off" aria-label="Couper la musique chez moi" title="Couper la musique chez moi">×</button></div>
       <div class="munow"></div>
       <div class="muctl">
         <button class="mub" data-mu="play" aria-label="Lecture ou pause pour tout le salon"></button>
@@ -68,7 +71,7 @@ window.MusicUI = function (ctx) {
   function sync() {
     if (!ready || !player) return;
     const c = M && M.cur;
-    if (!visible || !c) { try { if (!c) { player.stopVideo(); loadedId = null; } else player.pauseVideo(); } catch (e) {} return; }
+    if (!visible || !wanted || !c) { try { if (!c) { player.stopVideo(); loadedId = null; } else player.pauseVideo(); } catch (e) {} return; }
     const p = expected();
     if (loadedId !== c.id) {
       loadedId = c.id;
@@ -105,7 +108,7 @@ window.MusicUI = function (ctx) {
   }
   addEventListener("resize", placeBubble);
   root.addEventListener("pointerdown", e => {
-    if (!root.classList.contains("mini") || !e.target.closest(".mupanel") || e.target.closest(".mutap") || e.button !== 0) return;
+    if (!root.classList.contains("mini") || !e.target.closest(".mupanel") || e.target.closest(".mutap,.muoff") || e.button !== 0) return;
     const pan = $(".mupanel"), pl = $(".muplayer"), r = pan.getBoundingClientRect();
     const resize = !!e.target.closest(".mugrip");
     const st = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, w: pl.offsetWidth, h: pl.offsetHeight }; let moved = false;
@@ -128,7 +131,7 @@ window.MusicUI = function (ctx) {
   function paint() {
     root.hidden = !visible;
     root.classList.toggle("open", open);
-    root.classList.toggle("mini", !open && !!(M && M.cur));
+    root.classList.toggle("mini", !open && wanted && !!(M && M.cur));
     placeBubble();
     $(".mubtn").setAttribute("aria-expanded", open);
     const c = M && M.cur;
@@ -139,7 +142,7 @@ window.MusicUI = function (ctx) {
     $(".munow").innerHTML = c ? `<b>${esc(c.title)}</b><span class="small mut">proposé par ${esc(c.by)}</span>` : "";
     const pb = $('[data-mu="play"]'); pb.innerHTML = c && c.playing ? ICON_PAUSE : ICON_PLAY; pb.disabled = !c;
     $('[data-mu="skip"]').disabled = !c;
-    $(".mutap").hidden = !(visible && needTap && c && c.playing);
+    $(".mutap").hidden = !(visible && wanted && needTap && c && c.playing);
     $(".muerr").textContent = err;
     $(".muq").innerHTML = (M ? M.q : []).map((x, i) => `<li><span><b>${esc(x.title)}</b><small> · ${esc(x.by)}</small></span><button class="mux" data-mu="rm" data-i="${i}" aria-label="Retirer ${esc(x.title)}">×</button></li>`).join("");
     $(".muq").hidden = !(M && M.q.length);
@@ -153,7 +156,8 @@ window.MusicUI = function (ctx) {
   root.addEventListener("click", e => {
     const b = e.target.closest("[data-mu]"); if (!b || b.tagName === "FORM") return;
     const k = b.dataset.mu;
-    if (k === "toggle") { open = !open; err = ""; loadApi(); sync(); paint(); }
+    if (k === "toggle") { open = !open; err = ""; if (open) setWanted(true); loadApi(); sync(); paint(); }
+    else if (k === "off") { setWanted(false); open = false; sync(); paint(); }
     else if (k === "play") send("mu:toggle");
     else if (k === "skip") send("mu:skip");
     else if (k === "rm") send("mu:remove", +b.dataset.i);
@@ -170,8 +174,8 @@ window.MusicUI = function (ctx) {
   });
 
   return {
-    set(m) { const prevId = M && M.cur && M.cur.id; M = m; recvAt = Date.now(); if (!m.cur || m.cur.id !== prevId) needTap = false; if (visible && m.cur) loadApi(); sync(); paint(); },
-    show(v) { if (v === visible) return; visible = v; if (!v) open = false; else if (M && M.cur) loadApi(); sync(); paint(); },
+    set(m) { const prevId = M && M.cur && M.cur.id; M = m; recvAt = Date.now(); if (!m.cur || m.cur.id !== prevId) needTap = false; if (visible && wanted && m.cur) loadApi(); sync(); paint(); },
+    show(v) { if (v === visible) return; visible = v; if (!v) open = false; else if (wanted && M && M.cur) loadApi(); sync(); paint(); },
     reset() { M = null; open = false; err = ""; sync(); visible = false; paint(); },
     mute(m) { if (ready && player) { try { m ? player.mute() : player.unMute(); } catch (e) {} } }
   };

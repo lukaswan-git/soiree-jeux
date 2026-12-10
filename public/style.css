@@ -519,7 +519,9 @@ main:has(.bkwrap){padding-top:8px;padding-bottom:10px}
 .mu.mini.drag .mupanel,.mu.mini.drag .mupanel *{transition:none}
 .mugrip{display:none}
 .mu.mini .mugrip{display:block;position:absolute;right:4px;bottom:4px;width:22px;height:22px;border-radius:8px;cursor:nwse-resize;background:rgba(255,255,255,.85) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M17 8L8 17M17 13l-4 4' stroke='%23333' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/100% no-repeat;opacity:0;transition:opacity .2s}
-.mu.mini .mupanel:hover .mugrip,.mu.mini.drag .mugrip{opacity:1}
+.muoff{display:none}
+.mu.mini .muoff{display:grid;place-items:center;position:absolute;right:6px;top:6px;width:26px;height:26px;border-radius:50%;border:0;padding:0;background:rgba(255,255,255,.9);color:#222;font-size:18px;line-height:1;cursor:pointer;opacity:0;transition:opacity .2s}
+.mu.mini .mupanel:hover :is(.mugrip,.muoff),.mu.mini.drag .mugrip{opacity:1}
 .mu.mini .mupanel>:not(.muplayer):not(.mutap){display:none}
 .mu.mini .muplayer{width:200px;height:200px}
 .mu.mini .muplayer iframe{pointer-events:none}

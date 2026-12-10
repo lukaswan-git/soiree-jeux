@@ -140,7 +140,7 @@ window.BloksUI = ctx => {
     el.querySelectorAll(".gok,.gbad").forEach(c => c.classList.remove("gok", "gbad"));
     if (!g || g.phase !== "play" || sel == null) return;
     const col = myCol(s); if (col == null) return;
-    const at = pinned || hover; if (!at) return;
+    const at = hoverDevice() ? hover : pinned || hover; if (!at) return;
     const cells = ghostCells(at), ok = valid(g, cells, col);
     for (const [x, y] of cells) { if (!inB(x, y)) continue; const c = el.children[4 + y * N + x]; if (c) c.classList.add(ok ? "gok" : "gbad"); }
   }
@@ -177,7 +177,8 @@ window.BloksUI = ctx => {
     const c = e.target.closest && e.target.closest(".bkc"); if (!c) return;
     const s = S(); if (!s || !s.game || s.game.phase !== "play" || sel == null) return;
     const at = [+c.dataset.x, +c.dataset.y];
-    if (!s.game.mine) { pinned = at; ctx.paint(); return; }
+    // Pas mon tour : sur PC l'aperçu suit la souris, un clic ne doit pas le figer sur le plateau.
+    if (!s.game.mine) { if (!hoverDevice()) { pinned = at; ctx.paint(); } return; }
     if (hoverDevice()) { if (!tryPlace(at)) { c.closest("#bkboard").classList.remove("shake"); void c.offsetWidth; c.closest("#bkboard").classList.add("shake"); } }
     else { pinned = at; ctx.paint(); }
   });
@@ -186,6 +187,7 @@ window.BloksUI = ctx => {
     if (!g || g.phase !== "play") { sel = null; pinned = null; return; }
     const col = myCol(s);
     if (col == null || (sel != null && !g.left[col].includes(sel))) { sel = null; pinned = null; }
+    if (hoverDevice()) pinned = null;
   }
   return { game, click, onState, after: drawGhost };
 };

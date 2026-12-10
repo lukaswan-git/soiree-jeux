@@ -246,6 +246,9 @@ io.on("connection", socket => {
   function leave(forget) {
     if (!room || !me) return;
     const r = room;
+    // Page rechargée : la nouvelle connexion a déjà repris ce joueur, l'ancienne ne doit pas le marquer absent
+    // (sinon il ne reçoit plus rien : plus de tour ni de pièces posées).
+    if (me.sid && me.sid !== socket.id) { socket.leave(r.code); room = null; me = null; return; }
     me.on = false; me.sid = null;
     // Dans le salon (pas de manche en cours pour lui), un joueur qui part disparaît de la liste.
     const inGame = id => (r.g && r.g.o.includes(id)) || (r.wk && r.wk.order.includes(id)) || (r.bk && r.bk.order.includes(id)) || (r.uno && r.uno.order.includes(id));

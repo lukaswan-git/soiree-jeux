@@ -599,7 +599,14 @@ window.UnoUI = ctx => {
     }
     // Choix de couleur (joker, roue) et cible du 7 : fenêtre au centre de la table (ordi), à la place de la barre d'action.
     const act = action(s), pop = !narrow() && act.includes("unpop");
-    return head + `<div class="wkt unot">${table(s)}${pop ? `<div class="unpopwrap ${act.includes("unpop free") ? "free" : ""}">${act}</div>` : `<div class="actbar">${act}</div>`}${mine}<div class="unmine">${hand(s)}</div></div>`;
+    // UNO et Contre-Uno restent toujours accessibles, même pendant la roue Wizz ou une fenêtre de choix
+    // (au-dessus de la fenêtre, qui sinon les cachait et bloquait les clics).
+    const busy = pop || g.mustSpin || g.spinWait || g.race || fxLock > Date.now();
+    const quickUno = g.inGame && g.hand && g.hand.length === 1 && !(meP || {}).called && !act.includes('data-act="uncall"') ? `<button class="btn unobtn" data-act="uncall">UNO !</button>` : "";
+    const vulnP = g.vuln && g.vuln !== s.me && g.inGame ? g.players.find(p => p.pid === g.vuln) : null;
+    const quickCatch = vulnP ? `<button class="btn uncatch" data-act="uncatch" data-id="${esc(vulnP.pid)}">Contre-Uno sur ${esc(vulnP.name)} !</button>` : "";
+    const quick = !narrow() && busy && (quickUno || quickCatch) ? `<div class="unquick">${quickUno}${quickCatch}</div>` : "";
+    return head + `<div class="wkt unot">${table(s)}${pop ? `<div class="unpopwrap ${act.includes("unpop free") ? "free" : ""}">${act}</div>` : `<div class="actbar">${act}</div>`}${quick}${mine}<div class="unmine">${hand(s)}</div></div>`;
   }
 
   // ---------- Clics ----------

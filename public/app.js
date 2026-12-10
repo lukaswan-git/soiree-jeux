@@ -279,9 +279,19 @@ function resultLines(R) {
 
 // Haut du salon commun aux jeux : retour, code, lien d'invitation, joueurs et avatar.
 function lobbyTop(s, gameName) {
-  return `<div class="row" style="justify-content:space-between"><button class="back" data-act="leave"><span aria-hidden="true">←</span> Quitter la partie</button><span class="row" style="gap:10px">${rulesBtn(["wk", "bk", "uno", "dr"].includes(s.kind) ? s.kind : "imp")}<span class="badge">${esc(gameName)} · partie ${esc(s.code)}</span></span></div><h2 style="margin-top:14px">Salon d'attente</h2><p class="mut">Envoie le lien d'invitation à tes amis, ou donne-leur le code à taper sur la page du jeu.</p><div class="coderow"><div class="code">${esc(s.code)}</div><button class="invite ${copied ? "done" : ""}" data-act="invite"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>${copied ? "Lien copié ✓" : "Copier le lien d'invitation"}</span></button></div>${linkFallback ? `<input type="text" class="linkbox" readonly value="${esc(inviteUrl())}" aria-label="Lien d'invitation">` : ""}
+  return `<div class="row" style="justify-content:space-between"><button class="back" data-act="leave"><span aria-hidden="true">←</span> Quitter la partie</button><span class="row" style="gap:10px">${rulesBtn(["wk", "bk", "uno", "dr"].includes(s.kind) ? s.kind : "imp")}<span class="badge">${esc(gameName)} · partie ${esc(s.code)}</span></span></div><h2 style="margin-top:14px">Salon d'attente</h2>${gamePicker(s)}<p class="mut">Envoie le lien d'invitation à tes amis, ou donne-leur le code à taper sur la page du jeu.</p><div class="coderow"><div class="code">${esc(s.code)}</div><button class="invite ${copied ? "done" : ""}" data-act="invite"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>${copied ? "Lien copié ✓" : "Copier le lien d'invitation"}</span></button></div>${linkFallback ? `<input type="text" class="linkbox" readonly value="${esc(inviteUrl())}" aria-label="Lien d'invitation">` : ""}
     <div class="pls">${s.players.filter(p => p.on).map(p => `<div class="pl">${av(p.av, 48)}<span class="nm">${esc(p.name)}</span><small>${[p.pid === s.me ? "toi" : "", p.host ? "hôte" : ""].filter(Boolean).join(" · ")}</small></div>`).join("")}</div>
     ` + avatarSection();
+}
+// Le salon garde ses joueurs et son code : l'hôte choisit ici le jeu, puis un autre après la partie.
+const LOBBY_GAMES = [["imp", "Imposteur", "3 à 10", 10], ["wk", "King", "2 à 8", 8], ["bk", "Bloks", "2 ou 4", 4], ["uno", "Uno", "2 à 10", 10], ["dr", "Croquis", "2 à 12", 12]];
+function gamePicker(s) {
+  const n = s.players.filter(p => p.on).length, cur = ["wk", "bk", "uno", "dr"].includes(s.kind) ? s.kind : "imp";
+  const tiles = LOBBY_GAMES.map(([k, name, cnt, max], i) => {
+    const on = k === cur, full = n > max, dis = !s.isHost || on || full;
+    return `<button class="gpick ${on ? "on" : ""}" data-act="okind" data-k="${k}" ${dis ? "disabled" : ""} aria-pressed="${on}"><span class="n">0${i + 1}</span><b>${esc(name)}</b><small>${full && !on ? `${max} joueurs max` : cnt + " joueurs"}</small></button>`;
+  }).join("");
+  return `<div class="gpickwrap"><div class="gpickhead"><b>Jeu du salon</b><span class="small mut">${s.isHost ? "Choisis le jeu. Après la partie, « Retour au salon » vous ramène ici pour en lancer un autre, sans recréer de partie." : "Choisi par l'hôte. Les joueurs et le code restent les mêmes d'un jeu à l'autre."}</span></div><div class="gpicks">${tiles}</div></div>`;
 }
 function avatarSection() {
   const taken = new Set(S.players.filter(p => p.on && p.pid !== S.me).map(p => p.av));
@@ -730,6 +740,7 @@ document.addEventListener("click", e => {
   if (act === "leave") { const k = S && S.kind; leaveOnline(); mode = ["wk", "bk", "uno", "dr"].includes(k) ? k : "imp"; render(); }
   if (act === "ostart") send("start");
   if (act === "olobby") send("lobby");
+  if (act === "okind") { err = ""; send("kind", b.dataset.k); }
   if (act === "ovote") { const id = b.dataset.id; vsel.imp = vsel.imp === id ? null : id; if (vsel.white === id) vsel.white = null; err = ""; render(); }
   if (act === "ovotew") { const id = b.dataset.id; vsel.white = vsel.white === id ? null : id; if (vsel.imp === id) vsel.imp = null; err = ""; render(); }
   if (act === "ovalid") socket.emit("voteall", { imp: vsel.imp, white: vsel.white }, r => { err = r && r.error ? esc(r.error) : ""; render(); });

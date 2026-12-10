@@ -95,7 +95,7 @@ window.UnoUI = ctx => {
     ["sevenZero", "Règle du 0", "Un 0 fait tourner toutes les mains. (Le 7 échange, toujours dans le paquet, fait échanger ta main avec le joueur de ton choix.)"],
     ["drawUntil", "Pioche jusqu'à jouer", "Quand tu ne peux pas jouer, tu pioches jusqu'à tomber sur une carte jouable."],
     ["show", "Version Show : +6 et +10", "Ajoute 4 jokers +6, 2 jokers +10 et un +2 de plus par couleur. Un +10 posé sur des + cumulés les annule : le suivant pioche 10 cartes seulement. Règle de pitié : à 25 cartes, tu es éliminé de la manche."],
-    ["wizz", "Version Wizz : tourbillons et roue", "16 cartes numérotées au hasard portent un tourbillon : le joueur suivant doit tourner la roue (malus ou bonus) avant de jouer."]];
+    ["wizz", "Version Wizz : tourbillons et roue", "16 cartes numérotées au hasard portent un tourbillon : le joueur suivant doit tourner la roue (malus ou bonus) avant de jouer. Règle de pitié : à 30 cartes, tu es éliminé de la manche."]];
   function lobby(s) {
     const onN = s.players.filter(p => p.on).length;
     const rows = OPTS.map(([k, n, d]) => s.isHost
@@ -460,7 +460,7 @@ window.UnoUI = ctx => {
     fit(); requestAnimationFrame(fit); layoutChevs();
     // Ordi : à mon tour, la main se lève toute seule (comme si la souris était dessus) et reste levée jusqu'à la fin du tour.
     // Elle reste baissée tant que la roue Wizz est à l'écran (elle cacherait le repère).
-    const myTurn = !!(g && g.phase === "play" && g.turn === s.me && g.inGame && !narrow() && !g.mustSpin && !g.spinWait && !g.race && !g.pickPeek && !g.pickKeep && !g.pickNum && fxLock < Date.now() && !(g.spin && spinSeen !== null && g.spin.n !== spinSeen));
+    const myTurn = !!(g && g.phase === "play" && g.turn === s.me && g.inGame && !narrow() && !g.ending && !g.mustSpin && !g.spinWait && !g.race && !g.pickPeek && !g.pickKeep && !g.pickNum && fxLock < Date.now() && !(g.spin && spinSeen !== null && g.spin.n !== spinSeen));
     if (myTurn && !wasMine) setOpen(true);
     else if (!myTurn && wasMine && !(handEl() && handEl().matches(":hover"))) setOpen(false);
     wasMine = myTurn;
@@ -500,6 +500,8 @@ window.UnoUI = ctx => {
     if (pick && pick.need === "color") return `<div class="stackc unpop"><b>Quelle couleur pour ton ${info(pick.card).v === "d4" ? "+4" : "Joker"} ?</b><div class="row">${["r", "y", "g", "b"].map(c => `<button class="uncolb" style="--c:${COL[c][0]}" data-act="uncolor" data-c="${c}">${COL[c][1]}</button>`).join("")}<button class="linkbtn" data-act="unpickno">Annuler</button></div></div>`;
     if (pick && pick.need === "target") return `<div class="stackc unpop"><b>7 échange : avec qui échanges-tu ta main ?</b><div class="row">${g.players.filter(p => p.pid !== s.me && !p.out).map(p => `<button class="btn ghost" data-act="untarget" data-id="${esc(p.pid)}">${esc(p.name)} (${p.cards})</button>`).join("")}<button class="btn" data-act="untarget" data-id="keep">Garder mon jeu</button><button class="linkbtn" data-act="unpickno">Annuler</button></div></div>`;
     // Uno Wizz : tout le monde appuie, le dernier pioche 4.
+    // Pause de fin de manche : on regarde la dernière carte posée avant les scores.
+    if (g.ending) return `<div class="row"><b>${g.ending === s.me ? "Tu as posé ta dernière carte !" : esc(nameOf(s, g.ending)) + " a posé sa dernière carte !"}</b></div>`;
     if (g.spinWait) return `<div class="row">${timer}<b>La roue tourne…</b></div>`;
     if ((g.race || g.pickPeek || g.pickKeep || g.pickNum) && (spinEnd > Date.now() || (g.spin && spinSeen !== null && g.spin.n !== spinSeen))) return `<div class="row">${timer}<b>La roue tourne…</b></div>`;
     if (g.race && g.inGame && !me.out) {

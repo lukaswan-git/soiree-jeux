@@ -442,7 +442,7 @@ function placeNavInd() {
 window.addEventListener("resize", placeNavInd);
 document.fonts && document.fonts.ready.then(placeNavInd);
 function screenKey() {
-  if (mode === "online" && S && S.kind === "wk") { const p = S.game.phase; return "online:wk:" + (p === "power" || p === "geant" ? "play" : p) + ":" + (S.game.round || 0); }
+  if (mode === "online" && S && S.kind === "wk") { const p = S.game.phase; return "online:wk:" + (p === "power" || p === "geant" || p === "reveal" ? "play" : p) + ":" + (S.game.round || 0); }
   if (mode === "online" && S && S.kind === "bk") return "online:bk:" + S.game.phase;
   if (mode === "online" && S && S.kind === "uno") { const p = S.game.phase; return "online:uno:" + (p === "play" ? "play" : p) + ":" + (S.game.round || 0); }
   if (mode === "online") return "online:" + (S ? S.game.phase : "wait");

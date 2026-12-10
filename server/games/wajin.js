@@ -8,7 +8,7 @@
 
 const ROUNDS = 10;
 const MIN_PLAYERS = 2, MAX_PLAYERS = 8;
-const TIME = { bid: 30000, play: 30000, power: 30000, geant: 30000, roundEnd: 25000 }; // 30 s max par joueur et par action
+const TIME = { bid: 30000, play: 30000, power: 30000, geant: 30000, reveal: 3000, roundEnd: 25000 }; // 30 s max par joueur et par action
 const PIRATES = ["nav", "bandit", "parieur", "voyante", "geant"];
 const EXT = ["kraken", "baleine", "raie", "butin", "as"]; // "as" : variante où le 1 vaut 1 ou 15 au choix
 
@@ -225,7 +225,9 @@ function afterTrick(room) {
   W.turn = null;
   const q = [...new Set(W.geantQueue)];
   if (q.length) { W.geantQueue = q; setPhase(W, "geant"); return; }
-  endRound(room);
+  // Dernier pli : courte pause pour le voir avant le tableau des scores (un peu plus longue après un duel animé).
+  setPhase(W, "reveal");
+  if (W.lastTrick && W.lastTrick.duel) W.deadline += 1500;
 }
 
 function power(room, pid, d) {
@@ -299,6 +301,7 @@ function timeout(room) {
     afterTrick(room);
   }
   else if (W.phase === "geant") { for (const p of W.geantQueue) if (!(p in W.geant)) W.geant[p] = 0; endRound(room); }
+  else if (W.phase === "reveal") endRound(room);
   else if (W.phase === "roundEnd") startRound(room);
 }
 

@@ -323,12 +323,14 @@ window.WajinUI = ctx => {
     const g = s.game, MODE = { kraken: "Le Kraken a détruit le pli : personne ne le gagne.", baleine: "Pli défaussé : aucun chiffre pour la Baleine.", raie: "Pli défaussé : aucun chiffre pour la Raie." };
     let cards = g.trick, win = g.winning, msg = "";
     const leadName = { v: "Mojito", j: "Bière", p: "Vin", n: "Cola (atout)" };
-    const done = g.phase === "power" ? g.trickNo : g.trickNo - 1, lkey = `${g.id}-${g.round}-${done}`;
+    const reveal = g.phase === "reveal", done = g.phase === "power" || g.phase === "geant" || reveal ? g.trickNo : g.trickNo - 1, lkey = `${g.id}-${g.round}-${done}`;
     let pile = Math.max(0, done);
     if (!cards.length && g.lastTrick) {
       cards = g.lastTrick.cards; win = g.lastTrick.winner;
-      if (gathered.has(lkey)) cards = []; else { pile = Math.max(0, done - 1); flyKey = lkey; }
-      msg = g.lastTrick.destroyed ? MODE[g.lastTrick.mode] || "Pli défaussé." : `Pli terminé · ${g.leader === s.me ? "tu commences le suivant" : esc(nameOf(s, g.leader)) + " commence le suivant"}`;
+      if (reveal) pile = Math.max(0, done - 1);   // dernier pli : il reste sur la table jusqu'au tableau des scores
+      else if (gathered.has(lkey)) cards = []; else { pile = Math.max(0, done - 1); flyKey = lkey; }
+      msg = reveal || (g.phase === "geant" && done >= g.k) ? (g.lastTrick.destroyed ? (MODE[g.lastTrick.mode] || "Pli défaussé.") : `Dernier pli · ${win === s.me ? "tu le remportes" : esc(nameOf(s, win)) + " le remporte"}`) + (reveal ? " · scores dans un instant…" : "")
+        : g.lastTrick.destroyed ? MODE[g.lastTrick.mode] || "Pli défaussé." : `Pli terminé · ${g.leader === s.me ? "tu commences le suivant" : esc(nameOf(s, g.leader)) + " commence le suivant"}`;
     } else if (g.phase === "play") msg = g.lead ? `Couleur demandée : ${leadName[g.lead]}` : (cards.length ? "Pas de couleur imposée" : `${g.turn === s.me ? "À toi de commencer le pli" : esc(nameOf(s, g.turn)) + " commence le pli"}`);
     const slots = cards.map(e => `<div class="slot"><div class="hc tslot" tabindex="0" aria-label="${esc(cardName(e.c))}">${cardHTML(e.c, { w: 116, as: e.as, v: e.v })}${tipHTML(e.c)}</div><span class="tag ${e.pid === win ? "win" : ""}">${esc(e.pid === s.me ? "Toi" : nameOf(s, e.pid))}</span></div>`).join("");
     const waiting = g.phase === "play" && g.trick.length ? `<div class="slot"><div class="wempty">${esc(g.turn === s.me ? "À toi…" : nameOf(s, g.turn) + "…")}</div><span class="tag">&nbsp;</span></div>` : "";
@@ -395,7 +397,7 @@ window.WajinUI = ctx => {
   function game(s) {
     const g = s.game;
     if (g.phase === "lobby") return lobby(s);
-    const head = `<div class="wkhead"><div class="row"><span class="wkt-title">WAJIN KING</span><span class="badge">Manche ${g.round} / ${g.rounds}</span>${g.phase === "play" || g.phase === "power" ? `<span class="badge">Pli ${g.trickNo} / ${g.k}</span>` : ""}<span class="badge">Partie ${esc(s.code)}</span></div><div class="row spills"><span class="small mut" style="font-weight:800;letter-spacing:2px">SCORES</span>${scorePills(s)}</div></div>`;
+    const head = `<div class="wkhead"><div class="row"><span class="wkt-title">WAJIN KING</span><span class="badge">Manche ${g.round} / ${g.rounds}</span>${g.phase === "play" || g.phase === "power" || g.phase === "reveal" ? `<span class="badge">Pli ${g.trickNo} / ${g.k}</span>` : ""}<span class="badge">Partie ${esc(s.code)}</span></div><div class="row spills"><span class="small mut" style="font-weight:800;letter-spacing:2px">SCORES</span>${scorePills(s)}</div></div>`;
     if (g.phase === "roundEnd" || g.phase === "end") return head + roundEnd(s);
     // Pendant les paris, la zone des paris prend la place du pli au centre de la table ; sinon la barre d'action est juste au-dessus de la main.
     const center = g.phase === "bid" ? `<div class="trick bidcenter">${action(s)}</div>` : trickArea(s) + `<div class="actbar">${action(s)}</div>`;

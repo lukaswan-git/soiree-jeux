@@ -184,7 +184,15 @@ io.on("connection", socket => {
     else if (room.kind === "dr") { if (!croquis.newGame(room)) return `Il faut au moins ${croquis.MIN_PLAYERS} joueurs.`; }
     else imposteur.start(room);
   }));
-  socket.on("lobby", hostOnly(() => { room.g = null; room.wk = null; room.bk = null; room.uno = null; room.dr = null; clearTimeout(room.wkT); }));
+  socket.on("lobby", hostOnly(() => { room.g = null; room.wk = null; room.bk = null; room.uno = null; room.dr = null; clearTimeout(room.wkT); if (room.turn) { clearTimeout(room.turn.t); room.turn = null; } }));
+  // Le salon garde ses joueurs et son code : depuis le salon d'attente, l'hôte choisit le jeu suivant.
+  socket.on("kind", hostOnly(k => {
+    if (!Object.keys(MAX_PLAYERS).includes(k)) return "Jeu inconnu.";
+    if (room.g || room.wk || room.bk || room.uno || room.dr) return "Reviens d'abord au salon.";
+    const n = room.players.filter(p => p.on).length;
+    if (n > MAX_PLAYERS[k]) return `Trop de joueurs pour ce jeu (${MAX_PLAYERS[k]} maximum).`;
+    room.kind = k;
+  }));
   // Wajin Croquis
   socket.on("dr:opt", hostOnly(d => { if (room.kind === "dr" && !room.dr && d && typeof d === "object") croquis.setOpt(room, d); }));
   socket.on("dr:choose", (i, ack) => {

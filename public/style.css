@@ -1158,3 +1158,18 @@ body.ingame .orb{animation-play-state:paused}
 .drfull{margin-left:2px}
 /* Six onglets dans la bulle de navigation : on retire « Wajin » / « L' » plus tôt pour que tout tienne. */
 @media(min-width:761px) and (max-width:1600px){.navpill .pre{display:none}}
+
+/* Salon : choix du jeu par l'hôte (mêmes joueurs, même code d'un jeu à l'autre) */
+.gpickwrap{display:grid;gap:10px;background:rgba(255,255,255,.2);border:1px solid var(--glass-border);border-radius:20px;padding:14px 16px;margin:12px 0 16px}
+.gpickhead{display:grid;gap:2px}
+.gpicks{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:8px}
+.gpick{position:relative;display:grid;gap:2px;justify-items:start;text-align:left;padding:12px 10px 12px 12px;border-radius:16px;background:rgba(255,255,255,.22);border:1px solid var(--glass-border);color:var(--ink);cursor:pointer;font:inherit;transition:transform .35s var(--ease),background .25s}
+.gpick .n{font-family:Anton,Impact,sans-serif;font-size:14px;color:var(--soft)}
+.gpick b{font-size:15px;letter-spacing:-.01em;white-space:nowrap}
+.gpick small{color:var(--soft);font-weight:600;font-size:11.5px;white-space:nowrap}
+.gpick:not(:disabled):hover{transform:translateY(-3px);background:rgba(255,255,255,.4)}
+.gpick.on{background:var(--cream);border-color:var(--ink);cursor:default}
+.gpick.on::after{content:"✓";position:absolute;top:10px;right:12px;font-weight:900}
+.gpick:disabled:not(.on){cursor:default;opacity:.55}
+.gpick:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
+@media (max-width:760px){.gpicks{grid-template-columns:repeat(2,minmax(0,1fr))}}

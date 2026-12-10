@@ -8,6 +8,7 @@ const imposteur = require("./games/imposteur");
 const wajin = require("./games/wajin");
 const bloks = require("./games/bloks");
 const uno = require("./games/uno");
+const croquis = require("./games/croquis");
 const music = require("./music");
 const WORDS = require("./words");
 
@@ -28,7 +29,7 @@ const validAv = a => typeof a === "string" && a.startsWith("img:") && AVATARS.in
 app.get("/api/avatars", (req, res) => res.json(AVATARS));
 app.get("/api/words", (req, res) => res.json(WORDS));
 
-const MAX_PLAYERS = { imp: 10, wk: wajin.MAX_PLAYERS, bk: 4, uno: uno.MAX_PLAYERS };
+const MAX_PLAYERS = { imp: 10, wk: wajin.MAX_PLAYERS, bk: 4, uno: uno.MAX_PLAYERS, dr: 12 };
 const rooms = new Map(); // code -> partie
 
 const clean = (s, n) => String(s ?? "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, n);
@@ -69,7 +70,7 @@ function scheduleTurn(room) {
 // Wajin King : une seule minuterie par partie, recalée à chaque changement.
 function scheduleWk(room) {
   clearTimeout(room.wkT);
-  const field = room.kind === "bk" ? "bk" : room.kind === "uno" ? "uno" : "wk", eng = room.kind === "bk" ? bloks : room.kind === "uno" ? uno : wajin;
+  const field = room.kind === "bk" ? "bk" : room.kind === "uno" ? "uno" : room.kind === "dr" ? "dr" : "wk", eng = room.kind === "bk" ? bloks : room.kind === "uno" ? uno : room.kind === "dr" ? croquis : wajin;
   const W = room[field];
   // Uno : la bulle à chiffres a son propre minuteur, on se réveille au plus tôt des deux.
   const at = () => Math.min(W.deadline || Infinity, (W.duel && W.duel.until) || Infinity);
@@ -83,15 +84,23 @@ function scheduleWk(room) {
 
 function broadcast(room) {
   if (room.kind === "uno") uno.autoDraw(room);
-  if (room.kind === "wk" || room.kind === "bk" || room.kind === "uno") scheduleWk(room);
+  if (room.kind === "dr") croquis.check(room);
+  if (room.kind === "wk" || room.kind === "bk" || room.kind === "uno" || room.kind === "dr") scheduleWk(room);
   else { imposteur.settle(room); scheduleTurn(room); }
   ensureHost(room);
-  const players = room.players.filter(p => p.on || (room.g && room.g.o.includes(p.pid)) || (room.wk && room.wk.order.includes(p.pid)) || (room.bk && room.bk.order.includes(p.pid)) || (room.uno && room.uno.order.includes(p.pid)))
+  const players = room.players.filter(p => p.on || (room.g && room.g.o.includes(p.pid)) || (room.wk && room.wk.order.includes(p.pid)) || (room.bk && room.bk.order.includes(p.pid)) || (room.uno && room.uno.order.includes(p.pid)) || (room.dr && room.dr.order.includes(p.pid)))
     .map(p => ({ pid: p.pid, name: p.name, av: p.av, on: p.on, host: p.pid === room.host }));
   if (room.kind === "uno") {
     for (const p of room.players) {
       if (!p.on || !p.sid) continue;
       io.to(p.sid).emit("state", { kind: "uno", code: room.code, me: p.pid, isHost: p.pid === room.host, players, unoOpt: room.unoOpt, game: uno.view(room, p.pid) });
+    }
+    return;
+  }
+  if (room.kind === "dr") {
+    for (const p of room.players) {
+      if (!p.on || !p.sid) continue;
+      io.to(p.sid).emit("state", { kind: "dr", code: room.code, me: p.pid, isHost: p.pid === room.host, players, game: croquis.view(room, p.pid) });
     }
     return;
   }
@@ -138,6 +147,8 @@ io.on("connection", socket => {
     if (r.owner === pid) r.host = pid;
     room = r; me = p; socket.join(r.code);
     socket.emit("music", music.view(r));
+    // Wajin Croquis : le dessin en cours, pour qui arrive ou recharge la page.
+    if (r.kind === "dr" && r.dr) socket.emit("dr:ops", { tid: r.dr.tid, ops: r.dr.ops || [] });
     return null;
   }
 
@@ -145,7 +156,7 @@ io.on("connection", socket => {
     if (typeof ack !== "function") return;
     const name = clean(d && d.name, 16), pid = d && d.pid;
     if (!name || !validPid(pid)) return ack({ error: "Choisis un pseudo." });
-    const kind = d && ["wk", "bk", "uno"].includes(d.kind) ? d.kind : "imp";
+    const kind = d && ["wk", "bk", "uno", "dr"].includes(d.kind) ? d.kind : "imp";
     const r = { kind, code: newCode(), host: pid, owner: pid, players: [], g: null, sc: {}, scored: null, timer: null, opt: { white: false, cats: [...WORDS.CATS] }, custom: null, wk: null, bk: null, wkOpt: { kraken: true, baleine: true, raie: true, butin: true, as: false }, bkOpt: { pal: "sorbet" }, uno: null, unoOpt: { stack: true, challenge: true, sevenZero: false, drawUntil: false, show: false, wizz: false } };
     rooms.set(r.code, r);
     attach(r, pid, name, d.av);
@@ -170,9 +181,30 @@ io.on("connection", socket => {
     if (room.kind === "wk") { if (!wajin.newGame(room)) return `Il faut au moins ${wajin.MIN_PLAYERS} joueurs.`; }
     else if (room.kind === "bk") { if (!bloks.newGame(room)) return "Il faut exactement 2 ou 4 joueurs."; }
     else if (room.kind === "uno") { if (!uno.newGame(room)) return `Il faut au moins ${uno.MIN_PLAYERS} joueurs.`; }
+    else if (room.kind === "dr") { if (!croquis.newGame(room)) return `Il faut au moins ${croquis.MIN_PLAYERS} joueurs.`; }
     else imposteur.start(room);
   }));
-  socket.on("lobby", hostOnly(() => { room.g = null; room.wk = null; room.bk = null; room.uno = null; clearTimeout(room.wkT); }));
+  socket.on("lobby", hostOnly(() => { room.g = null; room.wk = null; room.bk = null; room.uno = null; room.dr = null; clearTimeout(room.wkT); }));
+  // Wajin Croquis
+  socket.on("dr:opt", hostOnly(d => { if (room.kind === "dr" && !room.dr && d && typeof d === "object") croquis.setOpt(room, d); }));
+  socket.on("dr:choose", (i, ack) => {
+    if (!room || !me || room.kind !== "dr" || !room.dr) return;
+    const err = croquis.choose(room, me.pid, i);
+    if (typeof ack === "function") ack({ error: err });
+    if (!err) broadcast(room);
+  });
+  socket.on("dr:guess", (t, ack) => {
+    if (!room || !me || room.kind !== "dr" || !room.dr) return;
+    const err = croquis.guess(room, me.pid, t);
+    if (typeof ack === "function") ack({ error: err });
+    if (!err) broadcast(room);
+  });
+  // Traits du dessin : relayés tout de suite aux autres joueurs, sans renvoyer tout l'état.
+  socket.on("dr:op", op => {
+    if (!room || !me || room.kind !== "dr" || !room.dr) return;
+    const out = croquis.draw(room, me.pid, op);
+    if (out) socket.to(room.code).emit("dr:op", Object.assign({ tid: room.dr.tid }, out));
+  });
   // Wajin Uno
   socket.on("uno:opt", hostOnly(d => { if (room.kind === "uno" && !room.uno && d && uno.OPTS.includes(d.key)) room.unoOpt[d.key] = !!d.on; }));
   socket.on("uno:next", hostOnly(() => uno.nextRound(room)));
@@ -253,7 +285,7 @@ io.on("connection", socket => {
     if (me.sid && me.sid !== socket.id) { socket.leave(r.code); room = null; me = null; return; }
     me.on = false; me.sid = null;
     // Dans le salon (pas de manche en cours pour lui), un joueur qui part disparaît de la liste.
-    const inGame = id => (r.g && r.g.o.includes(id)) || (r.wk && r.wk.order.includes(id)) || (r.bk && r.bk.order.includes(id)) || (r.uno && r.uno.order.includes(id));
+    const inGame = id => (r.g && r.g.o.includes(id)) || (r.wk && r.wk.order.includes(id)) || (r.bk && r.bk.order.includes(id)) || (r.uno && r.uno.order.includes(id)) || (r.dr && r.dr.order.includes(id));
     if (forget || !inGame(me.pid)) r.players = r.players.filter(p => p !== me || inGame(p.pid));
     socket.leave(r.code);
     room = null; me = null;

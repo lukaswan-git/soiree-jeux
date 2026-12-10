@@ -514,11 +514,16 @@ main:has(.bkwrap){padding-top:8px;padding-bottom:10px}
 .musimb svg{width:13px;height:13px}.musimb:hover{background:var(--ink);color:#fff}
 @media(max-width:600px){.mu{left:10px;bottom:10px}.mubtn{max-width:52px;padding:6px}.mubtn .mulabel{display:none}.mu.open .mubtn{display:none}.mupanel{width:calc(100vw - 20px)}.muplayer{width:100%}}
 /* Panneau fermé avec un morceau : mini-lecteur (YouTube impose un lecteur visible d'au moins 200×200). */
-.mu.mini .mupanel{display:block;width:auto;padding:8px;border-radius:22px;overflow:hidden;animation:muin .35s var(--ease)}
+.mu.mini .mupanel{display:block;position:fixed;width:auto;max-width:none;max-height:none;padding:8px;border-radius:22px;overflow:hidden;animation:muin .35s var(--ease);cursor:grab;touch-action:none;user-select:none;box-shadow:0 12px 30px rgba(var(--ink-rgb),.22)}
+.mu.mini.drag .mupanel{cursor:grabbing}
+.mu.mini.drag .mupanel,.mu.mini.drag .mupanel *{transition:none}
+.mugrip{display:none}
+.mu.mini .mugrip{display:block;position:absolute;right:4px;bottom:4px;width:22px;height:22px;border-radius:8px;cursor:nwse-resize;background:rgba(255,255,255,.85) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 22 22'%3E%3Cpath d='M17 8L8 17M17 13l-4 4' stroke='%23333' stroke-width='2' stroke-linecap='round'/%3E%3C/svg%3E") center/100% no-repeat;opacity:0;transition:opacity .2s}
+.mu.mini .mupanel:hover .mugrip,.mu.mini.drag .mugrip{opacity:1}
 .mu.mini .mupanel>:not(.muplayer):not(.mutap){display:none}
-.mu.mini .muplayer{width:200px;height:200px;cursor:pointer}
+.mu.mini .muplayer{width:200px;height:200px}
 .mu.mini .muplayer iframe{pointer-events:none}
-.mu.mini .mutap{width:200px}
+.mu.mini .mutap{width:100%}
 .mu [hidden]{display:none!important}
 /* ---------- Roulette (petit bouton en haut) ---------- */
 .wheelbtn{width:40px;height:40px;opacity:.8}.wheelbtn:hover,.wheelbtn[aria-expanded="true"]{opacity:1}

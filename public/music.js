@@ -12,7 +12,7 @@ window.MusicUI = function (ctx) {
   root.innerHTML = `<button class="mubtn glass" data-mu="toggle" aria-expanded="false"><span class="munote" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/></svg></span><span class="mulabel">Musique</span></button>
     <section class="mupanel glass" aria-label="Musique du salon">
       <div class="muhead"><b>Musique du salon</b><button class="muclose" data-mu="toggle" aria-label="Réduire (la musique continue)">×</button></div>
-      <div class="muplayer"><div id="muyt"></div><div class="muempty">Aucune musique. Colle un lien YouTube ci-dessous.</div></div>
+      <div class="muplayer"><div id="muyt"></div><div class="muempty">Aucune musique. Colle un lien YouTube ci-dessous.</div><span class="mugrip" aria-hidden="true"></span></div>
       <div class="munow"></div>
       <div class="muctl">
         <button class="mub" data-mu="play" aria-label="Lecture ou pause pour tout le salon"></button>
@@ -87,10 +87,49 @@ window.MusicUI = function (ctx) {
   }
   setInterval(() => { if (visible && M && M.cur && M.cur.playing) sync(); }, 4000);
 
+  // Mini-lecteur : bulle qu'on déplace (glisser) et qu'on agrandit (coin en bas à droite). Retenu dans le navigateur.
+  const MINW = 200, MINH = 200; // minimum imposé par YouTube
+  let bub = (() => { try { return JSON.parse(store.get("mu-bub", "null")); } catch (e) { return null; } })();
+  function placeBubble() {
+    const pan = $(".mupanel"), pl = $(".muplayer");
+    if (!root.classList.contains("mini")) { pan.style.left = pan.style.top = pl.style.width = pl.style.height = ""; return; }
+    const pad = 16, vw = innerWidth, vh = innerHeight;
+    const b = bub || {};
+    const w = Math.min(Math.max(b.w || MINW, MINW), Math.max(MINW, vw - 2 * pad - 16));
+    const h = Math.min(Math.max(b.h || MINH, MINH), Math.max(MINH, vh - 2 * pad - 16));
+    pl.style.width = w + "px"; pl.style.height = h + "px";
+    const W = w + 16, H = h + 16; // + cadre de la bulle
+    const x = b.x == null ? pad : Math.min(Math.max(b.x, 0), vw - W);
+    const y = b.y == null ? vh - H - 76 : Math.min(Math.max(b.y, 0), vh - H);
+    pan.style.left = x + "px"; pan.style.top = y + "px";
+  }
+  addEventListener("resize", placeBubble);
+  root.addEventListener("pointerdown", e => {
+    if (!root.classList.contains("mini") || !e.target.closest(".mupanel") || e.target.closest(".mutap") || e.button !== 0) return;
+    const pan = $(".mupanel"), pl = $(".muplayer"), r = pan.getBoundingClientRect();
+    const resize = !!e.target.closest(".mugrip");
+    const st = { x: e.clientX, y: e.clientY, l: r.left, t: r.top, w: pl.offsetWidth, h: pl.offsetHeight }; let moved = false;
+    e.preventDefault(); pan.setPointerCapture(e.pointerId); root.classList.add("drag");
+    const mv = ev => {
+      const dx = ev.clientX - st.x, dy = ev.clientY - st.y;
+      if (!moved && Math.hypot(dx, dy) < 5) return; moved = true;
+      bub = resize ? { x: st.l, y: st.t, w: st.w + dx, h: st.h + dy } : { ...(bub || {}), w: st.w, h: st.h, x: st.l + dx, y: st.t + dy };
+      placeBubble();
+    };
+    const up = () => {
+      pan.removeEventListener("pointermove", mv); pan.removeEventListener("pointerup", up); pan.removeEventListener("pointercancel", up);
+      root.classList.remove("drag");
+      if (moved) { const r2 = pan.getBoundingClientRect(); bub = { x: r2.left, y: r2.top, w: pl.offsetWidth, h: pl.offsetHeight }; store.set("mu-bub", JSON.stringify(bub)); }
+      else if (!resize) { open = true; paint(); } // simple clic : on rouvre le panneau
+    };
+    pan.addEventListener("pointermove", mv); pan.addEventListener("pointerup", up); pan.addEventListener("pointercancel", up);
+  });
+
   function paint() {
     root.hidden = !visible;
     root.classList.toggle("open", open);
     root.classList.toggle("mini", !open && !!(M && M.cur));
+    placeBubble();
     $(".mubtn").setAttribute("aria-expanded", open);
     const c = M && M.cur;
     root.classList.toggle("live", !!(c && c.playing));
@@ -112,7 +151,6 @@ window.MusicUI = function (ctx) {
   }
 
   root.addEventListener("click", e => {
-    if (!open && e.target.closest(".muplayer")) { open = true; paint(); return; } // clic sur le mini-lecteur : on rouvre
     const b = e.target.closest("[data-mu]"); if (!b || b.tagName === "FORM") return;
     const k = b.dataset.mu;
     if (k === "toggle") { open = !open; err = ""; loadApi(); sync(); paint(); }

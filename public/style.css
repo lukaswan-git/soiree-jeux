@@ -513,6 +513,12 @@ main:has(.bkwrap){padding-top:8px;padding-bottom:10px}
 .musimb{width:28px;height:28px;flex:none;border-radius:50%;border:0;background:var(--cream);color:var(--ink);display:grid;place-items:center;cursor:pointer;font-size:18px;font-weight:800;line-height:1;padding:0}
 .musimb svg{width:13px;height:13px}.musimb:hover{background:var(--ink);color:#fff}
 @media(max-width:600px){.mu{left:10px;bottom:10px}.mubtn{max-width:52px;padding:6px}.mubtn .mulabel{display:none}.mu.open .mubtn{display:none}.mupanel{width:calc(100vw - 20px)}.muplayer{width:100%}}
+/* Panneau fermé avec un morceau : mini-lecteur (YouTube impose un lecteur visible d'au moins 200×200). */
+.mu.mini .mupanel{display:block;width:auto;padding:8px;border-radius:22px;overflow:hidden;animation:muin .35s var(--ease)}
+.mu.mini .mupanel>:not(.muplayer):not(.mutap){display:none}
+.mu.mini .muplayer{width:200px;height:200px;cursor:pointer}
+.mu.mini .muplayer iframe{pointer-events:none}
+.mu.mini .mutap{width:200px}
 .mu [hidden]{display:none!important}
 /* ---------- Roulette (petit bouton en haut) ---------- */
 .wheelbtn{width:40px;height:40px;opacity:.8}.wheelbtn:hover,.wheelbtn[aria-expanded="true"]{opacity:1}

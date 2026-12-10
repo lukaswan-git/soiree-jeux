@@ -1,6 +1,7 @@
 // Musique partagée du salon (en bas à gauche) : un lien YouTube, tout le lobby l'entend en même temps.
 // Le serveur garde l'état ; ici, le lecteur officiel YouTube se cale dessus.
-// Règle YouTube : le lecteur doit rester visible quand il joue. Panneau fermé = musique en pause chez soi.
+// Règle YouTube : le lecteur doit rester visible (200×200 px minimum) quand il joue.
+// Panneau fermé = mini-lecteur en bas à gauche : la musique continue.
 window.MusicUI = function (ctx) {
   const { send, esc } = ctx;
   const store = { get: (k, d) => { try { return localStorage.getItem(k) ?? d; } catch (e) { return d; } }, set: (k, v) => { try { localStorage.setItem(k, v); } catch (e) {} } };
@@ -10,7 +11,7 @@ window.MusicUI = function (ctx) {
   root.id = "mu"; root.className = "mu"; root.hidden = true;
   root.innerHTML = `<button class="mubtn glass" data-mu="toggle" aria-expanded="false"><span class="munote" aria-hidden="true"><svg viewBox="0 0 24 24" width="20" height="20"><path d="M9 18V5l11-2v13" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/><circle cx="6" cy="18" r="3" fill="currentColor"/><circle cx="17" cy="16" r="3" fill="currentColor"/></svg></span><span class="mulabel">Musique</span></button>
     <section class="mupanel glass" aria-label="Musique du salon">
-      <div class="muhead"><b>Musique du salon</b><button class="muclose" data-mu="toggle" aria-label="Fermer (met la musique en pause chez toi)">×</button></div>
+      <div class="muhead"><b>Musique du salon</b><button class="muclose" data-mu="toggle" aria-label="Réduire (la musique continue)">×</button></div>
       <div class="muplayer"><div id="muyt"></div><div class="muempty">Aucune musique. Colle un lien YouTube ci-dessous.</div></div>
       <div class="munow"></div>
       <div class="muctl">
@@ -67,12 +68,12 @@ window.MusicUI = function (ctx) {
   function sync() {
     if (!ready || !player) return;
     const c = M && M.cur;
-    if (!open || !c) { try { if (!c) { player.stopVideo(); loadedId = null; } else player.pauseVideo(); } catch (e) {} return; }
+    if (!visible || !c) { try { if (!c) { player.stopVideo(); loadedId = null; } else player.pauseVideo(); } catch (e) {} return; }
     const p = expected();
     if (loadedId !== c.id) {
       loadedId = c.id;
       if (c.playing) player.loadVideoById({ videoId: c.id, startSeconds: p }); else player.cueVideoById({ videoId: c.id, startSeconds: p });
-      if (c.playing) setTimeout(() => { if (open && M && M.cur && M.cur.playing && player.getPlayerState && player.getPlayerState() !== 1) { needTap = true; paint(); } }, 2500);
+      if (c.playing) setTimeout(() => { if (visible && M && M.cur && M.cur.playing && player.getPlayerState && player.getPlayerState() !== 1) { needTap = true; paint(); } }, 2500);
       return;
     }
     const st = player.getPlayerState ? player.getPlayerState() : -1;
@@ -84,11 +85,12 @@ window.MusicUI = function (ctx) {
       if (Math.abs((player.getCurrentTime ? player.getCurrentTime() : 0) - p) > 2.5) player.seekTo(p, true);
     }
   }
-  setInterval(() => { if (open && M && M.cur && M.cur.playing) sync(); }, 4000);
+  setInterval(() => { if (visible && M && M.cur && M.cur.playing) sync(); }, 4000);
 
   function paint() {
     root.hidden = !visible;
     root.classList.toggle("open", open);
+    root.classList.toggle("mini", !open && !!(M && M.cur));
     $(".mubtn").setAttribute("aria-expanded", open);
     const c = M && M.cur;
     root.classList.toggle("live", !!(c && c.playing));
@@ -98,7 +100,7 @@ window.MusicUI = function (ctx) {
     $(".munow").innerHTML = c ? `<b>${esc(c.title)}</b><span class="small mut">proposé par ${esc(c.by)}</span>` : "";
     const pb = $('[data-mu="play"]'); pb.innerHTML = c && c.playing ? ICON_PAUSE : ICON_PLAY; pb.disabled = !c;
     $('[data-mu="skip"]').disabled = !c;
-    $(".mutap").hidden = !(open && needTap && c && c.playing);
+    $(".mutap").hidden = !(visible && needTap && c && c.playing);
     $(".muerr").textContent = err;
     $(".muq").innerHTML = (M ? M.q : []).map((x, i) => `<li><span><b>${esc(x.title)}</b><small> · ${esc(x.by)}</small></span><button class="mux" data-mu="rm" data-i="${i}" aria-label="Retirer ${esc(x.title)}">×</button></li>`).join("");
     $(".muq").hidden = !(M && M.q.length);
@@ -110,9 +112,10 @@ window.MusicUI = function (ctx) {
   }
 
   root.addEventListener("click", e => {
+    if (!open && e.target.closest(".muplayer")) { open = true; paint(); return; } // clic sur le mini-lecteur : on rouvre
     const b = e.target.closest("[data-mu]"); if (!b || b.tagName === "FORM") return;
     const k = b.dataset.mu;
-    if (k === "toggle") { open = !open; err = ""; if (open) loadApi(); sync(); paint(); }
+    if (k === "toggle") { open = !open; err = ""; loadApi(); sync(); paint(); }
     else if (k === "play") send("mu:toggle");
     else if (k === "skip") send("mu:skip");
     else if (k === "rm") send("mu:remove", +b.dataset.i);
@@ -129,8 +132,8 @@ window.MusicUI = function (ctx) {
   });
 
   return {
-    set(m) { const prevId = M && M.cur && M.cur.id; M = m; recvAt = Date.now(); if (!m.cur || m.cur.id !== prevId) needTap = false; sync(); paint(); },
-    show(v) { if (v === visible) return; visible = v; if (!v) { open = false; sync(); } paint(); },
+    set(m) { const prevId = M && M.cur && M.cur.id; M = m; recvAt = Date.now(); if (!m.cur || m.cur.id !== prevId) needTap = false; if (visible && m.cur) loadApi(); sync(); paint(); },
+    show(v) { if (v === visible) return; visible = v; if (!v) open = false; else if (M && M.cur) loadApi(); sync(); paint(); },
     reset() { M = null; open = false; err = ""; sync(); visible = false; paint(); },
     mute(m) { if (ready && player) { try { m ? player.mute() : player.unMute(); } catch (e) {} } }
   };

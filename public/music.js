@@ -22,6 +22,11 @@ window.MusicUI = function (ctx) {
       <form class="muadd" data-mu="add"><input type="text" placeholder="Lien YouTube…" aria-label="Lien YouTube" maxlength="300" autocomplete="off"><button class="btn sm" type="submit">Ajouter</button></form>
       <p class="muerr" role="status"></p>
       <ol class="muq"></ol>
+      <div class="musim" hidden>
+        <div class="musimhead"><b>Titres similaires</b><label class="muauto" title="Quand la file est vide, enchaîne tout seul sur un titre similaire"><input type="checkbox" data-mu="auto"> Lecture auto</label></div>
+        <p class="small mut musimof"></p>
+        <ul class="musiml"></ul>
+      </div>
       <p class="small mut munote2">Tout le salon peut ajouter, mettre en pause ou passer. Le volume est réglé pour toi seul.</p>
     </section>`;
   document.body.appendChild(root);
@@ -97,6 +102,11 @@ window.MusicUI = function (ctx) {
     $(".muerr").textContent = err;
     $(".muq").innerHTML = (M ? M.q : []).map((x, i) => `<li><span><b>${esc(x.title)}</b><small> · ${esc(x.by)}</small></span><button class="mux" data-mu="rm" data-i="${i}" aria-label="Retirer ${esc(x.title)}">×</button></li>`).join("");
     $(".muq").hidden = !(M && M.q.length);
+    const sg = (M && M.sugg) || [];
+    $(".musim").hidden = !(M && (sg.length || M.loading));
+    $('[data-mu="auto"]').checked = !!(M && M.auto);
+    $(".musimof").textContent = M && M.loading && !sg.length ? "Recherche de titres similaires…" : (M && M.suggOf ? "D'après « " + M.suggOf + " »" : "");
+    $(".musiml").innerHTML = sg.map(x => `<li><img src="https://i.ytimg.com/vi/${esc(x.id)}/default.jpg" alt="" loading="lazy"><span class="musimt"><b>${esc(x.title)}</b>${x.author ? `<small>${esc(x.author)}</small>` : ""}</span><button class="musimb" data-mu="snow" data-id="${esc(x.id)}" aria-label="Lancer ${esc(x.title)} maintenant" title="Lancer maintenant">${ICON_PLAY}</button><button class="musimb add" data-mu="sadd" data-id="${esc(x.id)}" aria-label="Ajouter ${esc(x.title)} à la file" title="Ajouter à la file">+</button></li>`).join("");
   }
 
   root.addEventListener("click", e => {
@@ -106,8 +116,10 @@ window.MusicUI = function (ctx) {
     else if (k === "play") send("mu:toggle");
     else if (k === "skip") send("mu:skip");
     else if (k === "rm") send("mu:remove", +b.dataset.i);
+    else if (k === "sadd" || k === "snow") send("mu:sugg", { id: b.dataset.id, now: k === "snow" }, r => { err = r && r.error ? r.error : ""; paint(); });
     else if (k === "tap") { needTap = false; if (player) { player.seekTo(expected(), true); player.playVideo(); } paint(); }
   });
+  root.addEventListener("change", e => { if (e.target.dataset.mu === "auto") send("mu:auto", e.target.checked); });
   root.addEventListener("input", e => { if (e.target.dataset.mu === "vol") { vol = +e.target.value; store.set("mu-vol", vol); if (ready) player.setVolume(vol); } });
   root.addEventListener("submit", e => {
     e.preventDefault();

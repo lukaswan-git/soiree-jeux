@@ -260,7 +260,7 @@ io.on("connection", socket => {
     } else broadcast(r);
   }
   // Musique partagée : tout joueur du salon peut proposer, mettre en pause ou passer un morceau.
-  const sendMusic = r => io.to(r.code).emit("music", music.view(r));
+  const sendMusic = r => { music.refresh(r, () => io.to(r.code).emit("music", music.view(r))); io.to(r.code).emit("music", music.view(r)); };
   socket.on("mu:add", async (d, ack) => {
     const r = room; if (!r || !me) return;
     const err = await music.add(r, d && d.url, me.name);
@@ -270,6 +270,13 @@ io.on("connection", socket => {
   socket.on("mu:toggle", () => { if (room) { music.toggle(room); sendMusic(room); } });
   socket.on("mu:skip", () => { if (room) { music.next(room); sendMusic(room); } });
   socket.on("mu:ended", n => { if (room) { music.ended(room, n); sendMusic(room); } });
+  socket.on("mu:sugg", (d, ack) => {
+    const r = room; if (!r || !me || !d) return;
+    const err = music.addSugg(r, String(d.id || ""), !!d.now, me.name);
+    if (typeof ack === "function") ack({ error: err });
+    if (!err) sendMusic(r);
+  });
+  socket.on("mu:auto", v => { if (room) { music.setAuto(room, v); sendMusic(room); } });
   socket.on("mu:remove", i => { if (room) { music.remove(room, i); sendMusic(room); } });
   socket.on("leave", () => leave(true));
   socket.on("disconnect", () => leave(false));

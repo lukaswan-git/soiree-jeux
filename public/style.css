@@ -501,6 +501,17 @@ main:has(.bkwrap){padding-top:8px;padding-bottom:10px}
 .muq li span{display:inline-block;max-width:220px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;vertical-align:middle}
 .mux{border:0;background:none;font-size:16px;cursor:pointer;color:var(--soft);margin-left:4px;vertical-align:middle}
 .munote2{margin:10px 0 0}
+.musim{margin-top:14px;padding-top:12px;border-top:1px solid var(--glass-border)}
+.musimhead{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:14px}
+.muauto{display:flex;align-items:center;gap:5px;font-size:12px;font-weight:700;color:var(--soft);cursor:pointer}.muauto input{accent-color:var(--ink);margin:0}
+.musimof{margin:4px 0 8px;font-size:12px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.musiml{list-style:none;margin:0;padding:0;display:grid;gap:6px}
+.musiml li{display:flex;align-items:center;gap:8px;padding:4px;border-radius:12px;transition:background .2s}
+.musiml li:hover{background:rgba(255,255,255,.35)}
+.musiml img{width:48px;height:36px;object-fit:cover;border-radius:8px;flex:none;background:rgba(var(--ink-rgb),.15)}
+.musimt{flex:1;min-width:0;display:grid;font-size:13px;line-height:1.25}.musimt b,.musimt small{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}.musimt small{color:var(--soft)}
+.musimb{width:28px;height:28px;flex:none;border-radius:50%;border:0;background:var(--cream);color:var(--ink);display:grid;place-items:center;cursor:pointer;font-size:18px;font-weight:800;line-height:1;padding:0}
+.musimb svg{width:13px;height:13px}.musimb:hover{background:var(--ink);color:#fff}
 @media(max-width:600px){.mu{left:10px;bottom:10px}.mubtn{max-width:52px;padding:6px}.mubtn .mulabel{display:none}.mu.open .mubtn{display:none}.mupanel{width:calc(100vw - 20px)}.muplayer{width:100%}}
 .mu [hidden]{display:none!important}
 /* ---------- Roulette (petit bouton en haut) ---------- */

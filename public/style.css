@@ -1042,6 +1042,24 @@ body.ingame .orb{animation-play-state:paused}
 .unkeepc:hover{transform:translateY(-4px)}
 .unkeepc.on{transform:translateY(-8px)}.unkeepc.on .uncard{box-shadow:0 0 0 3px #F6D36B,0 8px 18px rgba(0,0,0,.3)}
 .unnumb b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:22px}
-/* Boutons UNO / Contre-Uno au-dessus des fenêtres et de la roue Wizz */
-@media(min-width:821px){.unot .unquick{position:absolute;left:50%;bottom:200px;transform:translateX(-50%);z-index:80;display:flex;gap:12px;pointer-events:auto}
-  .unot .unquick .btn{font-size:18px;padding:12px 26px;box-shadow:0 8px 24px rgba(0,0,0,.3)}}
+/* Bulle Uno : chiffres de 1 au nombre de joueurs, au-dessus de tout (fenêtres et roue Wizz comprises) */
+.unot .unduel{position:absolute;left:50%;top:70px;transform:translateX(-50%);z-index:85;width:min(440px,92%);padding:16px 20px 14px;border-radius:22px;background:rgba(255,255,255,.94);color:#211C27;box-shadow:0 18px 44px rgba(0,0,0,.3);text-align:center;display:flex;flex-direction:column;gap:6px;overflow:hidden;animation:unduelin .3s cubic-bezier(.2,1.4,.4,1)}
+.unot .unduel>b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:24px;letter-spacing:.5px;line-height:1.15}
+.unot .unduel.it>b{color:#E5484D}
+.unot .unduel .small{opacity:.7}
+.unduelbar{position:absolute;left:0;top:0;height:5px;width:100%;background:#E5484D;transform-origin:left;transform:scaleX(var(--p));animation:unduelbar var(--t) linear forwards}
+@keyframes unduelbar{to{transform:scaleX(0)}}
+@keyframes unduelin{from{transform:translateX(-50%) scale(.6);opacity:0}}
+.unduelnums{display:flex;flex-wrap:wrap;justify-content:center;gap:10px;margin:8px 0 4px}
+.unduelnb{width:54px;height:54px;border-radius:50%;border:3px solid #211C27;background:#fff;color:#211C27;font:400 26px Anton,Impact,sans-serif;cursor:pointer;transition:transform .12s}
+.unduelnb:not(:disabled):hover{transform:scale(1.12);background:#FFE7A8}
+.unot .unduel .unduelnb.on{background:#E5484D !important;opacity:1;border-color:#E5484D;color:#fff;transform:scale(1.12)}
+.unduelnb:disabled:not(.on){opacity:.45;cursor:default}
+.unduelwho{display:flex;flex-wrap:wrap;justify-content:center;gap:6px;font-size:13px;font-weight:700}
+.unduelwho span{padding:3px 10px;border-radius:99px;background:rgba(33,28,39,.08);opacity:.6}
+.unduelwho span.ok{background:#1FA36A;color:#fff;opacity:1}
+.unduelwho span.ok::after{content:" ✓"}
+.unot .unduel.res{padding:18px 22px}
+.unot .unduel.res>b{font-size:22px}
+.unot .unduel.res.caught>b{color:#E5484D}
+.unot .unduel.res.safe>b{color:#1FA36A}

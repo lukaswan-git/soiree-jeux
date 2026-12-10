@@ -21,7 +21,7 @@ const TURN_MS = 25000, END_MS = 25000;
 const COLORS = ["r", "y", "g", "b"];
 const OPTS = ["stack", "challenge", "sevenZero", "drawUntil", "show", "wizz"];
 // Valeur de pioche des cartes « +n ». On peut renvoyer une carte de valeur égale ou supérieure.
-const DRAW = { d2: 2, d4: 4, d6: 6, d10: 10 };
+const DRAW = { d2: 2, d4: 4, rd4: 4, d6: 6, d10: 10 };
 const MERCY = 25, MERCY_WIZZ = 30;
 // Seuil d'élimination : 25 cartes en version Show, 30 en version Wizz (le plus bas si les deux sont cochées), sinon aucun.
 const mercyOf = U => U.opts.show ? MERCY : U.opts.wizz ? MERCY_WIZZ : 0;
@@ -33,7 +33,7 @@ const WHEEL = [
   { k: "d10", t: "Pioche 10", bad: true }, { k: "rot", t: "Toutes les mains tournent (comme le 0)", bad: false },
   { k: "race", t: "UNO WIZZ : le dernier à appuyer sur UNO pioche 4", bad: true }
 ];
-const PEEK_MS = 8000, RACE_MS = 6000, SPIN_MS = 2600;
+const PEEK_MS = 8000, RACE_MS = 6000, SPIN_MS = 2600, DUEL_MS = 8000, DUEL_RES_MS = 3000;
 const HAND = 7;
 
 const shuffle = a => { a = [...a]; for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -49,6 +49,8 @@ function buildDeck(opts = {}, whirl = []) {
   for (let i = 1; i <= 4; i++) d.push(`w-wild-${i}`, `w-d4-${i}`);
   // Joker Shield (2 par paquet) : sur un cumul de +, il le bloque et renvoie toutes les cartes au dernier qui a posé un +.
   d.push("w-shield-1", "w-shield-2");
+  // Joker « changement de sens +4 » (2 par paquet) : le sens s'inverse, puis le joueur suivant (dans le nouveau sens) pioche 4.
+  d.push("w-rd4-1", "w-rd4-2");
   // Show : 4 jokers +6 et 2 jokers +10, et un troisième +2 par couleur pour garder l'équilibre.
   if (opts.show) { for (let i = 1; i <= 4; i++) d.push(`w-d6-${i}`); d.push("w-d10-1", "w-d10-2"); for (const c of COLORS) d.push(`${c}-d2-3`); }
   return d;
@@ -85,6 +87,7 @@ function startRound(U) {
   U.turn = (U.first + U.round - 1) % U.order.length; // chacun commence une manche à tour de rôle
   U.stack = 0; U.stackType = null; U.d4 = null;
   U.drawn = null; U.called = {}; U.vuln = null;
+  U.duel = null; U.duelQ = []; U.duelRes = null;
   U.ending = null; U.mustSpin = null; U.pickColor = null; U.pickPeek = null; U.peek = null; U.race = null; U.spinWait = null; U.pickKeep = null; U.pickNum = null; U.spin = U.spin || null;
   U.out = {}; U.outPts = 0; U.toOut = [];
   U.phase = "play"; U.winner = null; U.roundRes = null;
@@ -229,6 +232,8 @@ function play(room, pid, id, extra) {
     U.order.forEach(p => fixUno(U, p));
   }
 
+  // Changement de sens +4 : on inverse d'abord le sens, le +4 vise le suivant dans le nouveau sens.
+  if (v === "rd4") { U.dir *= -1; say(U, `${name} change le sens !`); }
   // Main vide : fin de manche (un +2 ou +4 posé en dernier fait quand même piocher le suivant).
   if (!U.hands[pid].length) {
     const nx = U.order[idx(U, 1)];
@@ -457,6 +462,47 @@ function challenge(room, pid) {
   return null;
 }
 
+// Bulle Uno (remplace les boutons UNO / Contre-Uno) : quand un joueur n'a plus qu'une carte, une bulle s'ouvre chez tout le monde
+// avec les chiffres de 1 au nombre de joueurs. Le joueur à une carte en choisit un en secret ; si un autre joueur choisit le même,
+// Contre-Uno : il pioche 2 cartes. S'il ne choisit rien à temps, c'est comme un Uno oublié : il pioche 2. Le jeu continue pendant la bulle.
+function syncDuel(room) {
+  const U = room.uno;
+  if (!U || U.phase !== "play") return;
+  U.duelQ = U.duelQ || [];
+  if (U.vuln) { if (!U.duelQ.includes(U.vuln) && !(U.duel && U.duel.pid === U.vuln)) U.duelQ.push(U.vuln); U.called[U.vuln] = true; U.vuln = null; }
+  if (U.ending) { U.duel = null; U.duelQ = []; return; }
+  // La bulle s'arrête si le joueur n'a plus exactement une carte (il a pioché, ou il a gagné).
+  if (U.duel && (!U.hands[U.duel.pid] || U.hands[U.duel.pid].length !== 1)) { U.duel = null; }
+  U.duelQ = U.duelQ.filter(p => U.hands[p] && U.hands[p].length === 1 && !(U.out && U.out[p]));
+  if (!U.duel && U.duelQ.length) {
+    const pid = U.duelQ.shift(), n = U.order.filter(p => !(U.out && U.out[p])).length;
+    U.duel = { pid, n, until: Date.now() + DUEL_MS, picks: {}, k: Date.now() };
+  }
+  if (U.duel && Date.now() >= U.duel.until) duelEnd(room);
+}
+function duelPick(room, pid, num) {
+  const U = room.uno, D = U && U.duel;
+  if (!D || U.phase !== "play") return "Trop tard !";
+  num = +num;
+  if (!U.order.includes(pid) || (U.out && U.out[pid])) return "Tu ne joues pas cette manche.";
+  if (!(num >= 1 && num <= D.n && Number.isInteger(num))) return "Choisis un chiffre.";
+  if (D.picks[pid]) return null;
+  D.picks[pid] = num;
+  const alive = U.order.filter(p => !(U.out && U.out[p]));
+  if (alive.every(p => D.picks[p])) duelEnd(room);
+  return null;
+}
+function duelEnd(room) {
+  const U = room.uno, D = U.duel; if (!D) return;
+  U.duel = null;
+  const mine = D.picks[D.pid], name = nameOf(room, D.pid);
+  const hit = mine ? U.order.filter(p => p !== D.pid && D.picks[p] === mine) : [];
+  let k = 0;
+  if (!mine) { k = give(U, D.pid, 2); say(U, `${name} n'a pas choisi de chiffre : pas de « Uno », il pioche ${k} cartes !`); }
+  else if (hit.length) { k = give(U, D.pid, 2); say(U, `Contre-Uno ! ${hit.map(p => nameOf(room, p)).join(" et ")} ${hit.length > 1 ? "ont" : "a"} aussi choisi ${mine} : ${name} pioche ${k} cartes !`); }
+  else say(U, `${name} a choisi ${mine} : personne n'a trouvé, Uno réussi !`);
+  U.duelRes = { k: D.k, pid: D.pid, name, num: mine || null, hit: hit.map(p => nameOf(room, p)), picks: Object.fromEntries(Object.entries(D.picks).map(([p, v]) => [nameOf(room, p), v])), caught: !mine || hit.length > 0, until: Date.now() + DUEL_RES_MS };
+}
 function uno(room, pid) {
   const U = room.uno;
   if (!U || U.phase !== "play" || !U.hands[pid]) return null;
@@ -487,6 +533,7 @@ function nextRound(room) {
 // il pioche tout seul après un court instant, le temps que les autres voient la table (et puissent crier Contre-Uno).
 const AUTO_MS = 1800;
 function autoDraw(room) {
+  syncDuel(room);
   const U = room.uno;
   if (!U || U.phase !== "play" || U.ending || U.mustSpin || U.pickColor || U.pickPeek || U.race || U.spinWait || U.pickKeep || U.pickNum || U.drawn) { if (U) U.auto = null; return; }
   const pid = cur(U);
@@ -504,6 +551,9 @@ function timeout(room) {
   if (U.phase === "roundEnd") return void startRound(U);
   if (U.phase !== "play") return;
   if (U.ending) return void finishRound(U, U.ending);
+  // Fin de la bulle Uno (son minuteur est à part de celui du tour).
+  if (U.duel && Date.now() >= U.duel.until - 50) return void duelEnd(room);
+  if (U.deadline && Date.now() < U.deadline - 50) return;
   if (U.mustSpin) { spin(room, U.mustSpin); return; }
   if (U.pickColor) { chooseColor(room, U.pickColor, COLORS[Math.floor(Math.random() * 4)]); return; }
   if (U.spinWait) return void spinApply(room);
@@ -530,6 +580,8 @@ function view(room, pid) {
     left: U.deadline ? Math.max(0, U.deadline - Date.now()) : 0, total: U.phase === "roundEnd" ? END_MS : U.auto ? AUTO_MS : TURN_MS,
     top: U.discard[U.discard.length - 1], under: U.discard.slice(-7, -1), pile: U.discard.length, color: U.color, dir: U.dir, turn: cur(U), deck: U.deck.length,
     stack: U.stack, stackType: U.stackType, ending: U.ending || null, mustSpin: U.mustSpin, pickColor: U.pickColor, pickPeek: U.pickPeek, pickKeep: U.pickKeep, pickNum: U.pickNum, spinWait: !!U.spinWait, race: U.race ? { pressed: U.race.pressed.slice(), left: Math.max(0, U.race.until - Date.now()) } : null, spin: U.spin, wheel: U.opts.wizz ? WHEEL : null, canChallenge: !!U.d4 && U.stack > 0, auto: !!U.auto, vuln: U.vuln, log: U.log.slice(),
+    duel: U.duel ? { pid: U.duel.pid, name: nameOf(room, U.duel.pid), n: U.duel.n, k: U.duel.k, left: Math.max(0, U.duel.until - Date.now()), total: DUEL_MS, picked: Object.keys(U.duel.picks), mine: U.duel.picks[pid] || null } : null,
+    duelRes: U.duelRes && U.duelRes.until > Date.now() ? Object.assign({}, U.duelRes, { left: U.duelRes.until - Date.now() }) : null,
     inGame: U.order.includes(pid),
     players: U.order.map(p => ({ pid: p, name: P(p).name || "?", av: P(p).av, on: !!P(p).on, cards: U.hands[p].length, out: !!(U.out && U.out[p]), score: U.scores[p], called: !!U.called[p], hist: U.hist[p] })),
     winner: U.winner, roundRes: U.roundRes
@@ -546,4 +598,4 @@ function view(room, pid) {
 // Pendant la pause de fin de manche, plus aucune action.
 const guard = fn => (room, ...a) => room.uno && room.uno.ending ? "La manche se termine…" : fn(room, ...a);
 const settled = fn => (room, ...a) => { const r = fn(room, ...a); if (!r) settleOut(room); return r; };
-module.exports = { autoDraw, newGame, play: guard(settled(play)), draw: guard(settled(draw)), pass: guard(pass), challenge: guard(settled(challenge)), uno: guard(uno), catchUno: guard(settled(catchUno)), nextRound, spin: guard(settled(spin)), chooseColor: guard(chooseColor), peekAt: guard(peekAt), keepCards: guard(keepCards), dropNumber: guard(settled(dropNumber)), racePress: guard(settled(racePress)), timeout: settled(timeout), WHEEL, DRAW, view, buildDeck, info, points, canPlay, playable, ROUNDS, MIN_PLAYERS, MAX_PLAYERS, OPTS, COLORS, TURN_MS };
+module.exports = { autoDraw, newGame, play: guard(settled(play)), draw: guard(settled(draw)), pass: guard(pass), challenge: guard(settled(challenge)), uno: guard(uno), duelPick: guard(settled(duelPick)), catchUno: guard(settled(catchUno)), nextRound, spin: guard(settled(spin)), chooseColor: guard(chooseColor), peekAt: guard(peekAt), keepCards: guard(keepCards), dropNumber: guard(settled(dropNumber)), racePress: guard(settled(racePress)), timeout: settled(timeout), WHEEL, DRAW, view, buildDeck, info, points, canPlay, playable, ROUNDS, MIN_PLAYERS, MAX_PLAYERS, OPTS, COLORS, TURN_MS };

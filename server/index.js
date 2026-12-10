@@ -71,12 +71,14 @@ function scheduleWk(room) {
   clearTimeout(room.wkT);
   const field = room.kind === "bk" ? "bk" : room.kind === "uno" ? "uno" : "wk", eng = room.kind === "bk" ? bloks : room.kind === "uno" ? uno : wajin;
   const W = room[field];
-  if (!W || !W.deadline) return;
+  // Uno : la bulle à chiffres a son propre minuteur, on se réveille au plus tôt des deux.
+  const at = () => Math.min(W.deadline || Infinity, (W.duel && W.duel.until) || Infinity);
+  if (!W || at() === Infinity) return;
   room.wkT = setTimeout(() => {
-    if (room[field] !== W || !W.deadline) return;
-    if (Date.now() < W.deadline - 50) return scheduleWk(room);
+    if (room[field] !== W || at() === Infinity) return;
+    if (Date.now() < at() - 50) return scheduleWk(room);
     eng.timeout(room); broadcast(room);
-  }, Math.max(0, W.deadline - Date.now()) + 150);
+  }, Math.max(0, at() - Date.now()) + 150);
 }
 
 function broadcast(room) {
@@ -177,7 +179,7 @@ io.on("connection", socket => {
   for (const [ev, fn] of [["uno:play", (r, p, v) => uno.play(r, p, String(v && v.card), { color: v && v.color, target: v && v.target })], ["uno:draw", (r, p) => uno.draw(r, p)],
     ["uno:pass", (r, p) => uno.pass(r, p)], ["uno:challenge", (r, p) => uno.challenge(r, p)], ["uno:call", (r, p) => uno.uno(r, p)], ["uno:catch", (r, p, v) => uno.catchUno(r, p, String(v || ""))],
     ["uno:spin", (r, p) => uno.spin(r, p)], ["uno:color", (r, p, v) => uno.chooseColor(r, p, String(v || ""))],
-    ["uno:peek", (r, p, v) => uno.peekAt(r, p, String(v || ""))], ["uno:race", (r, p) => uno.racePress(r, p)], ["uno:keep", (r, p, v) => uno.keepCards(r, p, v)], ["uno:num", (r, p, v) => uno.dropNumber(r, p, v)]]) {
+    ["uno:peek", (r, p, v) => uno.peekAt(r, p, String(v || ""))], ["uno:race", (r, p) => uno.racePress(r, p)], ["uno:keep", (r, p, v) => uno.keepCards(r, p, v)], ["uno:num", (r, p, v) => uno.dropNumber(r, p, v)], ["uno:duel", (r, p, v) => uno.duelPick(r, p, v)]]) {
     socket.on(ev, (val, ack) => {
       if (!room || !me || room.kind !== "uno" || !room.uno) return;
       const err = fn(room, me.pid, val);

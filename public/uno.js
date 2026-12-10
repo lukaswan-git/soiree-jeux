@@ -6,7 +6,7 @@ window.UnoUI = ctx => {
 
   // ---------- Les cartes ----------
   const COL = { r: ["#E5484D", "Rouge"], y: ["#F0B000", "Jaune"], g: ["#1FA36A", "Vert"], b: ["#2F6FE0", "Bleu"], w: ["#1F1B24", "Joker"] };
-  const NAME = { skip: "Passe", rev: "Inversion", d2: "+2", wild: "Joker", d4: "+4", d6: "+6", d10: "+10", shield: "Shield" };
+  const NAME = { skip: "Passe", rev: "Inversion", d2: "+2", wild: "Joker", d4: "+4", rd4: "+4", d6: "+6", d10: "+10", shield: "Shield" };
   const info = id => { const [c, v, k] = String(id).split("-"); return { c, v, whirl: !!k && k.endsWith("s"), swap: !!k && k.includes("x") }; };
   // Tourbillon (version Wizz) : spirale dessinée dans un rond blanc.
   const whirlIcon = (x, y, r, col) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="#fff" stroke="${col}" stroke-width="${r * .14}"/><path d="M0,0 C${r * .3},${-r * .25} ${r * .35},${r * .3} 0,${r * .32} C${-r * .55},${r * .35} ${-r * .55},${-r * .45} 0,${-r * .5} C${r * .7},${-r * .55} ${r * .75},${r * .55} ${r * .05},${r * .68}" fill="none" stroke="${col}" stroke-width="${r * .16}" stroke-linecap="round"/></g>`;
@@ -36,9 +36,9 @@ window.UnoUI = ctx => {
     if (c === "w") {
       const ring = chosen ? `<rect x="6" y="6" width="228" height="348" rx="22" fill="none" stroke="${COL[chosen][0]}" stroke-width="12"/>` : "";
       // Shield : un bouclier aux quatre couleurs du jeu.
-      const big = v === "wild" ? rosace(120, 186, 88) : v === "shield" ? `<defs><clipPath id="${k}s"><path d="M120,92 L184,116 C184,190 160,232 120,254 C80,232 56,190 56,116 Z"/></clipPath></defs><g clip-path="url(#${k}s)">${rosace(120, 172, 110).replace(/<circle[^>]*\/>$/, "")}</g><path d="M120,92 L184,116 C184,190 160,232 120,254 C80,232 56,190 56,116 Z" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round"/><path d="M120,112 L120,236 M76,160 L164,160" stroke="#fff" stroke-width="6" opacity=".55"/><text x="120" y="312" font-size="50" text-anchor="middle" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif">SHIELD</text>` : `${rosace(120, 176, 74)}<text x="120" y="318" font-size="${v === "d10" ? 84 : 96}" text-anchor="middle" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif">${NAME[v]}</text>`;
+      const big = v === "wild" ? rosace(120, 186, 88) : v === "shield" ? `<defs><clipPath id="${k}s"><path d="M120,92 L184,116 C184,190 160,232 120,254 C80,232 56,190 56,116 Z"/></clipPath></defs><g clip-path="url(#${k}s)">${rosace(120, 172, 110).replace(/<circle[^>]*\/>$/, "")}</g><path d="M120,92 L184,116 C184,190 160,232 120,254 C80,232 56,190 56,116 Z" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round"/><path d="M120,112 L120,236 M76,160 L164,160" stroke="#fff" stroke-width="6" opacity=".55"/><text x="120" y="312" font-size="50" text-anchor="middle" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif">SHIELD</text>` : v === "rd4" ? `${rosace(120, 168, 62)}<g fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M48,150 A76,76 0 0 1 176,104"/><path d="M160,86 L180,106 L154,116"/><path d="M192,186 A76,76 0 0 1 64,232"/><path d="M80,250 L60,230 L86,220"/></g><text x="120" y="324" font-size="92" text-anchor="middle" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif">+4</text>` : `${rosace(120, 176, 74)}<text x="120" y="318" font-size="${v === "d10" ? 84 : 96}" text-anchor="middle" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif">${NAME[v]}</text>`;
       return `<svg class="unsvg" viewBox="0 0 240 360" aria-hidden="true"><rect width="240" height="360" fill="${COL.w[0]}"/>${big}${small ? corner : ""}
-        ${small ? `<text x="224" y="344" text-anchor="end" font-size="13" font-weight="800" letter-spacing="2.4" fill="#fff" opacity=".8" font-family="Plus Jakarta Sans,sans-serif">${v === "wild" ? "JOKER" : "JOKER " + NAME[v]}</text>` : ""}${ring}</svg>`;
+        ${small ? `<text x="224" y="344" text-anchor="end" font-size="13" font-weight="800" letter-spacing="2.4" fill="#fff" opacity=".8" font-family="Plus Jakarta Sans,sans-serif">${v === "wild" ? "JOKER" : v === "rd4" ? "SENS +4" : "JOKER " + NAME[v]}</text>` : ""}${ring}</svg>`;
     }
     const col = COL[c][0], yl = 236, yr = 150;
     return `<svg class="unsvg" viewBox="0 0 240 360" aria-hidden="true"><defs><clipPath id="${k}o"><polygon points="0,0 240,0 240,${yr} 0,${yl}"/></clipPath><clipPath id="${k}w"><polygon points="0,${yl} 240,${yr} 240,360 0,360"/></clipPath></defs>
@@ -132,6 +132,7 @@ window.UnoUI = ctx => {
   const pt = (r, a) => [r * Math.cos(a * Math.PI / 180), r * Math.sin(a * Math.PI / 180)];
   // Version Wizz : la première case des effets est en haut, les autres suivent dans le sens horaire.
   const FX0 = -90;
+  let duelT = 0; const resEnd = {};
   let fxOn = null, fxLock = 0, spinEnd = 0; // spinEnd : fin du tour de roue (les fenêtres de la case tirée attendent l'arrêt)
   function fxIcon(k, x, y, sc = 1) {
     const T = (t, fs) => `<text x="${x.toFixed(1)}" y="${(y + .5).toFixed(1)}" text-anchor="middle" dominant-baseline="middle" font-size="${fs * sc}" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif" pointer-events="none">${t}</text>`;
@@ -218,10 +219,10 @@ window.UnoUI = ctx => {
         const dots = R0.dots, ext = R0.ext;
         return `<div class="unseat unseatav ${top ? "ontop" : ""} ${turn ? "turn" : ""} ${p.on ? "" : "off"} ${p.out ? "out" : ""}" data-seat="${esc(p.pid)}" data-ang="${ang}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%">
           <div class="unav" style="--av:${AV}px;--ext:${ext}px">${ctx.av(p.av, AV)}${dots.join("")}</div>
-          <div class="unwho glass"><span><b>${esc(p.name)}</b><small>${p.out ? "<b>Éliminé</b>" : `<b class="unn">${p.cards}</b> carte${p.cards > 1 ? "s" : ""}`}${p.called && p.cards === 1 ? ' · <b class="unocall">UNO !</b>' : ""}</small></span></div>${catchBtn}</div>`;
+          <div class="unwho glass"><span><b>${esc(p.name)}</b><small>${p.out ? "<b>Éliminé</b>" : `<b class="unn">${p.cards}</b> carte${p.cards > 1 ? "s" : ""}`}${p.called && p.cards === 1 && !(g.duel && g.duel.pid === p.pid) ? ' · <b class="unocall">UNO !</b>' : ""}</small></span></div>${catchBtn}</div>`;
       }
       return `<div class="unseat ${turn ? "turn" : ""} ${p.on ? "" : "off"}" data-seat="${esc(p.pid)}" data-ang="${ang}" style="left:${x.toFixed(2)}%;top:${y.toFixed(2)}%">${fan}
-        <div class="unwho glass"><span><b>${esc(p.name)}</b><small>${p.out ? "<b>Éliminé</b>" : `${p.cards} carte${p.cards > 1 ? "s" : ""}`}${p.called && p.cards === 1 ? ' · <b class="unocall">UNO !</b>' : ""}</small></span></div>${catchBtn}</div>`;
+        <div class="unwho glass"><span><b>${esc(p.name)}</b><small>${p.out ? "<b>Éliminé</b>" : `${p.cards} carte${p.cards > 1 ? "s" : ""}`}${p.called && p.cards === 1 && !(g.duel && g.duel.pid === p.pid) ? ' · <b class="unocall">UNO !</b>' : ""}</small></span></div>${catchBtn}</div>`;
     }).join("");
     const base = g.pile - g.under.length - 1;
     const stackCards = g.under.map((c, i) => `<div class="unpc" style="transform:rotate(${pileRot(base + i)}deg)">${cardHTML(c, { w: 96 })}</div>`).join("")
@@ -270,7 +271,7 @@ window.UnoUI = ctx => {
     const catchBtn = g.vuln === p.pid && g.inGame ? `<button class="btn sm uncatch" data-act="uncatch" data-id="${esc(p.pid)}">Contre-Uno !</button>` : "";
     return `<div class="unseat unseatp ${side} ${turn ? "turn" : ""} ${p.on ? "" : "off"} ${p.out ? "out" : ""}" data-seat="${esc(p.pid)}" data-ang="${ang}" data-phi="${phi}" style="--fw:${FW}px">
       <div class="untag"><div class="unav" style="--av:${AV}px;--ext:${R.ext}px">${ctx.av(p.av, AV)}${R.dots.join("")}</div>
-        <div class="untagl"><b>${esc(p.name)}</b><span>${p.out ? "Éliminé" : `<b class="unn">${p.cards}</b> carte${p.cards > 1 ? "s" : ""}`}${p.called && p.cards === 1 ? ' · <b class="unocall">UNO !</b>' : ""}</span></div></div>
+        <div class="untagl"><b>${esc(p.name)}</b><span>${p.out ? "Éliminé" : `<b class="unn">${p.cards}</b> carte${p.cards > 1 ? "s" : ""}`}${p.called && p.cards === 1 && !(g.duel && g.duel.pid === p.pid) ? ' · <b class="unocall">UNO !</b>' : ""}</span></div></div>
       <div class="unfanp"><div class="unfan" style="--ov:${(-FW * (k > 8 ? .78 : .7)).toFixed(1)}px">${fan}</div>${p.cards > k ? `<span class="unmore">+${p.cards - k}</span>` : ""}</div>${catchBtn}</div>`;
   }
   // Version Wizz (ordi) : roue en relief posée de biais sur la table. C'est le plateau qui tourne,
@@ -497,7 +498,7 @@ window.UnoUI = ctx => {
     const g = s.game, timer = ctx.timerHTML(), mine = g.turn === s.me && g.phase === "play";
     const me = g.players.find(p => p.pid === s.me) || {};
     const unoBtn = g.inGame && g.hand && g.hand.length === 1 && !me.called ? `<button class="btn unobtn" data-act="uncall">UNO !</button>` : "";
-    if (pick && pick.need === "color") return `<div class="stackc unpop"><b>Quelle couleur pour ton ${info(pick.card).v === "d4" ? "+4" : "Joker"} ?</b><div class="row">${["r", "y", "g", "b"].map(c => `<button class="uncolb" style="--c:${COL[c][0]}" data-act="uncolor" data-c="${c}">${COL[c][1]}</button>`).join("")}<button class="linkbtn" data-act="unpickno">Annuler</button></div></div>`;
+    if (pick && pick.need === "color") return `<div class="stackc unpop"><b>Quelle couleur pour ton ${/d4/.test(info(pick.card).v) ? "+4" : "Joker"} ?</b><div class="row">${["r", "y", "g", "b"].map(c => `<button class="uncolb" style="--c:${COL[c][0]}" data-act="uncolor" data-c="${c}">${COL[c][1]}</button>`).join("")}<button class="linkbtn" data-act="unpickno">Annuler</button></div></div>`;
     if (pick && pick.need === "target") return `<div class="stackc unpop"><b>7 échange : avec qui échanges-tu ta main ?</b><div class="row">${g.players.filter(p => p.pid !== s.me && !p.out).map(p => `<button class="btn ghost" data-act="untarget" data-id="${esc(p.pid)}">${esc(p.name)} (${p.cards})</button>`).join("")}<button class="btn" data-act="untarget" data-id="keep">Garder mon jeu</button><button class="linkbtn" data-act="unpickno">Annuler</button></div></div>`;
     // Uno Wizz : tout le monde appuie, le dernier pioche 4.
     // Pause de fin de manche : on regarde la dernière carte posée avant les scores.
@@ -547,7 +548,7 @@ window.UnoUI = ctx => {
     const g = s.game;
     if (!g.inGame) return "";
     const mine = g.turn === s.me && g.phase === "play";
-    const rank = c => { const { c: k, v } = info(c); return "rygbw".indexOf(k) * 100 + (/^\d$/.test(v) ? +v : { skip: 10, rev: 11, d2: 12, wild: 13, shield: 14, d4: 15, d6: 16, d10: 17 }[v]); };
+    const rank = c => { const { c: k, v } = info(c); return "rygbw".indexOf(k) * 100 + (/^\d$/.test(v) ? +v : { skip: 10, rev: 11, d2: 12, wild: 13, shield: 14, d4: 15, rd4: 15.5, d6: 16, d10: 17 }[v]); };
     const sorted = [...g.hand].sort((a, b) => rank(a) - rank(b));
     const mid = (sorted.length - 1) / 2;
     return `<div class="hand unhand ${handOpen && !narrow() ? "open" : ""}" style="--cw:${narrow() ? 62 : handW(g.hand.length)}px;--kr:${Math.min(1, 5.5 / Math.max(1, (g.hand.length - 1) / 2)).toFixed(3)};--ka:${Math.min(1, (4 / Math.max(1, (g.hand.length - 1) / 2)) ** 2).toFixed(3)}">${sorted.map((c, i) => {
@@ -599,13 +600,22 @@ window.UnoUI = ctx => {
     }
     // Choix de couleur (joker, roue) et cible du 7 : fenêtre au centre de la table (ordi), à la place de la barre d'action.
     const act = action(s), pop = !narrow() && act.includes("unpop");
-    // UNO et Contre-Uno restent toujours accessibles, même pendant la roue Wizz ou une fenêtre de choix
-    // (au-dessus de la fenêtre, qui sinon les cachait et bloquait les clics).
-    const busy = pop || g.mustSpin || g.spinWait || g.race || fxLock > Date.now();
-    const quickUno = g.inGame && g.hand && g.hand.length === 1 && !(meP || {}).called && !act.includes('data-act="uncall"') ? `<button class="btn unobtn" data-act="uncall">UNO !</button>` : "";
-    const vulnP = g.vuln && g.vuln !== s.me && g.inGame ? g.players.find(p => p.pid === g.vuln) : null;
-    const quickCatch = vulnP ? `<button class="btn uncatch" data-act="uncatch" data-id="${esc(vulnP.pid)}">Contre-Uno sur ${esc(vulnP.name)} !</button>` : "";
-    const quick = !narrow() && busy && (quickUno || quickCatch) ? `<div class="unquick">${quickUno}${quickCatch}</div>` : "";
+    // Bulle Uno : un joueur n'a plus qu'une carte, chacun choisit un chiffre (lui en secret, les autres pour le contrer).
+    let duel = "";
+    if (g.duel) {
+      const D = g.duel, it = D.pid === s.me, mine = D.mine;
+      const title = it ? "Plus qu'une carte ! Choisis ton chiffre en secret" : `${esc(D.name)} n'a plus qu'une carte !`;
+      const sub = it ? "Si quelqu'un choisit le même, Contre-Uno : tu pioches 2." : g.inGame ? `Trouve son chiffre pour lui faire piocher 2 cartes.` : "Les joueurs cherchent son chiffre…";
+      const nums = Array.from({ length: D.n }, (_, i) => i + 1).map(n => `<button class="unduelnb ${mine === n ? "on" : ""}" data-act="unduel" data-n="${n}" ${mine || !g.inGame ? "disabled" : ""}>${n}</button>`).join("");
+      const who = g.players.filter(p => !p.out).map(p => `<span class="${D.picked.includes(p.pid) ? "ok" : ""}">${esc(p.pid === s.me ? "Toi" : p.name)}</span>`).join("");
+      duel = `<div class="unduel ${it ? "it" : ""}" data-k="${D.k}"><div class="unduelbar" style="--t:${D.left}ms;--p:${(D.left / D.total).toFixed(3)}"></div><b>${title}</b><span class="small">${sub}</span><div class="unduelnums">${nums}</div><div class="unduelwho">${who}</div></div>`;
+    } else if (g.duelRes && (resEnd[g.duelRes.k] = resEnd[g.duelRes.k] || Date.now() + g.duelRes.left) > Date.now()) {
+      const R = g.duelRes, it = R.pid === s.me;
+      const t = !R.num ? `${it ? "Tu n'as" : esc(R.name) + " n'a"} pas choisi de chiffre : +2 cartes !` : R.hit.length ? `Contre-Uno ! ${esc(R.hit.join(" et "))} ${R.hit.length > 1 ? "ont" : "a"} trouvé le ${R.num} : ${it ? "tu pioches" : esc(R.name) + " pioche"} 2 cartes !` : `Uno réussi ! ${it ? "Ton" : "Le"} chiffre${it ? "" : " de " + esc(R.name)} était le ${R.num}, personne ne l'a trouvé.`;
+      duel = `<div class="unduel res ${R.caught ? "caught" : "safe"}"><b>${t}</b></div>`;
+      clearTimeout(duelT); duelT = setTimeout(() => ctx.paint(), Math.max(0, resEnd[R.k] - Date.now()) + 50);
+    }
+    const quick = duel;
     return head + `<div class="wkt unot">${table(s)}${pop ? `<div class="unpopwrap ${act.includes("unpop free") ? "free" : ""}">${act}</div>` : `<div class="actbar">${act}</div>`}${quick}${mine}<div class="unmine">${hand(s)}</div></div>`;
   }
 
@@ -628,6 +638,7 @@ window.UnoUI = ctx => {
     if (act === "unpass") { ctx.send("uno:pass"); return true; }
     if (act === "unchal") { ctx.send("uno:challenge"); return true; }
     if (act === "uncall") { ctx.send("uno:call"); return true; }
+    if (act === "unduel") { ctx.send("uno:duel", +b.dataset.n); return true; }
     if (act === "uncatch") { ctx.send("uno:catch", b.dataset.id); return true; }
     if (act === "unnext") { ctx.send("uno:next"); return true; }
     if (act === "unspin") { ctx.send("uno:spin"); return true; }

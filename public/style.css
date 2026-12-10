@@ -1143,8 +1143,18 @@ body.ingame .orb{animation-play-state:paused}
   .card:has(.drgame)>.scr.cur{height:100%;box-sizing:border-box;padding:12px clamp(14px,1.6vw,26px)}
   .drgame{height:100%}
   .drgrid{flex:1;min-height:0;grid-template-columns:clamp(200px,17vw,270px) minmax(0,1fr) clamp(270px,22vw,360px)}
-  /* La toile garde le format 4:3 et prend toute la place disponible (hauteur moins la barre d'outils). */
-  .drcanvas{width:min(100%,calc((100dvh - 210px) * 4 / 3))}
+  /* Bord à bord : la partie occupe tout l'écran, sans marge autour. */
+  main:has(.drgame){padding:0}
+  .card:has(.drgame){height:100dvh;border-radius:0;border:0}
+  .card:has(.drgame)>.scr.cur{padding:12px 14px 10px}
+  .drgame{gap:8px}
+  .drgrid{gap:14px;grid-template-columns:clamp(215px,16vw,270px) minmax(0,1fr) clamp(260px,20vw,340px)}
+  .drword .w{font-size:28px}.drmask{font-size:26px}
+  .drtop .timer{width:46px;height:46px}
+  /* La toile garde le format 4:3 et prend toute la hauteur disponible (moins l'en-tête et la barre d'outils). */
+  .drcanvas{width:min(100%,calc((100dvh - 132px) * 4 / 3))}
+  .drmid{gap:8px}
 }
+.drfull{margin-left:2px}
 /* Six onglets dans la bulle de navigation : on retire « Wajin » / « L' » plus tôt pour que tout tienne. */
 @media(min-width:761px) and (max-width:1600px){.navpill .pre{display:none}}

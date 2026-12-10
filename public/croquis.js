@@ -100,7 +100,9 @@ window.CroquisUI = ctx => {
     eraser: '<path d="M3 15l9-9 8 8-6 6H8z"/><path d="M8 20h12"/>',
     fill: '<path d="M5 11l7-7 7 7-7 7z"/><path d="M20 15s2 3 0 4-2-4 0-4z" fill="currentColor"/>',
     undo: '<path d="M9 14L4 9l5-5"/><path d="M4 9h10a6 6 0 0 1 0 12h-3"/>',
-    clear: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>'
+    clear: '<path d="M4 7h16M9 7V4h6v3M6 7l1 13h10l1-13"/>',
+    full: '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>',
+    unfull: '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>'
   };
   const svg = k => `<svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${ICON[k]}</svg>`;
   const TOOLN = { pen: "Crayon", eraser: "Gomme", fill: "Pot de peinture" };
@@ -152,7 +154,7 @@ window.CroquisUI = ctx => {
     const chips = (k, list, cur, f) => list.map(v => `<button class="thchip ${v === cur ? "on" : ""}" data-act="dropt" data-k="${k}" data-v="${v}" aria-pressed="${v === cur}" ${h ? "" : "disabled"}>${f(v)}</button>`).join("");
     const on = new Set(o.cats), words = o.cats.reduce((t, c) => t + (g.catCount[c] || 0), 0);
     return ctx.lobbyTop(s, "Wajin Croquis") + `<div class="opts">
-      <div class="drlopt"><b>Manches</b><div class="thchips">${chips("rounds", [2, 3, 4, 5], o.rounds, v => v)}</div><span class="small mut">Chacun dessine une fois par manche.</span></div>
+      <div class="drlopt"><b>Manches</b><div class="thchips">${chips("rounds", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], o.rounds, v => v)}</div><span class="small mut">Chacun dessine une fois par manche : ${o.rounds} manche${o.rounds > 1 ? "s" : ""} = ${o.rounds} dessin${o.rounds > 1 ? "s" : ""} par joueur.</span></div>
       <div class="drlopt"><b>Temps pour dessiner</b><div class="thchips">${chips("time", [60, 80, 100, 120], o.time, v => v + " s")}</div></div>
       <div class="themes"><div class="thhead"><b>Thèmes des mots</b><span class="small mut">${o.cats.length} thème${o.cats.length > 1 ? "s" : ""} · ${words} mots</span></div>
       <div class="thchips">${g.cats.map(c => `<button class="thchip ${on.has(c) ? "on" : ""}" data-act="drcat" data-c="${esc(c)}" aria-pressed="${on.has(c)}" ${h ? "" : "disabled"}>${esc(c)} <small>${g.catCount[c]}</small></button>`).join("")}</div></div></div>` +
@@ -163,7 +165,7 @@ window.CroquisUI = ctx => {
     if (g.phase === "lobby") return lobby(s);
     const tools = g.phase === "draw" && g.mine ? toolbar() : `<p class="mut small drhelp">${g.phase === "draw" ? (g.found ? "Bien joué ! Attends que les autres trouvent." : "Tape ta réponse dans le chat à droite. Plus tu trouves vite, plus tu marques de points.") : "&nbsp;"}</p>`;
     return `<div class="drgame"><div class="drtop"><div class="row"><span class="wkt-title">WAJIN CROQUIS</span><span class="badge">Manche ${Math.min(g.round, g.rounds)} / ${g.rounds}</span></div>${wordBlock(g, s)}
-      <div class="row" style="justify-content:flex-end"><span class="badge">Partie ${esc(s.code)}</span>${g.phase === "draw" || g.phase === "choose" ? ctx.timerHTML() : ""}</div></div>
+      <div class="row" style="justify-content:flex-end"><span class="badge">Partie ${esc(s.code)}</span><button class="drtb drfull" data-act="drfull" title="${document.fullscreenElement ? "Quitter le plein écran" : "Plein écran"}" aria-label="Plein écran">${svg(document.fullscreenElement ? "unfull" : "full")}</button>${g.phase === "draw" || g.phase === "choose" ? ctx.timerHTML() : ""}</div></div>
       <div class="drgrid"><div class="drside">${players(g, s)}</div>
       <div class="drmid"><div class="drcanvas ${g.mine && g.phase === "draw" ? "can t-" + tool : ""}"><canvas id="drcv" width="${W}" height="${H}"></canvas>${overlay(g, s)}</div>${tools}</div>
       ${chat(g)}</div></div>`;
@@ -187,6 +189,11 @@ window.CroquisUI = ctx => {
     if (act === "drtool") { tool = b.dataset.k; ctx.paint(); return true; }
     if (act === "drundo") { if (canDraw() && ops.length) local({ t: "u" }); return true; }
     if (act === "drclear") { if (canDraw() && ops.length) local({ t: "x" }); return true; }
+    if (act === "drfull") {
+      // Vrai plein écran du navigateur (barres et onglets cachés). Échap pour en sortir.
+      try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) {}
+      return true;
+    }
     if (act === "drpick") { ctx.send("dr:choose", +b.dataset.i); return true; }
     if (act === "dropt") { ctx.send("dr:opt", { [b.dataset.k]: +b.dataset.v }); return true; }
     if (act === "drcat" && g && g.opt) {
@@ -197,5 +204,6 @@ window.CroquisUI = ctx => {
     }
     return false;
   }
+  document.addEventListener("fullscreenchange", () => { const s = S(); if (s && s.kind === "dr") ctx.paint(); });
   return { game, click, onState, onOps, onOp, after };
 };

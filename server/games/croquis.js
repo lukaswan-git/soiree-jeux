@@ -7,7 +7,7 @@ const MIN_PLAYERS = 2;
 const CHOOSE_MS = 15000;   // temps pour choisir le mot
 const REVEAL_MS = 6000;    // affichage du mot et des points entre deux tours
 const W = 800, H = 600;    // taille de la toile (les coordonnées envoyées sont dans ce repère)
-const ROUNDS = [2, 3, 4, 5], TIMES = [60, 80, 100, 120];
+const ROUNDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], TIMES = [60, 80, 100, 120];
 const MAX_POINTS = 60000;  // points de tracé gardés par dessin, au-delà on ignore
 
 const norm = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/œ/g, "oe").toLowerCase().replace(/[^a-z0-9]/g, "");

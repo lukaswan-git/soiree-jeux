@@ -177,7 +177,7 @@ function rulesOf(k) {
   <h3>Chrono</h3><p>25 secondes par tour. Sans action, tu pioches automatiquement et tu passes.</p>
   <h3>Les points</h3><p>La partie dure 7 manches. Le gagnant d'une manche marque les cartes restées dans les mains des autres : un chiffre vaut sa valeur, Passe, Inversion et +2 valent 20, les Jokers (+4, +6, +10 compris) valent 50. Après la 7ᵉ manche, le total le plus haut gagne.</p>`;
   const dr = `<h2>RÈGLES DE WAJIN CROQUIS</h2>
-  <p>De 2 à 12 joueurs, en ligne. L'hôte choisit le nombre de manches (2 à 5), le temps pour dessiner et les thèmes des mots.</p>
+  <p>De 2 à 12 joueurs, en ligne. L'hôte choisit le nombre de manches (1 à 10), le temps pour dessiner et les thèmes des mots.</p>
   <h3>Le principe</h3><p>À chaque manche, chaque joueur dessine une fois. Le dessinateur choisit un mot parmi 3, puis le dessine sur la toile. Les autres voient le dessin se faire en direct et tapent leurs réponses dans le chat.</p>
   <h3>Dessiner</h3><p>Crayon, gomme et pot de peinture, 12 couleurs et 4 épaisseurs. Ctrl+Z annule le dernier trait. Interdit d'écrire le mot ou des lettres sur le dessin !</p>
   <h3>Deviner</h3><p>Tape ta réponse dans le chat (les accents et majuscules ne comptent pas). Si tu es tout près, le jeu te le dit, à toi seul. Au fil du chrono, des lettres du mot se dévoilent pour aider. Une fois le mot trouvé, tu ne discutes plus qu'avec le dessinateur et ceux qui ont trouvé, pour ne rien dévoiler.</p>

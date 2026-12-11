@@ -69,6 +69,7 @@ if (socket) {
     else if (st.kind === "bk") { BK.onState(st); if (st.game && st.game.left_ms) startTimer(st.game.left_ms, st.game.total); }
     else if (st.kind === "uno") { UN.onState(st); if (st.game && st.game.left) startTimer(st.game.left, st.game.total); }
     else if (st.kind === "dr") { DR.onState(st); if (st.game && st.game.left) startTimer(st.game.left, st.game.total); }
+    else if (st.kind === "mn") { MN.onState(st); if (st.game && st.game.left) startTimer(st.game.left, st.game.total); }
     else if (st.game && st.game.phase === "clues") startTimer(st.game.left, st.game.turnMs);
     if (mode === "online") render();
     if (mode === "online" || peek) turnAlert(st);
@@ -103,7 +104,7 @@ function leaveOnline() { if (code) setRoomUrl(""); if (socket && (mode === "onli
 
 // ---------- Morceaux d'écran ----------
 function hubHTML() {
-  return `<div class="dotsrow"><i class="on"></i><i></i><i></i><i></i><i></i><span>01 / 05 · LES JEUX</span></div>
+  return `<div class="dotsrow"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><span>01 / 06 · LES JEUX</span></div>
   <h2>TOUS LES JEUX</h2>
   <div class="games">
     <button class="game glass" data-act="imp"><span class="n">01</span><h3>L'IMPOSTEUR</h3><p>3 à 10 joueurs · en ligne ou sur un seul téléphone</p><span class="go">Jouer</span></button>
@@ -111,6 +112,7 @@ function hubHTML() {
     <button class="game glass" data-act="bk"><span class="n">03</span><h3>WAJIN BLOKS</h3><p>Place tes pièces coin contre coin et bloque les autres. 2 ou 4 joueurs.</p><span class="go">Jouer</span></button>
     <button class="game glass" data-act="uno"><span class="n">04</span><h3>WAJIN UNO</h3><p>Même couleur ou même symbole, et le premier à vider sa main gagne la manche. 2 à 10 joueurs, 7 manches.</p><span class="go">Jouer</span></button>
     <button class="game glass" data-act="dr"><span class="n">05</span><h3>WAJIN CROQUIS</h3><p>Un joueur dessine un mot secret, les autres devinent le plus vite possible dans le chat. 2 à 12 joueurs.</p><span class="go">Jouer</span></button>
+    <button class="game glass" data-act="mn"><span class="n">06</span><h3>WAJIN MÉNINGES</h3><p>Énigmes, logique, 4 images 1 mot, émoji-film… des épreuves de culture à enchaîner, chacun sur son écran. 1 à 12 joueurs.</p><span class="go">Jouer</span></button>
   </div>`;
 }
 function wkHTML() {
@@ -139,6 +141,13 @@ function drHTML() {
   return `<div class="ghead"><h2>Wajin Croquis</h2>${rulesBtn("dr")}</div><p class="mut">Chacun son tour, un joueur dessine un mot secret pendant que les autres tapent leurs réponses. Plus tu trouves vite, plus tu marques de points, et le dessinateur gagne aussi quand on trouve. 2 à 12 joueurs, en ligne.</p>
   <div class="modes">
     <div class="mode"><h3>Créer une partie</h3><label for="pseudo">Ton pseudo</label><input type="text" id="pseudo" maxlength="16" autocomplete="off"><button class="btn" data-act="drcreate">Créer une partie</button></div>
+    <div class="mode"><h3>Rejoindre</h3><p class="mut small" style="margin:0">Tape le code donné par l'hôte, ou ouvre directement son lien d'invitation.</p><form data-form="join" class="row"><input type="text" id="joincode" class="grow" maxlength="8" placeholder="Code" autocomplete="off" aria-label="Code de la partie" style="text-transform:uppercase"><button class="btn ghost">Rejoindre</button></form></div>
+  </div>${err ? `<div class="err" style="margin-top:14px">${err}</div>` : ""}`;
+}
+function mnHTML() {
+  return `<div class="ghead"><h2>Wajin Méninges</h2>${rulesBtn("mn")}</div><p class="mut">Un parcours d'épreuves de culture et de réflexion : énigmes et charades, logique, 4 images 1 mot, émoji-film, le bon ordre, plus ou moins, image floue et mémoire. Tout le monde joue en même temps, chacun sur son écran. Plus tu trouves vite, plus tu marques. 1 à 12 joueurs, en ligne.</p>
+  <div class="modes">
+    <div class="mode"><h3>Créer une partie</h3><label for="pseudo">Ton pseudo</label><input type="text" id="pseudo" maxlength="16" autocomplete="off"><button class="btn" data-act="mncreate">Créer une partie</button></div>
     <div class="mode"><h3>Rejoindre</h3><p class="mut small" style="margin:0">Tape le code donné par l'hôte, ou ouvre directement son lien d'invitation.</p><form data-form="join" class="row"><input type="text" id="joincode" class="grow" maxlength="8" placeholder="Code" autocomplete="off" aria-label="Code de la partie" style="text-transform:uppercase"><button class="btn ghost">Rejoindre</button></form></div>
   </div>${err ? `<div class="err" style="margin-top:14px">${err}</div>` : ""}`;
 }
@@ -183,7 +192,12 @@ function rulesOf(k) {
   <h3>Deviner</h3><p>Tape ta réponse dans le chat (les accents et majuscules ne comptent pas). Si tu es tout près, le jeu te le dit, à toi seul. Au fil du chrono, des lettres du mot se dévoilent pour aider. Une fois le mot trouvé, tu ne discutes plus qu'avec le dessinateur et ceux qui ont trouvé, pour ne rien dévoiler.</p>
   <h3>Les points</h3><ul><li>Trouver le mot : de 100 à 300 points selon la vitesse, +50 pour le premier.</li><li>Dessinateur : +50 par joueur qui trouve, +50 de plus si tout le monde a trouvé.</li><li>Le tour s'arrête quand tout le monde a trouvé ou à la fin du chrono. Après la dernière manche, le plus gros total gagne.</li></ul>
   <h3>Mode duel (au choix de l'hôte)</h3><p>Avec un nombre pair de joueurs, 4 au moins. À chaque tour, deux joueurs dessinent <b>le même mot</b> en même temps, chacun sur sa toile, sans voir le dessin de l'autre. Les autres regardent les deux dessins et devinent dans le chat. Dès que tu trouves, tu votes pour <b>le dessin qui t'a fait deviner</b>. Chaque vote vaut 100 points, et le dessin qui a le plus de votes remporte tous les points du duel (en cas d'égalité, les deux se les partagent). Ceux qui trouvent marquent leurs points comme d'habitude. Les duos ne se répètent jamais : tout le monde affronte tout le monde une fois.</p>`;
-  return k === "wk" ? wk : k === "bk" ? bk : k === "uno" ? un : k === "dr" ? dr : imp;
+  const mn = `<h2>RÈGLES DE WAJIN MÉNINGES</h2>
+  <p>De 1 à 12 joueurs, en ligne. L'hôte choisit le nombre d'épreuves (6, 9 ou 12) et les types d'épreuves. Tout le monde reçoit la même épreuve en même temps et répond sur son écran : personne ne voit les réponses des autres.</p>
+  <h3>Les épreuves</h3><ul><li><b>Énigme ou charade du Hibou</b> (60 s) : tape la réponse, essais illimités. Si tu es tout près, le jeu te le dit. Un indice apparaît à 30 s.</li><li><b>Logique</b> (30 s) : suites, grilles et petits casse-têtes, 4 choix et une seule réponse.</li><li><b>4 images, 1 mot</b> (60 s) : les images arrivent une par une, toutes les 8 s. Forme le mot avec les lettres. Des lettres sont offertes à 36 s et 48 s.</li><li><b>Émoji-film</b> (60 s) : un film, une série ou un dessin animé en émojis, qui arrivent un par un.</li><li><b>Le bon ordre</b> (45 s) : range 4 cartes (dates, tailles…) puis valide.</li><li><b>Plus ou moins</b> (30 s) : propose un nombre, le plus proche gagne.</li><li><b>Image floue</b> (45 s) : l'image devient nette petit à petit.</li><li><b>Mémoire</b> : retiens une grille de 12 objets pendant 6 s, puis trouve celui qui a changé.</li></ul>
+  <h3>Les points</h3><ul><li>Bonne réponse : 100 points, plus un bonus de vitesse jusqu'à 100.</li><li>Le bon ordre : 40 points par carte bien placée, 40 de bonus si tout est juste.</li><li>Plus ou moins : 200 points pour le plus proche, puis 150, 120, 100… et 50 de bonus pour le nombre exact.</li><li>La dernière épreuve est la finale : ses points sont doublés.</li></ul>
+  <p class="small mut">Les images sont des émojis Twemoji (licence CC-BY 4.0).</p>`;
+  return k === "wk" ? wk : k === "bk" ? bk : k === "uno" ? un : k === "dr" ? dr : k === "mn" ? mn : imp;
 }
 let rulesOpen = null;
 function rulesBtn(k) { return `<button class="btn ghost rulesbtn" data-act="rulesopen" data-g="${k}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 4h9a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z M5 16a4 4 0 0 1 4-4h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Règles du jeu</button>`; }
@@ -280,14 +294,14 @@ function resultLines(R) {
 
 // Haut du salon commun aux jeux : retour, code, lien d'invitation, joueurs et avatar.
 function lobbyTop(s, gameName) {
-  return `<div class="row" style="justify-content:space-between"><button class="back" data-act="leave"><span aria-hidden="true">←</span> Quitter la partie</button><span class="row" style="gap:10px">${rulesBtn(["wk", "bk", "uno", "dr"].includes(s.kind) ? s.kind : "imp")}<span class="badge">${esc(gameName)} · partie ${esc(s.code)}</span></span></div><h2 style="margin-top:14px">Salon d'attente</h2>${gamePicker(s)}<p class="mut">Envoie le lien d'invitation à tes amis, ou donne-leur le code à taper sur la page du jeu.</p><div class="coderow"><div class="code">${esc(s.code)}</div><button class="invite ${copied ? "done" : ""}" data-act="invite"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>${copied ? "Lien copié ✓" : "Copier le lien d'invitation"}</span></button></div>${linkFallback ? `<input type="text" class="linkbox" readonly value="${esc(inviteUrl())}" aria-label="Lien d'invitation">` : ""}
+  return `<div class="row" style="justify-content:space-between"><button class="back" data-act="leave"><span aria-hidden="true">←</span> Quitter la partie</button><span class="row" style="gap:10px">${rulesBtn(["wk", "bk", "uno", "dr", "mn"].includes(s.kind) ? s.kind : "imp")}<span class="badge">${esc(gameName)} · partie ${esc(s.code)}</span></span></div><h2 style="margin-top:14px">Salon d'attente</h2>${gamePicker(s)}<p class="mut">Envoie le lien d'invitation à tes amis, ou donne-leur le code à taper sur la page du jeu.</p><div class="coderow"><div class="code">${esc(s.code)}</div><button class="invite ${copied ? "done" : ""}" data-act="invite"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>${copied ? "Lien copié ✓" : "Copier le lien d'invitation"}</span></button></div>${linkFallback ? `<input type="text" class="linkbox" readonly value="${esc(inviteUrl())}" aria-label="Lien d'invitation">` : ""}
     <div class="pls">${s.players.filter(p => p.on).map(p => `<div class="pl">${av(p.av, 48)}<span class="nm">${esc(p.name)}</span><small>${[p.pid === s.me ? "toi" : "", p.host ? "hôte" : ""].filter(Boolean).join(" · ")}</small></div>`).join("")}</div>
     ` + avatarSection();
 }
 // Le salon garde ses joueurs et son code : l'hôte choisit ici le jeu, puis un autre après la partie.
-const LOBBY_GAMES = [["imp", "Imposteur", "3 à 10", 10], ["wk", "King", "2 à 8", 8], ["bk", "Bloks", "2 ou 4", 4], ["uno", "Uno", "2 à 10", 10], ["dr", "Croquis", "2 à 12", 12]];
+const LOBBY_GAMES = [["imp", "Imposteur", "3 à 10", 10], ["wk", "King", "2 à 8", 8], ["bk", "Bloks", "2 ou 4", 4], ["uno", "Uno", "2 à 10", 10], ["dr", "Croquis", "2 à 12", 12], ["mn", "Méninges", "1 à 12", 12]];
 function gamePicker(s) {
-  const n = s.players.filter(p => p.on).length, cur = ["wk", "bk", "uno", "dr"].includes(s.kind) ? s.kind : "imp";
+  const n = s.players.filter(p => p.on).length, cur = ["wk", "bk", "uno", "dr", "mn"].includes(s.kind) ? s.kind : "imp";
   const tiles = LOBBY_GAMES.map(([k, name, cnt, max], i) => {
     const on = k === cur, full = n > max, dis = !s.isHost || on || full;
     return `<button class="gpick ${on ? "on" : ""}" data-act="okind" data-k="${k}" ${dis ? "disabled" : ""} aria-pressed="${on}"><span class="n">0${i + 1}</span><b>${esc(name)}</b><small>${full && !on ? `${max} joueurs max` : cnt + " joueurs"}</small></button>`;
@@ -330,6 +344,7 @@ function onlineHTML() {
   if (S && S.kind === "bk") return BK.game(S) + (err ? `<div class="err" style="margin-top:12px">${err}</div>` : "");
   if (S && S.kind === "uno") return UN.game(S) + (err ? `<div class="err" style="margin-top:12px">${err}</div>` : "");
   if (S && S.kind === "dr") return DR.game(S) + (err ? `<div class="err" style="margin-top:12px">${err}</div>` : "");
+  if (S && S.kind === "mn") return MN.game(S) + (err ? `<div class="err" style="margin-top:12px">${err}</div>` : "");
   if (!S) return `<p class="mut">Connexion à la partie…</p>`;
   const g = S.game, ps = S.players, name = id => (ps.find(p => p.pid === id) || {}).name || "?";
   const onN = ps.filter(p => p.on).length;
@@ -453,8 +468,8 @@ window.addEventListener("popstate", e => {
   if (target === "local" && !L) target = "imp";
   leaveOnline(); fromPop = true; mode = target; render(); fromPop = false;
 });
-const NAVI = { hub: 0, imp: 1, local: 1, wk: 2, bk: 3, uno: 4, dr: 5 };
-const navKey = () => mode === "online" ? (S && ["wk", "bk", "uno", "dr"].includes(S.kind) ? S.kind : "imp") : mode === "local" ? "imp" : mode;
+const NAVI = { hub: 0, imp: 1, local: 1, wk: 2, bk: 3, uno: 4, dr: 5, mn: 6 };
+const navKey = () => mode === "online" ? (S && ["wk", "bk", "uno", "dr", "mn"].includes(S.kind) ? S.kind : "imp") : mode === "local" ? "imp" : mode;
 function setNav() {
   const bb = $("#backbtn"); if (bb) { bb.classList.toggle("hide", mode === "hub"); bb.tabIndex = mode === "hub" ? -1 : 0; }
   const nav = navKey();
@@ -474,6 +489,7 @@ function screenKey() {
   if (mode === "online" && S && S.kind === "wk") { const p = S.game.phase; return "online:wk:" + (p === "power" || p === "geant" || p === "reveal" ? "play" : p) + ":" + (S.game.round || 0); }
   if (mode === "online" && S && S.kind === "bk") return "online:bk:" + S.game.phase;
   if (mode === "online" && S && S.kind === "dr") return "online:dr:" + (S.game.phase === "lobby" ? "lobby" : "game");
+  if (mode === "online" && S && S.kind === "mn") return "online:mn:" + (S.game.phase === "lobby" ? "lobby" : "game");
   if (mode === "online" && S && S.kind === "uno") { const p = S.game.phase; return "online:uno:" + (p === "play" ? "play" : p) + ":" + (S.game.round || 0); }
   if (mode === "online") return "online:" + (S ? S.game.phase : "wait");
   if (mode === "local") return "local:" + (L ? L.step : "setup") + (L && L.step === "reveal" ? L.i + ":" + L.show : "");
@@ -516,10 +532,10 @@ function paint() {
   // Le contenu vit dans un « écran » (.scr) : pendant un glissement, l'ancien écran reste affiché à côté.
   let cur = card.querySelector(".scr.cur");
   if (!cur) { card.innerHTML = ""; cur = document.createElement("div"); cur.className = "scr cur"; card.appendChild(cur); }
-  morph(cur, mode === "hub" ? hubHTML() : mode === "rules" ? hubHTML() : mode === "wk" ? wkHTML() : mode === "bk" ? bkHTML() : mode === "uno" ? unoHTML() : mode === "dr" ? drHTML() : mode === "imp" ? impHTML() : mode === "local" ? localHTML() : onlineHTML());
+  morph(cur, mode === "hub" ? hubHTML() : mode === "rules" ? hubHTML() : mode === "wk" ? wkHTML() : mode === "bk" ? bkHTML() : mode === "uno" ? unoHTML() : mode === "dr" ? drHTML() : mode === "mn" ? mnHTML() : mode === "imp" ? impHTML() : mode === "local" ? localHTML() : onlineHTML());
   card.classList.toggle("bare", mode === "hub");
   document.body.classList.toggle("ingame", mode === "online");
-  card.classList.toggle("wide", !!cur.querySelector(".board,.wkt,.rend,.bkwrap,.drgame"));
+  card.classList.toggle("wide", !!cur.querySelector(".board,.wkt,.rend,.bkwrap,.drgame,.mngame"));
   setNav();
   if (MU) MU.show((mode === "online" || peek) && !!S);
   cur.querySelectorAll("input[type=text]").forEach(i => { if (drafts[i.id] != null) i.value = drafts[i.id]; });
@@ -528,6 +544,7 @@ function paint() {
   if (mode === "online" && S && S.kind === "wk") WK.after();
   if (mode === "online" && S && S.kind === "uno") UN.after();
   if (mode === "online" && S && S.kind === "dr") DR.after();
+  if (mode === "online" && S && S.kind === "mn") MN.after();
   if (fid) { const i = cur.querySelector("#" + CSS.escape(fid)); if (i) { i.focus({ preventScroll: true }); const l = i.value.length; try { i.setSelectionRange(l, l); } catch (e) {} } }
 }
 let goBack = false, pushTok = 0;
@@ -595,13 +612,16 @@ A.ready.then(() => { if (pickAv || mode === "local") paint(); });
 const WK = window.WajinUI({ esc, av, state: () => S, paint: () => paint(), send: (ev, v) => send(ev, v), timerHTML: () => timerHTML(), lobbyTop: (s, n) => lobbyTop(s, n) });
 const UN = window.UnoUI({ esc, av, state: () => S, paint: () => paint(), send: (ev, v) => send(ev, v), timerHTML: () => timerHTML(), lobbyTop: (s, n) => lobbyTop(s, n) });
 const DR = window.CroquisUI({ esc, av, state: () => S, paint: () => paint(), send: (ev, v) => ev === "dr:op" ? socket && socket.emit(ev, v) : send(ev, v), timerHTML: () => timerHTML(), lobbyTop: (s, n) => lobbyTop(s, n) });
+const MN = window.MeningesUI({ esc, av, state: () => S, paint: () => paint(), send: (ev, v) => send(ev, v), timerHTML: () => timerHTML(), lobbyTop: (s, n) => lobbyTop(s, n), clearDraft: id => { drafts[id] = ""; } });
 const BK = window.BloksUI({ esc, av, state: () => S, paint: () => paint(), send: (ev, v) => send(ev, v), timerHTML: () => timerHTML(), lobbyTop: (s, n) => lobbyTop(s, n) });
 
 // ---------- Affiche de l'accueil : alterne entre les jeux ----------
 // Pour ajouter un jeu : ajoute une entrée dans HERO (numéro, grand mot, résumés à gauche, illustration au centre, texte et bouton).
 const IMP_SETS = [["PIZZA", "four", "italie", "fromage"], ["CHAT", "moustaches", "croquettes", "ronronne"], ["PLAGE", "sable", "serviette", "vagues"]];
 const WK_CARDS = [["king", "Pari : 2", "+30 pirate capturé", "Pli 3 / 5"], ["sirene2", "+40 Wajin King capturé", "Pari : 1", "Manche 4 / 10"], ["kraken", "Pli détruit !", "Pari : 0", "Pli 2 / 3"]];
-let impSet = 0, wkSet = 0, bkSet = 0, unoSet = 0, drSet = 0;
+let impSet = 0, wkSet = 0, bkSet = 0, unoSet = 0, drSet = 0, mnSet = 0;
+// Affiche de Wajin Méninges : 4 images qui cachent un mot commun.
+const MN_SETS = [["1f50b", "1fa99", "1f4da", "1f55b", "P I L _", "Une image toutes les 8 s"], ["1f34e", "1f954", "1f6bf", "1f332", "P O _ _ E", "4 images, 1 mot"], ["1f3b5", "1f4dd", "1f4af", "1f9fe", "N _ T E", "Finale ×2 !"]];
 // Affiche de Wajin Croquis : petits dessins d'exemple, avec le mot à moitié dévoilé et des réponses.
 const DR_SETS = [["S O _ _ _ _", "une fleur ?", "Trouvé ! +260", "Indice : 6 lettres"], ["M _ _ S _ N", "un château ?", "Presque !", "Trouvé ! +180"], ["P _ _ S S _ N", "un requin ?", "Trouvé ! +300", "+50 premier !"]];
 const DR_DOODLES = [
@@ -657,6 +677,14 @@ const HERO = [
       ["Les indices", "Au fil du chrono, des lettres du mot se dévoilent. Si tu es tout près, le jeu te le souffle, à toi seul."],
       ["Les points", "De 100 à 300 points selon ta vitesse, +50 pour le premier. Le dessinateur gagne 50 points par joueur qui trouve."]],
     stage: () => { const [w, a, b, c] = DR_SETS[drSet]; return `<div class="drhero glass"><svg viewBox="0 0 800 600" aria-hidden="true">${DR_DOODLES[drSet]}</svg><span class="drhmask">${w}</span></div><span class="glass bubble float b1">« ${a} »</span><span class="glass bubble float2 b2">${b}</span><span class="glass bubble float b3">${c}</span>`; }
+  },
+  {
+    act: "mn", num: "06", big: "MÉNINGES", btn: "Jouer à Wajin Méninges",
+    text: "Énigmes, logique, 4 images 1 mot, émoji-film… un parcours d'épreuves où le plus rapide marque le plus. 1 à 12 joueurs.",
+    side: [["Comment jouer", "Tout le monde reçoit la même épreuve en même temps et répond sur son écran. L'hôte choisit le nombre d'épreuves et leurs types."],
+      ["Les épreuves", "Énigmes et charades du Hibou, logique, 4 images 1 mot, émoji-film, le bon ordre, plus ou moins, image floue, mémoire."],
+      ["Les points", "100 points par bonne réponse, plus un bonus de vitesse jusqu'à 100. La finale compte double."]],
+    stage: () => { const [a, b, c, d, w, t] = MN_SETS[mnSet]; return `<div class="mnhero glass">${[a, b, c, d].map(x => `<span><img src="emoji/${x}.svg" alt=""></span>`).join("")}<b>${w}</b></div><span class="glass bubble float b1">${t}</span><span class="glass bubble float2 b2">Trouvé en 9 s ! +180</span><span class="glass bubble float b3">Étape 4 / 9</span>`; }
   }
 ];
 let heroIdx = 0, heroTok = 0, heroPaused = false;
@@ -676,6 +704,7 @@ function heroShow(i, dir) {
   if (i === 2) bkSet = (bkSet + 1) % BK_DEMO.length;
   if (i === 3) unoSet = (unoSet + 1) % UNO_SETS.length;
   if (i === 4) drSet = (drSet + 1) % DR_SETS.length;
+  if (i === 5) mnSet = (mnSet + 1) % MN_SETS.length;
   const swap = () => { if (tok !== heroTok) return; heroIdx = i; box.innerHTML = heroHTML(i); heroDots(); if (!reduced()) { box.classList.remove("out-next", "out-prev"); void box.offsetWidth; box.classList.add("slide-" + dir); } };
   if (reduced() || $("#hero").hidden) return swap();
   box.classList.remove("slide-next", "slide-prev"); void box.offsetWidth; box.classList.add("out-" + dir);
@@ -715,6 +744,7 @@ document.addEventListener("submit", e => {
     const w = oneWord(drafts.lgw || ""); if (!w) { err = "Écris un mot."; return render(); }
     L.guess = w; L.guessOk = norm(w) === norm(L.d.civ); drafts.lgw = ""; localScore(); render();
   }
+  if (f === "mnans") { MN.submit(); return; }
   if (f === "drguess") { const t = (drafts.drmsg || "").trim(); if (t) { send("dr:guess", t); drafts.drmsg = ""; const i = $("#drmsg"); if (i) i.value = ""; } return; }
   if (f === "oclue" || f === "guess") {
     const id = f === "oclue" ? "clue" : "gw", w = oneWord(drafts[id] || "");
@@ -732,22 +762,24 @@ document.addEventListener("click", e => {
   if (act === "rulesopen") { openRules(b.dataset.g); return; }
   if (act === "rulesclose") { closeRules(); return; }
   if (act === "rules") {
-    if (mode === "online" && S) { peek = true; rulesGame = ["wk", "bk", "uno", "dr"].includes(S.kind) ? S.kind : "imp"; mode = "rules"; render(); }
+    if (mode === "online" && S) { peek = true; rulesGame = ["wk", "bk", "uno", "dr", "mn"].includes(S.kind) ? S.kind : "imp"; mode = "rules"; render(); }
     else if (!(mode === "rules" && peek)) { leaveOnline(); mode = "rules"; render(); }
   }
   if (act === "backroom") { peek = false; mode = "online"; render(); }
   if (act === "imp") { leaveOnline(); mode = "imp"; render(); }
   if (act === "create") enter(null);
-  if (act === "leave") { const k = S && S.kind; leaveOnline(); mode = ["wk", "bk", "uno", "dr"].includes(k) ? k : "imp"; render(); }
+  if (act === "leave") { const k = S && S.kind; leaveOnline(); mode = ["wk", "bk", "uno", "dr", "mn"].includes(k) ? k : "imp"; render(); }
   if (act === "ostart") send("start");
   if (act === "olobby") send("lobby");
   if (act === "okind") { err = ""; send("kind", b.dataset.k); }
   if (act === "ovote") { const id = b.dataset.id; vsel.imp = vsel.imp === id ? null : id; if (vsel.white === id) vsel.white = null; err = ""; render(); }
   if (act === "ovotew") { const id = b.dataset.id; vsel.white = vsel.white === id ? null : id; if (vsel.imp === id) vsel.imp = null; err = ""; render(); }
   if (act === "ovalid") socket.emit("voteall", { imp: vsel.imp, white: vsel.white }, r => { err = r && r.error ? esc(r.error) : ""; render(); });
-  if (WK.click(act, b) || BK.click(act, b) || UN.click(act, b) || DR.click(act, b)) return;
+  if (WK.click(act, b) || BK.click(act, b) || UN.click(act, b) || DR.click(act, b) || MN.click(act, b)) return;
   if (act === "dr") { leaveOnline(); mode = "dr"; render(); }
   if (act === "drcreate") enter(null, "dr");
+  if (act === "mn") { leaveOnline(); mode = "mn"; render(); }
+  if (act === "mncreate") enter(null, "mn");
   if (act === "uno") { leaveOnline(); mode = "uno"; render(); }
   if (act === "unocreate") enter(null, "uno");
   if (act === "bk") { leaveOnline(); mode = "bk"; render(); }
@@ -758,7 +790,7 @@ document.addEventListener("click", e => {
   if (act === "rulesgame") {
     // Changement de jeu dans les règles : glissement latéral, comme entre les onglets du menu.
     if (rulesGame === b.dataset.g) return;
-    const ORD = ["imp", "wk", "bk", "uno", "dr"], dir = ORD.indexOf(b.dataset.g) > ORD.indexOf(rulesGame) ? "next" : "prev", body = document.querySelector(".rulesbody");
+    const ORD = ["imp", "wk", "bk", "uno", "dr", "mn"], dir = ORD.indexOf(b.dataset.g) > ORD.indexOf(rulesGame) ? "next" : "prev", body = document.querySelector(".rulesbody");
     rulesGame = b.dataset.g;
     const ind = document.querySelector(".segind"); if (ind) ind.style.transform = `translateX(${ORD.indexOf(rulesGame) * 100}%)`;
     document.querySelectorAll(".seg2 button").forEach(x => { const on = x.dataset.g === rulesGame; x.classList.toggle("on", on); x.setAttribute("aria-selected", on); });

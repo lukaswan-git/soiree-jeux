@@ -385,19 +385,26 @@ window.WajinUI = ctx => {
   function starLayout(phis) {
     const key = phis.join(",") + "|" + innerWidth + "x" + innerHeight;
     if (starCache[key]) return starCache[key];
-    const rect = (x, y, deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), w = .5 + .05, h = .75 + .05; return [[-w, -h], [w, -h], [w, h], [-w, h]].map(([u, v]) => [x + u * c - v * sn, y + u * sn + v * c]); };
+    const rect = (x, y, deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), w = .5 + .025, h = .75 + .025; return [[-w, -h], [w, -h], [w, h], [-w, h]].map(([u, v]) => [x + u * c - v * sn, y + u * sn + v * c]); };
     const sep = (A, B) => { for (const P of [A, B]) for (let i = 0; i < 4; i++) { const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % 4], nx = y1 - y2, ny = x2 - x1; const pa = A.map(([x, y]) => x * nx + y * ny), pb = B.map(([x, y]) => x * nx + y * ny); if (Math.max(...pa) < Math.min(...pb) || Math.max(...pb) < Math.min(...pa)) return true; } return false; };
-    // Unité = largeur d'une carte ; l'ellipse est 1,45 fois plus large que haute (table vue de biais), cartes droites face à l'écran.
-    let k = .7, R = [];
-    for (; k < 6; k += .05) {
-      R = phis.map(phi => { const a = phi * Math.PI / 180; return rect(Math.cos(a) * k * 1.45, Math.sin(a) * k, phi - 90); });
-      let ok = true; for (let i = 0; i < R.length && ok; i++) for (let j = i + 1; j < R.length; j++) if (!sep(R[i], R[j])) { ok = false; break; }
-      if (ok) break;
+    // Unité = largeur d'une carte ; les cartes sont droites face à l'écran, sur une ellipse plus large que haute (table vue de biais).
+    // Pour chaque largeur d'ellipse, on cherche le plus petit écartement sans chevauchement, puis la plus grande carte qui tient :
+    // on garde la largeur qui donne les plus grandes cartes (juste un petit espace entre elles).
+    const availY = (innerHeight - 110) * .32, availX = innerWidth * .28;
+    let best = null;
+    for (let st = 1.2; st <= 2.81; st += .1) {
+      let k = .5, R = [];
+      for (; k < 6; k += .02) {
+        R = phis.map(phi => { const a = phi * Math.PI / 180; return rect(Math.cos(a) * k * st, Math.sin(a) * k, phi - 90); });
+        let ok = true; for (let i = 0; i < R.length && ok; i++) for (let j = i + 1; j < R.length; j++) if (!sep(R[i], R[j])) { ok = false; break; }
+        if (ok) break;
+      }
+      const ext = R.flat(), hy = Math.max(...ext.map(p => Math.abs(p[1]))), hx = Math.max(...ext.map(p => Math.abs(p[0])));
+      const cw = Math.min(innerHeight * .22, availY / hy, availX / hx);
+      if (!best || cw > best.cw + .5) best = { cw, k, st };
     }
-    const ext = R.flat(), hy = Math.max(...ext.map(p => Math.abs(p[1]))), hx = Math.max(...ext.map(p => Math.abs(p[0])));
-    const availY = (innerHeight - 110) * .32, availX = innerWidth * .27;
-    const CW = Math.round(Math.max(48, Math.min(starCW(), availY / hy, availX / hx)));
-    return (starCache[key] = { CW, kx: k * 1.45 * CW, ky: k * CW });
+    const CW = Math.round(Math.max(48, best.cw));
+    return (starCache[key] = { CW, kx: best.k * best.st * CW, ky: best.k * CW });
   }
   function starHTML(s) {
     const g = s.game, { cards, win } = trickState(s, true);
@@ -496,7 +503,7 @@ window.WajinUI = ctx => {
       return `<div class="row">${timer}<b>${g.turn === s.me ? "À toi de jouer : choisis une carte" : "Au tour de " + esc(nameOf(s, g.turn))}</b>${g.turn === s.me ? '<span class="small mut">Survole une carte spéciale pour voir son effet.</span>' : ""}</div>`;
     }
     if (g.phase === "power") {
-      if (P.pid !== s.me) return `<div class="row">${timer}<b>${esc(nameOf(s, P.pid))} utilise le pouvoir de ${{ nav: "la Navigatrice", bandit: "du Bandit", parieur: "du Parieur", voyante: "la Voyante" }[P.type]}…</b></div>`;
+      if (P.pid !== s.me) return `<div class="row">${timer}<b>${esc(nameOf(s, P.pid))} utilise le pouvoir ${{ nav: "de la Navigatrice", bandit: "du Bandit", parieur: "du Parieur", voyante: "de la Voyante" }[P.type]}…</b></div>`;
       if (P.type === "nav") return `<div class="stackc"><div class="row">${timer}<b>La Navigatrice : qui commence le prochain pli ?</b></div><div class="row">${g.players.map(p => `<button class="btn ghost" data-act="wknav" data-id="${esc(p.pid)}">${esc(p.pid === s.me ? "Moi" : p.name)}</button>`).join("")}</div></div>`;
       if (P.type === "bandit") return `<div class="stackc"><div class="row">${timer}<b>Le Bandit : tu as pioché ${P.k} carte${P.k > 1 ? "s" : ""} (marquées d'une étoile). Choisis-en ${P.k} à défausser dans ta main.</b></div><button class="btn" data-act="wkbandit" ${banditSel.length !== P.k ? "disabled" : ""}>Défausser (${banditSel.length}/${P.k})</button></div>`;
       if (P.type === "parieur") return `<div class="stackc"><div class="row">${timer}<b>Le Parieur : combien mises-tu sur ton pari ?</b></div><div class="row">${[0, 10, 20].map(b => `<button class="btn ghost" data-act="wkbet" data-n="${b}">${b} points</button>`).join("")}</div><span class="small mut">Gagnés si ton pari est réussi en fin de manche, perdus sinon.</span></div>`;

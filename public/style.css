@@ -1223,8 +1223,8 @@ body.ingame .orb{animation-play-state:paused}
   .wkpsc{position:absolute;left:0;top:0;transform:translate(-50%,-50%) translate(var(--x),var(--y));animation:wkpin .5s cubic-bezier(.25,.8,.3,1.1) both}
   .wkpsc:hover{z-index:30!important}
   .wkpstar:has(.wkpsc:hover){z-index:12}
-  .wkprot{transform:rotate(var(--r));transition:transform .3s}
-  .wkprot .wcard{box-shadow:0 10px 22px rgba(0,0,0,.28);transition:box-shadow .3s}
+  .wkprot{transform:perspective(1200px) rotateX(52deg) rotate(var(--r));transition:transform .3s}
+  .wkprot .wcard{box-shadow:0 4px 10px rgba(0,0,0,.3);transition:box-shadow .3s}
   .wkpsc.win .wcard{box-shadow:0 0 0 3px #FFE3A3,0 0 22px 6px rgba(255,200,90,.85),0 12px 24px rgba(0,0,0,.25)}
   .wkpsc .wtip{bottom:calc(100% + 14px)}
   @media(hover:hover){.wkpsc:hover .wtip{display:block;animation:tipin .28s var(--ease) both}}
@@ -1293,3 +1293,14 @@ body.ingame .orb{animation-play-state:paused}
   .wkphand .wtip{bottom:calc(100% + 40px)}
 }
 @media(min-width:821px) and (prefers-reduced-motion:reduce){.wkpfglow,.wkpsc,.wkpsc.ghost{animation:none}}
+/* Plein écran sur ordi pour tous les jeux pendant la partie (comme Wajin Bloks et Wajin Croquis) :
+   le menu du site se range en haut et revient quand la souris touche le haut de l'écran.
+   Un nouveau jeu en profite en ajoutant la classe .fullgame à son écran de jeu. */
+@media(min-width:821px){
+  body:has(:is(.wkp,.unot,.board,.rend,.fullgame)) .top,body:has(:is(.wkp,.unot,.board,.rend,.fullgame)) .top.away{position:fixed;left:0;right:0;top:0;z-index:80;transform:translateY(-100%);pointer-events:auto;transition:transform .35s var(--ease)}
+  body:has(:is(.wkp,.unot,.board,.rend,.fullgame)) .top::after{content:"";position:absolute;left:0;right:0;top:100%;height:14px;background:linear-gradient(rgba(var(--ink-rgb),.28),rgba(var(--ink-rgb),.28)) 50% 5px/56px 4px no-repeat}
+  body:has(:is(.wkp,.unot,.board,.rend,.fullgame)) .top:hover,body:has(:is(.wkp,.unot,.board,.rend,.fullgame)) .top:focus-within{transform:none;background:var(--glass);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);box-shadow:0 14px 34px rgba(var(--shadow-rgb),.18);border-radius:0 0 26px 26px}
+  body:has(:is(.wkp,.unot,.board,.rend,.fullgame)) .top:hover::after,body:has(:is(.wkp,.unot,.board,.rend,.fullgame)) .top:focus-within::after{background:none}
+  main:has(:is(.wkp,.unot,.board,.rend,.fullgame)){padding:8px 12px}
+  .card:has(.wkp),.card:has(.unot){height:calc(100dvh - 16px)}
+}

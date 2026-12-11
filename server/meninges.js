@@ -1,235 +1,288 @@
-// Contenus de Wajin Méninges : toutes les épreuves sont écrites pour le site (niveau abordable).
-// Les images sont des émojis Twemoji (licence CC-BY 4.0), copiés dans public/emoji/ (voir LISEZMOI.txt).
-// Pour ajouter une épreuve : ajoute une ligne dans la bonne liste, puis lance `node server/meninges-emoji.js`
-// pour copier les images manquantes.
+// Contenus de Wajin Méninges : jeux de mots et de culture, plutôt pour les grands.
+// Tous les contenus sont écrits pour le site. Pour en ajouter, il suffit d'ajouter une ligne dans la bonne liste.
 
-// Énigmes et charades : [question (lignes séparées par |), réponse, autres réponses acceptées, indice, charade ?]
-const ENIGMES = [
-  ["Plus j'ai de gardiens, moins je suis gardé.|Qui suis-je ?", "un secret", ["secret"], "On te demande de ne pas le répéter."],
-  ["Je suis plein de trous, et pourtant je retiens l'eau.|Qui suis-je ?", "une éponge", ["eponge"], "On me trouve près de l'évier."],
-  ["Je monte et je descends sans jamais bouger.|Qui suis-je ?", "un escalier", ["escalier", "escaliers", "les escaliers"], "J'ai des marches."],
-  ["Plus je sèche, plus je suis mouillée.|Qui suis-je ?", "une serviette", ["serviette", "serviette de bain"], "On m'utilise en sortant de la douche."],
-  ["J'ai des aiguilles mais je ne couds jamais.|Qui suis-je ?", "une horloge", ["horloge", "montre", "pendule", "reveil", "une montre", "une pendule"], "Je donne l'heure."],
-  ["J'ai des dents mais je ne mords jamais.|Qui suis-je ?", "un peigne", ["peigne"], "Je passe dans tes cheveux."],
-  ["Je suis toujours devant toi, mais tu ne peux jamais me voir.|Qui suis-je ?", "l'avenir", ["avenir", "futur", "le futur", "demain", "lendemain"], "Personne ne me connaît à l'avance."],
-  ["Je commence la nuit et je finis le matin.|Qui suis-je ?", "la lettre N", ["n", "lettre n", "la lettre n", "le n"], "Regarde bien comment s'écrivent les mots."],
-  ["Je suis à toi, mais les autres m'utilisent bien plus que toi.|Qui suis-je ?", "ton prénom", ["prenom", "ton prenom", "nom", "ton nom", "mon prenom", "mon nom"], "On m'appelle pour t'appeler."],
-  ["J'ai une tête et une queue, mais pas de corps.|Qui suis-je ?", "une pièce de monnaie", ["piece", "une piece", "piece de monnaie"], "Pile ou…"],
-  ["Je parle toutes les langues sans en avoir appris aucune.|Qui suis-je ?", "l'écho", ["echo", "un echo", "l'echo"], "Crie fort dans la montagne."],
-  ["Plus il y en a, moins on voit.|Qui suis-je ?", "l'obscurité", ["obscurite", "le noir", "noir", "la nuit", "nuit", "brouillard", "le brouillard", "tenebres", "fumee"], "Éteins la lumière."],
-  ["Je cours sans jambes, j'ai un lit mais je ne dors jamais.|Qui suis-je ?", "une rivière", ["riviere", "fleuve", "un fleuve", "ruisseau", "un ruisseau"], "Je finis dans la mer."],
-  ["Je remplis une pièce entière sans prendre aucune place.|Qui suis-je ?", "la lumière", ["lumiere", "une lumiere"], "Appuie sur l'interrupteur."],
-  ["On doit me casser avant de pouvoir m'utiliser.|Qui suis-je ?", "un œuf", ["oeuf", "un oeuf", "les oeufs", "oeufs"], "Pense à l'omelette."],
-  ["J'ai des villes sans maisons, des forêts sans arbres et des mers sans eau.|Qui suis-je ?", "une carte", ["carte", "carte geographique", "une carte geographique", "plan", "un plan"], "On me déplie avant de partir en voyage."],
-  ["Plus on m'enlève de terre, plus je deviens grand.|Qui suis-je ?", "un trou", ["trou"], "Prends une pelle."],
-  ["J'ai un cou, mais pas de tête.|Qui suis-je ?", "une bouteille", ["bouteille"], "On me ferme avec un bouchon."],
-  ["Je fais le tour de la maison sans jamais bouger.|Qui suis-je ?", "un mur", ["mur", "les murs", "cloture", "une cloture", "haie", "une haie", "gouttiere"], "Je protège le jardin."],
-  ["Je suis plus léger qu'une plume, mais même le plus fort ne peut pas me retenir plus de quelques minutes.|Qui suis-je ?", "le souffle", ["souffle", "respiration", "la respiration", "air", "l'air"], "Inspire…"],
-  ["Mon premier ronronne sur le canapé.|Mon second recouvre tout ton corps.|Mon tout se porte sur la tête.", "chapeau", ["un chapeau"], "On le soulève pour dire bonjour.", 1],
-  ["Mon premier ronronne sur le canapé.|Mon second est le contraire de tard.|Mon tout est la maison d'un roi.", "château", ["chateau", "un chateau"], "Il a des tours et un pont-levis.", 1],
-  ["Mon premier est un rongeur à longue queue.|Mon second est le contraire de tard.|Mon tout ramasse les feuilles mortes.", "râteau", ["rateau", "un rateau"], "C'est un outil de jardin.", 1],
-  ["Mon premier est le contraire de haut.|Mon second est le contraire de tard.|Mon tout flotte sur l'eau.", "bateau", ["un bateau"], "Il a parfois une voile.", 1],
-  ["Mon premier se boit chaud, avec ou sans sucre.|Mon second est la place du feu dans la cheminée.|Mon tout a une scène et des rideaux rouges.", "théâtre", ["theatre", "le theatre", "un theatre"], "On y applaudit les comédiens.", 1],
-  ["Mon premier brille sur les bijoux.|Mon second a des ailes et une auréole.|Mon tout est un fruit.", "orange", ["une orange"], "On en fait du jus le matin.", 1],
-  ["Mon premier est le contraire de froid.|Mon second s'entend avec les oreilles.|Mon tout se met aux pieds à la maison.", "chausson", ["chaussons", "un chausson", "les chaussons"], "On le met avant de se coucher, pas dehors.", 1],
-  ["Mon premier est la deuxième note de la gamme.|Mon second est le contraire du sommeil.|Mon tout sonne le matin.", "réveil", ["reveil", "un reveil", "le reveil"], "Il a souvent un bouton « encore 5 minutes ».", 1],
-  ["Mon premier est le contraire de dur.|Mon second est à toi.|Mon tout fait « bêêê ».", "mouton", ["un mouton"], "On compte ses copains pour s'endormir.", 1],
-  ["Mon premier vit dans la terre et sert d'appât aux pêcheurs.|Mon second est le son des cloches à un enterrement.|Mon tout rend la route glissante en hiver.", "verglas", ["le verglas"], "C'est de la glace très fine.", 1],
-  ["Mon premier relie la tête au corps.|Mon second est le contraire de tard.|Mon tout coupe la viande.", "couteau", ["un couteau"], "On le pose à droite de l'assiette.", 1],
-  ["Mon premier se fait en marchant.|Mon second est un bois exotique pour les meubles de jardin.|Mon tout est un gros fruit rouge plein de pépins.", "pastèque", ["pasteque", "une pasteque"], "Sa peau est verte.", 1],
-  ["Mon premier sort du pis de la vache.|Mon second remplace « toi » quand on tutoie.|Mon tout se mange en salade.", "laitue", ["une laitue", "la laitue"], "C'est une salade verte.", 1],
-  ["Mon premier est une céréale blanche.|Mon second est la 4ᵉ lettre de l'alphabet.|Mon troisième coule du robinet.|Mon tout se tire devant la fenêtre.", "rideau", ["rideaux", "un rideau", "les rideaux"], "Il cache la lumière du jour.", 1],
+// ---------- Jeux à deux choix (une série, chacun à son rythme) ----------
+
+// Masculin ou féminin : [mot, "m" ou "f"]. Des mots où l'on se trompe souvent.
+const GENRE = [
+  ["obélisque", "m"], ["haltère", "m"], ["apogée", "m"], ["astérisque", "m"], ["armistice", "m"], ["emblème", "m"], ["éloge", "m"],
+  ["entracte", "m"], ["épiderme", "m"], ["équinoxe", "m"], ["hémisphère", "m"], ["intervalle", "m"], ["pétale", "m"], ["tentacule", "m"],
+  ["termite", "m"], ["effluve", "m"], ["antidote", "m"], ["abîme", "m"], ["tubercule", "m"], ["pore", "m"], ["opprobre", "m"],
+  ["aparté", "m"], ["astéroïde", "m"], ["globule", "m"], ["chrysanthème", "m"], ["camée", "m"], ["mausolée", "m"], ["trophée", "m"],
+  ["scarabée", "m"], ["caducée", "m"], ["augure", "m"], ["exode", "m"], ["anathème", "m"], ["autographe", "m"], ["hospice", "m"],
+  ["insigne", "m"], ["ulcère", "m"], ["planisphère", "m"], ["arpège", "m"], ["météore", "m"], ["pétiole", "m"], ["amiante", "m"],
+  ["orbite", "f"], ["oasis", "f"], ["octave", "f"], ["ébène", "f"], ["épître", "f"], ["idole", "f"], ["molécule", "f"], ["nacre", "f"],
+  ["urticaire", "f"], ["azalée", "f"], ["amnistie", "f"], ["anagramme", "f"], ["acné", "f"], ["alcôve", "f"], ["apostrophe", "f"],
+  ["échappatoire", "f"], ["éphéméride", "f"], ["oriflamme", "f"], ["câpre", "f"], ["mandibule", "f"], ["gemme", "f"], ["icône", "f"],
+  ["stalactite", "f"], ["stalagmite", "f"], ["paroi", "f"], ["ecchymose", "f"], ["épithète", "f"], ["atmosphère", "f"], ["argile", "f"],
+  ["algèbre", "f"], ["hélice", "f"], ["omoplate", "f"], ["orque", "f"], ["sentinelle", "f"], ["dynamo", "f"], ["interview", "f"], ["moustiquaire", "f"]
 ];
 
-// Logique (questions à 4 choix) : [question, ligne mise en avant, choix, index de la bonne réponse, explication]
-const LOGIQUE = [
-  ["Quel nombre vient ensuite ?", "2 · 4 · 8 · 16 · ?", ["24", "30", "32", "64"], 2, "Chaque nombre est le double du précédent."],
-  ["Quel nombre vient ensuite ?", "1 · 1 · 2 · 3 · 5 · 8 · ?", ["11", "12", "13", "16"], 2, "Chaque nombre est la somme des deux précédents."],
-  ["Quel nombre vient ensuite ?", "2 · 3 · 5 · 9 · 17 · ?", ["25", "31", "33", "34"], 2, "On double et on enlève 1 à chaque fois."],
-  ["Quel nombre vient ensuite ?", "1 · 4 · 9 · 16 · 25 · ?", ["30", "35", "36", "49"], 2, "Ce sont les carrés : 1×1, 2×2, 3×3…"],
-  ["Quel nombre vient ensuite ?", "1 · 3 · 6 · 10 · 15 · ?", ["20", "21", "24", "25"], 1, "On ajoute 2, puis 3, puis 4, puis 5, puis 6."],
-  ["Quel nombre vient ensuite ?", "2 · 6 · 12 · 20 · 30 · ?", ["36", "40", "42", "44"], 2, "On ajoute 4, 6, 8, 10, puis 12."],
-  ["Quel nombre vient ensuite ?", "8 · 6 · 9 · 5 · 10 · 4 · ?", ["3", "6", "11", "12"], 2, "Deux suites mélangées : 8, 9, 10, 11 et 6, 5, 4."],
-  ["Quelle lettre vient ensuite ?", "A · C · E · G · ?", ["H", "I", "J", "K"], 1, "On saute une lettre à chaque fois."],
-  ["Quelle lettre vient ensuite ?", "Z · X · V · T · ?", ["S", "R", "Q", "U"], 1, "L'alphabet à l'envers, une lettre sur deux."],
-  ["Quelle lettre vient ensuite ?", "J · F · M · A · M · J · ?", ["A", "J", "S", "O"], 1, "Les initiales des mois : juillet."],
-  ["Quel mot vient ensuite ?", "Lundi · Mercredi · Vendredi · ?", ["Samedi", "Dimanche", "Mardi", "Jeudi"], 1, "Un jour sur deux."],
-  ["Si 3 chats attrapent 3 souris en 3 minutes, combien de chats faut-il pour attraper 100 souris en 100 minutes ?", "", ["3", "33", "100", "300"], 0, "Chaque chat attrape une souris en 3 minutes : 3 chats suffisent."],
-  ["Un nénuphar double de taille chaque jour. Il couvre tout l'étang en 30 jours. En combien de jours en couvre-t-il la moitié ?", "", ["15 jours", "20 jours", "28 jours", "29 jours"], 3, "La veille, il était deux fois plus petit : 29 jours."],
-  ["Une batte et une balle coûtent 1,10 € en tout. La batte coûte 1 € de plus que la balle. Combien coûte la balle ?", "", ["10 centimes", "5 centimes", "1 €", "15 centimes"], 1, "Balle 0,05 € + batte 1,05 € = 1,10 €."],
-  ["Le père de Marie a cinq filles : Nana, Néné, Nini, Nono… Comment s'appelle la cinquième ?", "", ["Nunu", "Nina", "Marie", "Nana"], 2, "C'est le père de Marie !"],
-  ["Combien de mois ont 28 jours ?", "", ["1", "2", "6", "12"], 3, "Tous les mois ont au moins 28 jours."],
-  ["Dans une course, tu dépasses le 2ᵉ. Tu es maintenant…", "", ["1ᵉʳ", "2ᵉ", "3ᵉ", "Dernier"], 1, "Tu prends sa place : 2ᵉ."],
-  ["Quel nombre remplace le point d'interrogation ?", "7 → 49 · 5 → 25 · 9 → ?", ["18", "72", "81", "90"], 2, "On multiplie le nombre par lui-même : 9 × 9."],
-  ["Un escargot grimpe un mur de 10 m : 3 m le jour, mais il glisse de 2 m la nuit. Combien de jours pour arriver en haut ?", "", ["7", "8", "9", "10"], 1, "Le 8ᵉ jour, il part de 7 m et monte à 10 m."],
-  ["Quel nombre vient ensuite ?", "3 · 9 · 27 · ?", ["36", "54", "81", "90"], 2, "On multiplie par 3."],
-  ["Quel nombre vient ensuite ?", "100 · 90 · 81 · 73 · ?", ["64", "65", "66", "68"], 2, "On enlève 10, puis 9, puis 8, puis 7."],
-  ["Quelle forme complète la suite ?", "▲ ■ ● ▲ ■ ● ▲ ■ ?", ["▲", "■", "●", "◆"], 2, "Le motif triangle, carré, rond se répète."],
-  ["Quel nombre est l'intrus ?", "2 · 4 · 7 · 8 · 10", ["2", "4", "7", "10"], 2, "Tous les autres sont pairs."],
-  ["Un fermier a 17 moutons. Tous sauf 9 s'enfuient. Combien lui en reste-t-il ?", "", ["0", "8", "9", "17"], 2, "« Tous sauf 9 » : il en reste 9."],
+// Vraie ou fausse expression : [expression, sens, vraie ?]. Les fausses sont inventées pour le jeu.
+const EXPR = [
+  ["Avoir un poil dans la main", "être paresseux", 1], ["Tirer les vers du nez", "faire parler quelqu'un", 1], ["Faire chou blanc", "échouer", 1],
+  ["Poser un lapin", "ne pas venir à un rendez-vous", 1], ["Coûter les yeux de la tête", "coûter très cher", 1], ["Raconter des salades", "mentir", 1],
+  ["Avoir un cœur d'artichaut", "tomber amoureux très facilement", 1], ["Mettre du beurre dans les épinards", "améliorer ses revenus", 1],
+  ["Sucrer les fraises", "trembler en vieillissant", 1], ["Prendre la poudre d'escampette", "s'enfuir", 1], ["Payer en monnaie de singe", "ne pas payer du tout", 1],
+  ["Tenir la chandelle", "être de trop auprès d'un couple", 1], ["Faire le pied de grue", "attendre longtemps debout", 1],
+  ["Peigner la girafe", "faire un travail inutile", 1], ["Avoir d'autres chats à fouetter", "avoir plus important à faire", 1],
+  ["Être chocolat", "être privé de ce qu'on espérait", 1], ["Avoir des oursins dans les poches", "être radin", 1], ["Rouler sur l'or", "être très riche", 1],
+  ["Avoir maille à partir", "avoir un différend avec quelqu'un", 1], ["Ménager la chèvre et le chou", "ne froisser personne", 1],
+  ["Être dans les choux", "être mal classé", 1], ["Mettre la puce à l'oreille", "éveiller un soupçon", 1], ["Avoir la moutarde qui monte au nez", "commencer à s'énerver", 1],
+  ["Casser du sucre sur le dos", "dire du mal de quelqu'un en son absence", 1], ["Courir sur le haricot", "agacer quelqu'un", 1],
+  ["Avoir le melon qui chante", "être très fier de soi", 0], ["Peindre la lune en bleu", "perdre son temps", 0], ["Compter les plumes du canard", "être trop pointilleux", 0],
+  ["Sortir le parapluie au soleil", "être trop prudent", 0], ["Avoir un pigeon dans la tête", "être distrait", 0], ["Prendre le train des escargots", "être très lent", 0],
+  ["Planter des choux sous la pluie", "faire quelque chose au mauvais moment", 0], ["Avoir les genoux en compote de poire", "être très fatigué", 0],
+  ["Mettre du sel dans les chaussettes", "porter malheur", 0], ["Faire la valise du hérisson", "partir sans prévenir", 0],
+  ["Avoir la tête en cerise", "rougir de honte", 0], ["Tirer la langue au vent", "se moquer du danger", 0], ["Nager dans la confiture", "être très heureux", 0],
+  ["Avoir le cœur en pâte à crêpes", "être trop gentil", 0], ["Siffler dans la tasse", "parler pour ne rien dire", 0], ["Mordre la lune", "rêver trop grand", 0],
+  ["Avoir un radis dans la poche", "être fauché", 0], ["Chausser les bottes du facteur", "colporter des ragots", 0], ["Faire le moulin à poivre", "hésiter longtemps", 0],
+  ["Avoir les oreilles en chou-fleur", "écouter aux portes", 0], ["Ramer dans la soupe", "s'épuiser pour rien", 0]
 ];
 
-// 4 images, 1 mot : [mot, 4 émojis, explication]
-const IMAGES = [
-  ["PILE", ["🔋", "🪙", "📚", "🕛"], "Une pile électrique, pile ou face, une pile de livres, midi pile."],
-  ["BOUCHON", ["🍾", "🚗", "🎣", "🍷"], "Le bouchon de champagne, les bouchons sur la route, le bouchon de pêche, le bouchon de la bouteille de vin."],
-  ["FEUILLE", ["🍁", "📄", "✂️", "🥬"], "Une feuille d'arbre, de papier, pierre-feuille-ciseaux, une feuille de salade."],
-  ["TOUR", ["🗼", "🏰", "🔄", "🚴"], "La tour Eiffel, la tour du château, faire un tour, le Tour de France."],
-  ["GLACE", ["🍦", "🪞", "🧊", "🏒"], "Une glace à la vanille, la glace (miroir), un glaçon, le hockey sur glace."],
-  ["CARTE", ["🗺️", "🃏", "💳", "🍽️"], "Une carte routière, une carte à jouer, la carte bancaire, la carte du restaurant."],
-  ["NOTE", ["🎵", "📝", "💯", "🧾"], "Une note de musique, prendre des notes, une bonne note, la note (l'addition)."],
-  ["VOL", ["✈️", "🦅", "🦹", "💰"], "Un vol en avion, le vol de l'aigle, un voleur, un vol d'argent."],
-  ["POMME", ["🍎", "🥔", "🚿", "🌲"], "Une pomme, une pomme de terre, la pomme de douche, une pomme de pin."],
-  ["PIQUE", ["♠️", "🦔", "🌵", "🍢"], "L'as de pique, le hérisson pique, le cactus pique, une brochette sur une pique."],
-  ["ETOILE", ["⭐", "🌠", "🎬", "👨‍🍳"], "Une étoile, une étoile filante, une star de cinéma, un chef étoilé."],
-  ["CANARD", ["🦆", "📰", "🛁", "☕"], "Un canard, un canard (journal), le canard de bain, un sucre trempé dans le café."],
-  ["PECHE", ["🍑", "🎣", "💪", "🐟"], "Une pêche, la pêche à la ligne, avoir la pêche, la pêche au poisson."],
-  ["AVOCAT", ["🥑", "⚖️", "🧑‍⚖️", "🥗"], "Un avocat (fruit), un avocat au tribunal, la justice, une salade d'avocat."],
-  ["SOURIS", ["🐭", "🖱️", "🧀", "🐈"], "Une souris, la souris de l'ordinateur, le fromage, le chat qui la chasse."],
-  ["ROBE", ["👗", "🐴", "⚖️", "🍷"], "Une robe, la robe d'un cheval, la robe d'avocat, la robe d'un vin."],
-  ["MINE", ["✏️", "⛏️", "💣", "😊"], "La mine du crayon, une mine de charbon, une mine explosive, avoir bonne mine."],
-  ["PAPILLON", ["🦋", "🎀", "🏊", "🌸"], "Un papillon, un nœud papillon, la nage papillon, le papillon butine les fleurs."],
-  ["AIGUILLE", ["🪡", "🌲", "🕐", "💉"], "Une aiguille à coudre, une aiguille de pin, l'aiguille d'une horloge, une piqûre."],
-  ["COEUR", ["❤️", "🫀", "♥️", "🥬"], "Un cœur, l'organe, le cœur des cartes, un cœur de laitue."],
-  ["RAYON", ["☀️", "🚲", "🛒", "📏"], "Un rayon de soleil, les rayons de la roue, le rayon du supermarché, le rayon d'un cercle."],
-  ["MANCHE", ["👕", "🔨", "🎾", "🌊"], "La manche du tee-shirt, le manche du marteau, une manche au tennis, la Manche (la mer)."],
+// Dico ou pas dico : [mot, existe ?, sens si le mot existe]. Les faux mots sont inventés pour le jeu.
+const DICO = [
+  ["callipyge", 1, "qui a de belles fesses"], ["chafouin", 1, "sournois, rusé"], ["pusillanime", 1, "qui manque de courage"], ["hurluberlu", 1, "personne extravagante"],
+  ["cacochyme", 1, "de santé fragile"], ["galimatias", 1, "discours confus"], ["brimborion", 1, "petit objet sans valeur"], ["coquecigrue", 1, "idée absurde"],
+  ["billevesée", 1, "propos creux"], ["nyctalope", 1, "qui voit dans la nuit"], ["atrabilaire", 1, "de mauvaise humeur"], ["turlupiner", 1, "tracasser"],
+  ["esbroufe", 1, "étalage pour impressionner"], ["mirliton", 1, "petit instrument à membrane"], ["pandiculation", 1, "le fait de s'étirer en bâillant"],
+  ["ventripotent", 1, "qui a un gros ventre"], ["subreptice", 1, "fait en cachette"], ["bisbille", 1, "petite querelle"], ["carabistouille", 1, "bêtise, sornette"],
+  ["emberlificoter", 1, "embrouiller"], ["abscons", 1, "difficile à comprendre"], ["trublion", 1, "fauteur de troubles"], ["vespasienne", 1, "urinoir public"],
+  ["gourgandine", 1, "femme aux mœurs légères (vieilli)"], ["sérendipité", 1, "faire une découverte par hasard"], ["procrastiner", 1, "remettre au lendemain"],
+  ["ostrogoth", 1, "personne grossière"], ["palinodie", 1, "changement brusque d'opinion"], ["vergogne", 1, "honte (dans « sans vergogne »)"], ["tarabiscoté", 1, "trop compliqué"],
+  ["roupiller", 1, "dormir"], ["zigouiller", 1, "tuer (familier)"], ["scrogneugneu", 1, "juron d'un vieux grincheux"], ["cucurbitacée", 1, "famille de la citrouille"],
+  ["crapoutier", 0], ["flimbouser", 0], ["pistrouille", 0], ["mordaillon", 0], ["brisquefin", 0], ["tarpignole", 0], ["frelupin", 0], ["cloustrer", 0],
+  ["embarbouillon", 0], ["berlimbouse", 0], ["grisonnade", 0], ["calfeutrade", 0], ["ramponneux", 0], ["dirlipot", 0], ["chaplouter", 0], ["vasquiner", 0],
+  ["mistigrouille", 0], ["pétrimolle", 0], ["badouflard", 0], ["scrapignol", 0], ["fourbillonner", 0], ["gardouche", 0], ["épistrance", 0], ["blaguemolle", 0]
 ];
 
-// Émoji-film : [titre, autres réponses acceptées, émojis (4), catégorie]
-const FILMS = [
-  ["Titanic", [], ["🚢", "🧊", "💔", "🎻"], "Film"],
-  ["Le Roi Lion", ["roi lion"], ["🦁", "👑", "🐗", "🌅"], "Dessin animé"],
-  ["Harry Potter", ["harry"], ["⚡", "👓", "🧙", "🦉"], "Film"],
-  ["La Reine des neiges", ["reine des neiges", "frozen"], ["❄️", "👸", "⛄", "🏰"], "Dessin animé"],
-  ["Jurassic Park", ["jurassic world"], ["🦖", "🏝️", "🚙", "🧬"], "Film"],
-  ["Le Monde de Nemo", ["nemo", "monde de nemo"], ["🐠", "🔍", "🌊", "🐢"], "Dessin animé"],
-  ["Star Wars", ["la guerre des etoiles", "guerre des etoiles"], ["⭐", "⚔️", "🌌", "🤖"], "Film"],
-  ["Les Dents de la mer", ["dents de la mer", "jaws"], ["🦈", "🌊", "🏊", "😱"], "Film"],
-  ["Ratatouille", [], ["🐀", "👨‍🍳", "🍲", "🗼"], "Dessin animé"],
-  ["Shrek", [], ["🟢", "👹", "🫏", "👸"], "Dessin animé"],
-  ["Spider-Man", ["spiderman", "spider man", "l'homme araignee"], ["🕷️", "🕸️", "🏙️", "🦸"], "Film"],
-  ["Toy Story", [], ["🤠", "🚀", "🧸", "👦"], "Dessin animé"],
-  ["Cendrillon", ["cinderella"], ["👸", "👠", "🎃", "🕛"], "Dessin animé"],
-  ["Le Seigneur des anneaux", ["seigneur des anneaux"], ["💍", "🌋", "🧙", "🗡️"], "Film"],
-  ["Pirates des Caraïbes", ["pirates des caraibes", "pirate des caraibes"], ["🏴‍☠️", "🚢", "🦜", "💀"], "Film"],
-  ["La Casa de papel", ["casa de papel", "la casa del papel"], ["🎭", "🔴", "💸", "🏦"], "Série"],
-  ["Stranger Things", [], ["🚲", "🔦", "👾", "🧇"], "Série"],
-  ["Les Simpson", ["simpson", "les simpsons", "simpsons"], ["🟡", "🍩", "📺", "👨‍👩‍👧‍👦"], "Série"],
-  ["Pokémon", ["pokemon"], ["⚡", "🐭", "🔴", "⚪"], "Dessin animé"],
-  ["Bob l'éponge", ["bob leponge", "bob l'eponge", "bob"], ["🧽", "🍍", "🌊", "⭐"], "Dessin animé"],
-  ["Astérix et Obélix", ["asterix", "asterix et obelix", "obelix"], ["🐗", "💪", "🥛", "🏛️"], "Film"],
-  ["La Belle et la Bête", ["la belle et la bete", "belle et la bete"], ["🌹", "👸", "🫖", "🏰"], "Dessin animé"],
-  ["Retour vers le futur", ["retour vers le futur"], ["🚗", "⚡", "⏰", "🔙"], "Film"],
-  ["Le Petit Prince", ["petit prince"], ["👦", "🌹", "🦊", "🪐"], "Film"],
-  ["Squid Game", [], ["🦑", "🎮", "🔺", "💰"], "Série"],
-  ["Super Mario", ["mario", "super mario bros"], ["🍄", "👨", "🔧", "🐢"], "Jeu vidéo"],
-  ["Aladdin", ["aladin"], ["🧞", "🪔", "🐒", "🕌"], "Dessin animé"],
-  ["Moi, moche et méchant", ["moi moche et mechant", "les minions", "minions"], ["🍌", "🟡", "👓", "🦹"], "Dessin animé"],
-  ["Le Livre de la jungle", ["livre de la jungle"], ["🐻", "🐍", "🐯", "👦"], "Dessin animé"],
+// Orthographe : [bonne écriture, mauvaise écriture].
+const ORTHO = [
+  ["occurrence", "occurence"], ["développement", "dévelopement"], ["acquérir", "aquérir"], ["abréviation", "abbréviation"], ["bizarre", "bizzare"],
+  ["connexion", "connection"], ["dilemme", "dilemne"], ["exagérer", "exhagérer"], ["hétéroclite", "hétéroclyte"], ["langage", "language"],
+  ["mnémotechnique", "mnémotecnique"], ["parallèle", "parralèle"], ["rémunération", "rénumération"], ["satellite", "sattelite"], ["pérenne", "pérène"],
+  ["accueil", "acceuil"], ["apparaître", "aparaître"], ["aéroport", "aréoport"], ["infarctus", "infractus"], ["hypothèse", "hypotèse"],
+  ["échalote", "échalotte"], ["courrier", "courier"], ["rationnel", "rationel"], ["saugrenu", "sogrenu"], ["pantomime", "pantomine"],
+  ["appellation", "appelation"], ["asymétrie", "assymétrie"], ["abasourdi", "abassourdi"], ["persifler", "persiffler"], ["exorbitant", "exhorbitant"],
+  ["hiérarchie", "hièrarchie"], ["quincaillerie", "quinquaillerie"], ["rhinocéros", "rhinoceros"], ["chrysanthème", "chrysantème"], ["ornithorynque", "ornitorynque"],
+  ["acupuncture", "accupuncture"], ["catalogue", "cathalogue"], ["événement", "évènnement"], ["nonobstant", "nonnobstant"], ["girofle", "giroffle"],
+  ["guérilla", "guérillia"], ["imbécillité", "imbécilité"], ["patronage", "patronnage"], ["bonhomie", "bonhommie"], ["siffler", "sifler"]
 ];
 
-// Le bon ordre : [consigne, 4 cartes [émoji, texte, valeur, valeur affichée] du plus petit au plus grand]
-const ORDRE = [
-  ["Range du plus ancien au plus récent.", [["🗽", "Inauguration de la statue de la Liberté", 1886, "1886"], ["🎸", "Premier album des Beatles", 1963, "1963"], ["🚀", "Premier pas sur la Lune", 1969, "1969"], ["📱", "Sortie du premier iPhone", 2007, "2007"]]],
-  ["Range du plus ancien au plus récent.", [["🏜️", "Construction des pyramides de Gizeh", -2560, "vers −2560"], ["🏛️", "Chute de l'Empire romain d'Occident", 476, "476"], ["⛵", "Christophe Colomb arrive en Amérique", 1492, "1492"], ["🇫🇷", "Prise de la Bastille", 1789, "1789"]]],
-  ["Range du plus léger au plus lourd.", [["🐦", "Colibri", 0.003, "3 g"], ["🦔", "Hérisson", 1, "1 kg"], ["🐺", "Loup", 40, "40 kg"], ["🐻", "Ours brun", 300, "300 kg"]]],
-  ["Range de la plus petite à la plus grande planète.", [["🔴", "Mercure", 4879, "4 879 km"], ["🟠", "Mars", 6779, "6 779 km"], ["🌍", "Terre", 12742, "12 742 km"], ["🪐", "Jupiter", 139820, "139 820 km"]]],
-  ["Range de la plus proche à la plus éloignée du Soleil.", [["🟡", "Vénus", 2, "2ᵉ planète"], ["🌍", "Terre", 3, "3ᵉ planète"], ["🪐", "Saturne", 6, "6ᵉ planète"], ["🔵", "Neptune", 8, "8ᵉ planète"]]],
-  ["Range du pays le moins peuplé au plus peuplé.", [["🇧🇪", "Belgique", 11.8, "12 millions"], ["🇨🇦", "Canada", 40, "40 millions"], ["🇫🇷", "France", 68, "68 millions"], ["🇧🇷", "Brésil", 212, "212 millions"]]],
-  ["Range du fleuve le plus court au plus long.", [["🗼", "La Seine", 777, "777 km"], ["🏰", "La Loire", 1006, "1 006 km"], ["🎻", "Le Danube", 2850, "2 850 km"], ["🐊", "Le Nil", 6650, "6 650 km"]]],
-  ["Range du plus bas au plus haut.", [["🗼", "Tour Eiffel", 330, "330 m"], ["🏙️", "Empire State Building", 443, "443 m"], ["🏗️", "Burj Khalifa", 828, "828 m"], ["🏔️", "Mont Blanc", 4805, "4 805 m"]]],
-  ["Range de l'invention la plus ancienne à la plus récente.", [["📜", "Imprimerie de Gutenberg", 1450, "vers 1450"], ["🚂", "Locomotive à vapeur", 1804, "1804"], ["☎️", "Téléphone", 1876, "1876"], ["📺", "Télévision", 1926, "1926"]]],
-  ["Range du film le plus ancien au plus récent.", [["🍎", "Blanche-Neige et les Sept Nains", 1937, "1937"], ["⭐", "Star Wars", 1977, "1977"], ["🚢", "Titanic", 1997, "1997"], ["❄️", "La Reine des neiges", 2013, "2013"]]],
-  ["Range de la console la plus ancienne à la plus récente.", [["🎮", "Game Boy", 1989, "1989"], ["💿", "PlayStation", 1994, "1994"], ["🎳", "Wii", 2006, "2006"], ["🕹️", "Nintendo Switch", 2017, "2017"]]],
-  ["Range du plus ancien au plus récent.", [["⚽", "Première Coupe du monde de football", 1930, "1930"], ["🏆", "La France championne du monde", 1998, "1998"], ["🐼", "Jeux olympiques de Pékin", 2008, "2008"], ["🗼", "Jeux olympiques de Paris", 2024, "2024"]]],
-  ["Range du moins de pattes au plus de pattes.", [["🐍", "Serpent", 0, "0"], ["🐔", "Poule", 2, "2"], ["🐕", "Chien", 4, "4"], ["🕷️", "Araignée", 8, "8"]]],
-  ["Range du plus froid au plus chaud.", [["🧊", "Un congélateur", -18, "−18 °C"], ["❄️", "L'eau qui gèle", 0, "0 °C"], ["🧍", "Le corps humain", 37, "37 °C"], ["♨️", "L'eau qui bout", 100, "100 °C"]]],
-  ["Range du plus lent au plus rapide.", [["🐌", "Escargot", 0.05, "0,05 km/h"], ["🏃", "Le sprinteur le plus rapide", 44, "44 km/h"], ["🐆", "Guépard", 110, "110 km/h"], ["🚄", "TGV", 320, "320 km/h"]]],
-  ["Range du plus petit au plus grand nombre.", [["♟️", "Cases d'un échiquier", 64, "64"], ["🎹", "Touches d'un piano", 88, "88"], ["🦴", "Os d'un adulte", 206, "206"], ["📅", "Jours dans une année", 365, "365"]]],
-  ["Range du plus ancien au plus récent (année de naissance).", [["🏛️", "Jules César", -100, "−100"], ["👑", "Charlemagne", 742, "742"], ["🎖️", "Napoléon", 1769, "1769"], ["✒️", "Victor Hugo", 1802, "1802"]]],
+// Le duo : [question, bonne réponse, mauvaise réponse].
+const DUO = [
+  ["Capitale de l'Australie ?", "Canberra", "Sydney"], ["Auteur de « L'Étranger » ?", "Albert Camus", "Jean-Paul Sartre"],
+  ["Peintre de « La Nuit étoilée » ?", "Vincent van Gogh", "Claude Monet"], ["Combien de cœurs a une pieuvre ?", "3", "1"],
+  ["Symbole chimique du fer ?", "Fe", "Fr"], ["Planète la plus chaude du système solaire ?", "Vénus", "Mercure"],
+  ["Langue officielle du Brésil ?", "le portugais", "l'espagnol"], ["Compositeur des « Quatre Saisons » ?", "Vivaldi", "Mozart"],
+  ["« Je pense, donc je suis » ?", "Descartes", "Pascal"], ["Capitale du Canada ?", "Ottawa", "Toronto"],
+  ["Pays le plus peuplé du monde en 2024 ?", "l'Inde", "la Chine"], ["Os le plus long du corps humain ?", "le fémur", "le tibia"],
+  ["Ville natale de Napoléon ?", "Ajaccio", "Bastia"], ["Sculpteur du « Penseur » ?", "Auguste Rodin", "Michel-Ange"],
+  ["Monnaie du Japon ?", "le yen", "le won"], ["Inventeur de la pile électrique ?", "Alessandro Volta", "André-Marie Ampère"],
+  ["Plus long fleuve de France ?", "la Loire", "la Seine"], ["Auteur des « Fleurs du mal » ?", "Charles Baudelaire", "Arthur Rimbaud"],
+  ["Année de la chute du mur de Berlin ?", "1989", "1991"], ["Plus grand océan du monde ?", "le Pacifique", "l'Atlantique"],
+  ["Combien de cordes sur un violon ?", "4", "6"], ["Auteur de « Germinal » ?", "Émile Zola", "Gustave Flaubert"],
+  ["Capitale de la Turquie ?", "Ankara", "Istanbul"], ["Combien de joueurs dans une équipe de handball sur le terrain ?", "7", "6"],
+  ["Gaz le plus abondant dans l'air ?", "l'azote", "l'oxygène"], ["Premier président de la Ve République ?", "Charles de Gaulle", "Georges Pompidou"],
+  ["Pays d'origine du tango ?", "l'Argentine", "l'Espagne"], ["Qui a peint « La Joconde » ?", "Léonard de Vinci", "Raphaël"],
+  ["Combien de temps la lumière du Soleil met-elle pour nous arriver ?", "environ 8 minutes", "environ 8 secondes"],
+  ["Plus haut sommet d'Afrique ?", "le Kilimandjaro", "le mont Kenya"], ["Héros du roman de Cervantès ?", "Don Quichotte", "Don Juan"],
+  ["Animal terrestre le plus rapide ?", "le guépard", "l'antilope"], ["Auteur du « Petit Prince » ?", "Antoine de Saint-Exupéry", "Marcel Pagnol"],
+  ["Combien de côtés a un hexagone ?", "6", "8"], ["Qui a écrit « Roméo et Juliette » ?", "Shakespeare", "Molière"],
+  ["Capitale de la Nouvelle-Zélande ?", "Wellington", "Auckland"], ["Métal liquide à température ambiante ?", "le mercure", "le plomb"],
+  ["Mer la plus salée ?", "la mer Morte", "la mer Rouge"], ["Combien de pattes a une araignée ?", "8", "6"],
+  ["En quelle année l'euro est-il arrivé en pièces et billets ?", "2002", "1999"]
 ];
 
-// Plus ou moins : [question, réponse, unité, min, max, pas, réponse affichée (facultatif)]
-const PLUSMOINS = [
-  ["Combien de marches faut-il monter pour atteindre le sommet de la tour Eiffel ?", 1665, "marches", 0, 3000, 5],
-  ["Combien d'os compte le squelette d'un adulte ?", 206, "os", 0, 500, 1],
-  ["Quelle est la hauteur du mont Blanc ?", 4805, "mètres", 0, 10000, 5],
-  ["En quelle année l'homme a-t-il marché sur la Lune pour la première fois ?", 1969, "", 1900, 2025, 1],
-  ["Combien de pays font partie de l'Union européenne ?", 27, "pays", 0, 60, 1],
-  ["Combien de touches compte un piano classique ?", 88, "touches", 0, 200, 1],
-  ["Quelle distance sépare Paris de Marseille à vol d'oiseau ?", 660, "km", 0, 1500, 5],
-  ["Combien de cœurs a une pieuvre ?", 3, "cœurs", 0, 10, 1],
-  ["Combien de dents a un adulte, dents de sagesse comprises ?", 32, "dents", 0, 60, 1],
-  ["En quelle année le Titanic a-t-il coulé ?", 1912, "", 1850, 2000, 1],
-  ["Combien y a-t-il de minutes dans une journée ?", 1440, "minutes", 0, 3000, 10],
-  ["Combien d'habitants compte la France ?", 68, "millions", 0, 150, 1],
-  ["À quelle vitesse peut courir un guépard ?", 110, "km/h", 0, 200, 1],
-  ["Combien de litres de sang a un adulte ?", 5, "litres", 0, 15, 1],
-  ["En quelle année a eu lieu la prise de la Bastille ?", 1789, "", 1500, 2000, 1],
-  ["Quelle est la profondeur du point le plus profond des océans ?", 11000, "mètres", 0, 20000, 100, "environ 11 000"],
-  ["Combien de petits carrés colorés y a-t-il sur un Rubik's Cube classique ?", 54, "carrés", 0, 150, 1],
-  ["En quelle année est sorti le premier iPhone ?", 2007, "", 1990, 2025, 1],
-  ["Combien de secondes y a-t-il dans une heure ?", 3600, "secondes", 0, 10000, 10],
-  ["Quel est le diamètre de la Terre ?", 12742, "km", 0, 50000, 100, "12 742"],
-  ["Combien d'États composent les États-Unis ?", 50, "États", 0, 100, 1],
-  ["Quelle est la température à la surface du Soleil ?", 5500, "°C", 0, 20000, 100, "environ 5 500"],
-  ["Combien de joueurs a une équipe de football sur le terrain, en comptant le gardien ?", 11, "joueurs", 0, 30, 1],
-  ["Combien de pays différents y a-t-il dans le monde (reconnus par l'ONU) ?", 193, "pays", 0, 400, 1],
-  ["Combien de temps dure un vol Paris – New York (environ) ?", 8, "heures", 0, 24, 1],
+// ---------- Jeux à taper (une série, chacun à son rythme) ----------
+
+// Titres détournés : [titre détourné, vrai titre, autres réponses acceptées, catégorie].
+const TITRES = [
+  ["L'Incroyable Sort d'Amélie Poulain", "Le Fabuleux Destin d'Amélie Poulain", ["Amélie Poulain", "Le fabuleux destin d'Amélie"], "Film"],
+  ["Bon retour chez les Nordistes", "Bienvenue chez les Ch'tis", ["Bienvenue chez les chtis"], "Film"],
+  ["Le Souper d'idiots", "Le Dîner de cons", [], "Film"], ["L'Existence est jolie", "La vie est belle", [], "Film"],
+  ["Demi-tour vers l'avenir", "Retour vers le futur", [], "Film"], ["Le Monarque félin", "Le Roi Lion", [], "Dessin animé"],
+  ["La Jolie et l'Animal", "La Belle et la Bête", [], "Dessin animé"], ["Les Hâlés font de la glisse", "Les Bronzés font du ski", [], "Film"],
+  ["Le Mutisme des moutons", "Le Silence des agneaux", [], "Film"], ["Autant en embarque la brise", "Autant en emporte le vent", [], "Film"],
+  ["Les Oncles tireurs", "Les Tontons flingueurs", [], "Film"], ["Le Papa Noël est un déchet", "Le père Noël est une ordure", [], "Film"],
+  ["Le Jeune Souverain", "Le Petit Prince", [], "Livre"], ["Vingt mille kilomètres sous les océans", "Vingt mille lieues sous les mers", ["20000 lieues sous les mers"], "Livre"],
+  ["Le Carmin et l'Ébène", "Le Rouge et le Noir", [], "Livre"], ["Les Malheureux", "Les Misérables", [], "Livre"],
+  ["Le Baron de Monte-Cristo", "Le Comte de Monte-Cristo", [], "Livre"], ["Les Trois Fusiliers", "Les Trois Mousquetaires", [], "Livre"],
+  ["Le Quotidien en fuchsia", "La Vie en rose", [], "Chanson"], ["Non, je ne déplore rien", "Non, je ne regrette rien", ["je ne regrette rien"], "Chanson"],
+  ["Donc on remue", "Alors on danse", [], "Chanson"], ["Les Étangs du Connemara", "Les Lacs du Connemara", [], "Chanson"],
+  ["Ne m'abandonne pas", "Ne me quitte pas", [], "Chanson"], ["Le Fauve a péri cette nuit", "Le lion est mort ce soir", [], "Chanson"],
+  ["Le Géant azur", "Le Grand Bleu", [], "Film"], ["La Grosse Balade", "La Grande Vadrouille", [], "Film"],
+  ["Les Crocs de l'océan", "Les Dents de la mer", [], "Film"], ["Le Gentil, le Costaud et l'Escroc", "Le Bon, la Brute et le Truand", [], "Film"],
+  ["On doit secourir le militaire Ryan", "Il faut sauver le soldat Ryan", [], "Film"], ["Harry Potter au collège des magiciens", "Harry Potter à l'école des sorciers", [], "Film"],
+  ["La Souveraine des flocons", "La Reine des neiges", [], "Dessin animé"], ["L'Univers de Nemo", "Le Monde de Nemo", [], "Dessin animé"],
+  ["Les Péripéties de Rabbi Jacob", "Les Aventures de Rabbi Jacob", [], "Film"], ["Le Coyote de Wall Street", "Le Loup de Wall Street", [], "Film"],
+  ["Flibustiers des Antilles", "Pirates des Caraïbes", [], "Film"], ["Les Flammes de la passion", "Les Feux de l'amour", [], "Série"],
+  ["Plus jolie l'existence", "Plus belle la vie", [], "Série"],
+  ["Le Cinquième Composant", "Le Cinquième Élément", [], "Film"], ["Les Gamins de la chorale", "Les Choristes", [], "Film"],
+  ["Le Crapaud et le Bœuf", "La Grenouille et le Bœuf", ["la grenouille qui veut se faire aussi grosse que le boeuf"], "Fable"],
+  ["La Fourmi et la Sauterelle", "La Cigale et la Fourmi", [], "Fable"], ["Le Renard et le Freux", "Le Corbeau et le Renard", [], "Fable"],
+  ["Le Vieillard et l'Océan", "Le Vieil Homme et la Mer", [], "Livre"], ["Les Liaisons risquées", "Les Liaisons dangereuses", [], "Livre"],
+  ["La Panthère rosée", "La Panthère rose", [], "Film"], ["Le Banquet de Babette", "Le Festin de Babette", [], "Film"]
 ];
 
-// Image floue : [réponse, autres réponses acceptées, émoji, catégorie]
-const FLOUES = [
-  ["La statue de la Liberté", ["statue de la liberte", "statue liberte"], "🗽", "Monument"],
-  ["Une girafe", ["girafe"], "🦒", "Animal"],
-  ["Une guitare", ["guitare", "guitare electrique"], "🎸", "Objet"],
-  ["Une pizza", ["pizza", "part de pizza"], "🍕", "Nourriture"],
-  ["Une fusée", ["fusee"], "🚀", "Objet"],
-  ["Un flamant rose", ["flamant rose", "flamant", "flamand rose", "flamand"], "🦩", "Animal"],
-  ["La tour Eiffel", ["tour eiffel", "tour", "tour de tokyo"], "🗼", "Monument"],
-  ["Une pieuvre", ["pieuvre", "poulpe", "un poulpe"], "🐙", "Animal"],
-  ["Un volcan", ["volcan"], "🌋", "Paysage"],
-  ["Un hamburger", ["hamburger", "burger", "un burger"], "🍔", "Nourriture"],
-  ["Une grande roue", ["grande roue"], "🎡", "Objet"],
-  ["Un hérisson", ["herisson"], "🦔", "Animal"],
-  ["Un ours en peluche", ["ours en peluche", "nounours", "peluche", "doudou", "ourson"], "🧸", "Objet"],
-  ["Un vélo", ["velo", "bicyclette", "un velo"], "🚲", "Objet"],
-  ["Une pastèque", ["pasteque"], "🍉", "Nourriture"],
-  ["Un pingouin", ["pingouin", "manchot", "un manchot"], "🐧", "Animal"],
-  ["Un bonhomme de neige", ["bonhomme de neige", "bonhomme"], "⛄", "Objet"],
-  ["Un crabe", ["crabe"], "🦀", "Animal"],
-  ["Une trompette", ["trompette"], "🎺", "Objet"],
-  ["Un cactus", ["cactus"], "🌵", "Plante"],
-  ["Une tortue", ["tortue"], "🐢", "Animal"],
-  ["Une licorne", ["licorne"], "🦄", "Animal"],
-  ["Un hélicoptère", ["helicoptere"], "🚁", "Objet"],
-  ["Un aimant", ["aimant"], "🧲", "Objet"],
-  ["Un perroquet", ["perroquet", "ara"], "🦜", "Animal"],
-  ["Un château", ["chateau", "chateau fort"], "🏰", "Monument"],
-  ["Une citrouille", ["citrouille", "potiron"], "🎃", "Nourriture"],
-  ["Une abeille", ["abeille"], "🐝", "Animal"],
-  ["Un réveil", ["reveil", "horloge"], "⏰", "Objet"],
-  ["Un dauphin", ["dauphin"], "🐬", "Animal"],
+// Expressions à compléter : [expression avec ___, mot manquant, autres réponses, sens].
+const TROU = [
+  ["Avoir un poil dans la ___", "main", [], "être paresseux"], ["Tirer les vers du ___", "nez", [], "faire parler quelqu'un"],
+  ["Faire ___ blanc", "chou", [], "échouer"], ["Prendre la poudre d'___", "escampette", [], "s'enfuir"], ["Avoir maille à ___", "partir", [], "avoir un différend"],
+  ["Payer en monnaie de ___", "singe", [], "ne pas payer"], ["Tenir la ___", "chandelle", [], "être de trop auprès d'un couple"],
+  ["Faire le pied de ___", "grue", [], "attendre longtemps"], ["Ménager la chèvre et le ___", "chou", [], "ne froisser personne"],
+  ["Peigner la ___", "girafe", [], "faire un travail inutile"], ["Se mettre sur son trente et ___", "un", [], "s'habiller très chic"],
+  ["Être muet comme une ___", "carpe", [], "ne rien dire"], ["Chercher midi à quatorze ___", "heures", [], "compliquer les choses"],
+  ["Mettre du beurre dans les ___", "épinards", [], "améliorer ses revenus"], ["Vendre la peau de l'ours avant de l'avoir ___", "tué", ["tue"], "se réjouir trop tôt"],
+  ["Faire la grasse ___", "matinée", [], "dormir tard"], ["Battre le fer tant qu'il est ___", "chaud", [], "profiter du bon moment"],
+  ["Revenir à ses ___", "moutons", [], "reprendre le sujet"], ["Avoir du ___ sur la planche", "pain", [], "avoir beaucoup de travail"],
+  ["Se faire rouler dans la ___", "farine", [], "se faire duper"], ["Mettre la charrue avant les ___", "bœufs", ["boeufs"], "faire les choses dans le désordre"],
+  ["Rire ___", "jaune", [], "rire à contrecœur"], ["Avoir des ___ dans les poches", "oursins", [], "être radin"], ["Faire d'une pierre deux ___", "coups", [], "obtenir deux résultats d'un coup"],
+  ["Il pleut des ___", "cordes", [], "il pleut très fort"], ["Monter sur ses grands ___", "chevaux", [], "se mettre en colère"],
+  ["Mener quelqu'un en ___", "bateau", [], "le tromper"], ["Être gai comme un ___", "pinson", [], "être très joyeux"],
+  ["Avoir la tête dans le ___", "guidon", [], "foncer sans prendre de recul"],
+  ["Couper l'herbe sous le ___", "pied", [], "devancer quelqu'un"], ["Tomber dans le ___", "panneau", [], "se faire piéger"],
+  ["Avoir un ___ dans le pâté", "cheveu", [], "avoir un problème"], ["Mettre de l'eau dans son ___", "vin", [], "se modérer"],
+  ["Être sur la ___ (en position délicate)", "sellette", [], "être jugé, en danger"], ["Ne pas être dans son ___", "assiette", [], "ne pas se sentir bien"],
+  ["Avoir le ___ à l'ouvrage", "cœur", ["coeur"], "travailler avec envie"], ["Ce n'est pas la mer à ___", "boire", [], "ce n'est pas si difficile"],
+  ["Faire contre mauvaise fortune bon ___", "cœur", ["coeur"], "garder le moral"], ["Avoir les yeux plus gros que le ___", "ventre", [], "voir trop grand"],
+  ["Mettre les petits plats dans les ___", "grands", [], "recevoir avec soin"], ["Être réglé comme du papier à ___", "musique", [], "être très organisé"],
+  ["Être dans de beaux ___", "draps", [], "être dans une situation difficile"], ["Tourner autour du ___", "pot", [], "ne pas aller droit au but"]
 ];
 
-// Mémoire : émojis tirés au hasard pour la grille.
-const MEMO = ["🍎", "🎸", "🚀", "🌍", "🌞", "🌈", "🍕", "🏀", "🚲", "🦁", "🐧", "🎈", "🎩", "🍩", "⚓", "🎲", "🔑", "🌵", "🐙", "🍄", "🦋", "🎁", "📷", "⏰", "🧲", "🍉", "🐢", "🚗", "🎺", "🧸", "🍦", "⚽", "🐝", "🌻", "🦊", "🛸", "🍒", "🎯", "🐳", "🔔"];
+// Mots à démêler : [mot, syllabes dans l'ordre, définition].
+const DEMELER = [
+  ["procrastination", ["PRO", "CRAS", "TI", "NA", "TION"], "tendance à tout remettre au lendemain"], ["rhododendron", ["RHO", "DO", "DEN", "DRON"], "arbuste à grosses fleurs"],
+  ["ornithorynque", ["OR", "NI", "THO", "RYNQUE"], "mammifère à bec de canard"], ["hippopotame", ["HIP", "PO", "PO", "TAME"], "gros animal des fleuves africains"],
+  ["abracadabrant", ["A", "BRA", "CA", "DA", "BRANT"], "invraisemblable"], ["parallélépipède", ["PA", "RAL", "LÉ", "LÉ", "PI", "PÈDE"], "solide à six faces"],
+  ["kaléidoscope", ["KA", "LÉI", "DO", "SCOPE"], "tube à miroirs plein de couleurs"], ["mnémotechnique", ["MNÉ", "MO", "TECH", "NIQUE"], "qui aide la mémoire"],
+  ["photosynthèse", ["PHO", "TO", "SYN", "THÈSE"], "les plantes en vivent grâce à la lumière"], ["circonvolution", ["CIR", "CON", "VO", "LU", "TION"], "détour, enroulement"],
+  ["électroménager", ["É", "LEC", "TRO", "MÉ", "NA", "GER"], "frigo, lave-linge, four…"], ["météorologie", ["MÉ", "TÉO", "RO", "LO", "GIE"], "science du temps qu'il fait"],
+  ["chrysanthème", ["CHRY", "SAN", "THÈME"], "fleur de la Toussaint"], ["extraordinaire", ["EX", "TRA", "OR", "DI", "NAIRE"], "hors du commun"],
+  ["kinésithérapeute", ["KI", "NÉ", "SI", "THÉ", "RA", "PEUTE"], "soigne par le mouvement"], ["hélicoptère", ["HÉ", "LI", "COP", "TÈRE"], "appareil à hélices qui vole"],
+  ["imperturbable", ["IM", "PER", "TUR", "BA", "BLE"], "que rien ne trouble"], ["saltimbanque", ["SAL", "TIM", "BAN", "QUE"], "artiste de rue"],
+  ["tergiversation", ["TER", "GI", "VER", "SA", "TION"], "hésitation pour gagner du temps"], ["hurluberlu", ["HUR", "LU", "BER", "LU"], "personne farfelue"],
+  ["pérégrination", ["PÉ", "RÉ", "GRI", "NA", "TION"], "long voyage plein de détours"], ["galimatias", ["GA", "LI", "MA", "TIAS"], "discours confus"],
+  ["rocambolesque", ["RO", "CAM", "BO", "LES", "QUE"], "plein de rebondissements extravagants"], ["pusillanime", ["PU", "SIL", "LA", "NIME"], "qui manque de courage"],
+  ["ventriloque", ["VEN", "TRI", "LO", "QUE"], "parle sans bouger les lèvres"], ["stéthoscope", ["STÉ", "THO", "SCOPE"], "le médecin s'en sert pour écouter"],
+  ["philanthrope", ["PHI", "LAN", "THROPE"], "qui aide les autres sans intérêt"], ["anticonformiste", ["AN", "TI", "CON", "FOR", "MISTE"], "qui refuse les normes"],
+  ["paléontologue", ["PA", "LÉ", "ON", "TO", "LO", "GUE"], "spécialiste des fossiles"], ["onomatopée", ["O", "NO", "MA", "TO", "PÉE"], "mot qui imite un bruit"]
+];
 
-// Nom de fichier Twemoji d'un émoji (points de code en hexadécimal, sans le sélecteur FE0F hors séquences ZWJ).
-function code(e) {
-  const cps = [...e].map(c => c.codePointAt(0));
-  const keep = cps.includes(0x200d) ? cps : cps.filter(c => c !== 0xfe0f);
-  return keep.map(c => c.toString(16)).join("-");
-}
-function allEmoji() {
-  const s = new Set();
-  IMAGES.forEach(x => x[1].forEach(e => s.add(e)));
-  FILMS.forEach(x => x[2].forEach(e => s.add(e)));
-  ORDRE.forEach(x => x[1].forEach(c => s.add(c[0])));
-  FLOUES.forEach(x => s.add(x[2]));
-  MEMO.forEach(e => s.add(e));
-  ["🦉", "🧠", "🔍", "🎬", "📅", "🧭", "🔎", "👁️"].forEach(e => s.add(e));
-  return [...s];
-}
+// Mot mystère : [mot, autres réponses, 6 indices du plus flou au plus clair].
+const MYSTERE = [
+  ["lune", [], ["croissant", "miel", "Pierrot", "marée", "éclipse", "Apollo"]], ["piano", [], ["queue", "droit", "Chopin", "touches", "pédales", "clavier"]],
+  ["nez", [], ["Cyrano", "Pinocchio", "flair", "rhume", "narine", "mouchoir"]], ["pomme", [], ["Newton", "Adam", "Blanche-Neige", "Normandie", "cidre", "tarte"]],
+  ["clé", ["cle", "clef"], ["sol", "voûte", "anglaise", "trousseau", "serrure", "porte"]], ["lion", [], ["Belfort", "Richard", "zodiaque", "savane", "crinière", "rugir"]],
+  ["étoile", ["etoile"], ["Michelin", "shérif", "David", "polaire", "filante", "constellation"]], ["bouchon", [], ["Lyon", "embouteillage", "pêche", "liège", "champagne", "bouteille"]],
+  ["verre", [], ["Cendrillon", "Murano", "lunettes", "vitre", "trinquer", "boire"]], ["feuille", [], ["chou", "impôt", "mille", "morte", "arbre", "papier"]],
+  ["tour", [], ["Pise", "magie", "échecs", "manège", "France", "Eiffel"]], ["mouton", [], ["Panurge", "Dolly", "compter", "berger", "laine", "bêler"]],
+  ["canard", [], ["enchaîné", "laqué", "Donald", "confit", "mare", "coin-coin"]], ["plume", [], ["poids", "paon", "oie", "écrivain", "oreiller", "stylo"]],
+  ["chocolat", [], ["Charlie", "Suisse", "Pâques", "noir", "cacao", "tablette"]], ["or", [], ["Midas", "ruée", "carat", "lingot", "médaille", "bijou"]],
+  ["miroir", [], ["Narcisse", "malheur", "Versailles", "Blanche-Neige", "reflet", "glace"]], ["sel", [], ["Gandhi", "Guérande", "mer Morte", "poivre", "salière", "saler"]],
+  ["neige", [], ["Kilimandjaro", "Blanche", "boule", "bonhomme", "flocon", "ski"]], ["rose", [], ["Petit Prince", "guerre", "épine", "vie", "pétale", "bouquet"]],
+  ["œuf", ["oeuf"], ["Colomb", "Fabergé", "Pâques", "coque", "poule", "omelette"]], ["train", [], ["Orient-Express", "fantôme", "vie", "quai", "wagon", "gare"]],
+  ["chapeau", [], ["melon", "bas les", "magicien", "lapin", "feutre", "tête"]], ["ballon", [], ["Or", "rouge", "dirigeable", "rugby", "gonfler", "football"]],
+  ["livre", [], ["sterling", "Guinness", "poche", "chapitre", "page", "bibliothèque"]], ["serpent", [], ["Ève", "Kaa", "mue", "sonnette", "venin", "siffler"]],
+  ["bougie", [], ["Jablochkoff", "anniversaire", "mèche", "cire", "souffler", "flamme"]], ["cloche", [], ["Notre-Dame", "Pâques", "fromage", "sonner", "clocher", "église"]]
+];
 
-module.exports = { ENIGMES, LOGIQUE, IMAGES, FILMS, ORDRE, PLUSMOINS, FLOUES, MEMO, code, allEmoji };
+// Le mot commun : [mot, autres réponses, 5 expressions où il manque].
+const COMMUN = [
+  ["chat", [], ["Avoir un ___ dans la gorge", "Donner sa langue au ___", "Appeler un ___ un ___", "Il n'y a pas un ___", "Jouer au ___ et à la souris"]],
+  ["loup", [], ["Un froid de ___", "Entre chien et ___", "Se jeter dans la gueule du ___", "Marcher à pas de ___", "Quand on parle du ___…"]],
+  ["chien", [], ["Un temps de ___", "Avoir du ___", "Se regarder en ___s de faïence", "Malade comme un ___", "Avoir un mal de ___"]],
+  ["pied", [], ["Casser les ___s", "Faire des ___s et des mains", "Mettre les ___s dans le plat", "Au ___ de la lettre", "Partir du bon ___"]],
+  ["main", [], ["Avoir la ___ verte", "Prendre la ___ dans le sac", "Haut les ___s", "Donner un coup de ___", "Avoir un poil dans la ___"]],
+  ["tête", ["tete"], ["Avoir la grosse ___", "Se creuser la ___", "Tenir ___", "Garder la ___ froide", "Coûter les yeux de la ___"]],
+  ["cœur", ["coeur"], ["Avoir le ___ sur la main", "Par ___", "Avoir un ___ d'artichaut", "Mettre du ___ à l'ouvrage", "Avoir mal au ___"]],
+  ["nez", [], ["Mener par le bout du ___", "Avoir le ___ creux", "Se casser le ___", "Ça lui pend au ___", "Tirer les vers du ___"]],
+  ["œil", ["oeil"], ["Avoir le compas dans l'___", "Coup d'___", "À l'___ nu", "Tourner de l'___", "Mon ___ !"]],
+  ["eau", [], ["Mettre de l'___ dans son vin", "Tomber à l'___", "Il y a de l'___ dans le gaz", "Avoir l'___ à la bouche", "Comme deux gouttes d'___"]],
+  ["pain", [], ["Avoir du ___ sur la planche", "Ça ne mange pas de ___", "Se vendre comme des petits ___s", "Long comme un jour sans ___", "Pour une bouchée de ___"]],
+  ["feu", [], ["Il n'y a pas le ___ au lac", "Jouer avec le ___", "Péter le ___", "Ne pas faire long ___", "Mettre sa main au ___"]],
+  ["ciel", [], ["Tomber du ___", "Remuer ___ et terre", "Être au septième ___", "Aide-toi, le ___ t'aidera", "Un coup de tonnerre dans un ___ serein"]],
+  ["bras", [], ["Avoir le ___ long", "Les ___ m'en tombent", "Baisser les ___", "Coûter un ___", "Être le ___ droit de quelqu'un"]],
+  ["dent", [], ["Avoir la ___ dure", "Être armé jusqu'aux ___s", "Garder une ___ contre quelqu'un", "Se casser les ___s", "Mordre à belles ___s"]],
+  ["poule", [], ["Quand les ___s auront des dents", "Avoir la chair de ___", "Se coucher avec les ___s", "Une ___ mouillée", "Mère ___"]],
+  ["temps", [], ["Prendre du bon ___", "Tuer le ___", "Par les ___ qui courent", "Le ___, c'est de l'argent", "Un ___ de chien"]],
+  ["mouche", [], ["Faire la ___ du coche", "Prendre la ___", "Fine ___", "Quelle ___ t'a piqué ?", "On n'attrape pas les ___s avec du vinaigre"]],
+  ["lune", [], ["Être dans la ___", "Promettre la ___", "___ de miel", "Demander la ___", "Tomber de la ___"]],
+  ["sang", [], ["Se faire du mauvais ___", "Avoir le ___ chaud", "Mon ___ n'a fait qu'un tour", "Garder son ___-froid", "Avoir du ___ bleu"]],
+  ["oreille", [], ["Mettre la puce à l'___", "Dormir sur ses deux ___s", "Faire la sourde ___", "Avoir l'___ fine", "Tirer l'___"]],
+  ["fil", [], ["Donner du ___ à retordre", "Ne tenir qu'à un ___", "Au ___ de l'eau", "Passer un coup de ___", "De ___ en aiguille"]]
+];
+
+// Alphabet à thème : [thème, [[mot, définition], …] dans l'ordre alphabétique]. On en tire 10 à la suite.
+const ALPHA = [
+  ["La cuisine", [["ail", "gousse à l'odeur forte"], ["béchamel", "sauce blanche au beurre, farine et lait"], ["crêpe", "on la fait sauter à la Chandeleur"], ["daube", "ragoût mijoté au vin"],
+    ["échalote", "petit bulbe proche de l'oignon"], ["flamber", "arroser d'alcool et allumer"], ["gratin", "plat doré au four"], ["hachoir", "ustensile pour couper menu"],
+    ["julienne", "légumes coupés en fins bâtonnets"], ["louche", "grande cuillère pour servir la soupe"], ["mijoter", "cuire doucement et longtemps"], ["poêle", "on y fait les omelettes"],
+    ["roux", "mélange de beurre et de farine cuits"], ["soufflé", "plat qui gonfle au four"], ["tamis", "pour passer la farine"], ["vinaigrette", "sauce de la salade"]]],
+  ["La musique", [["accordéon", "instrument à soufflet et à boutons"], ["basson", "gros instrument à vent en bois"], ["clarinette", "instrument à anche, noir, en bois"], ["diapason", "il donne le la"],
+    ["fanfare", "orchestre de cuivres qui défile"], ["guitare", "six cordes et une rosace"], ["harpe", "grand cadre à cordes pincées"], ["jazz", "musique née à La Nouvelle-Orléans"],
+    ["métronome", "il bat la mesure"], ["opéra", "pièce de théâtre chantée"], ["piano", "88 touches noires et blanches"], ["quatuor", "groupe de quatre musiciens"],
+    ["requiem", "messe pour les morts"], ["solfège", "apprentissage de la lecture des notes"], ["trompette", "cuivre à trois pistons"], ["violoncelle", "gros violon qu'on joue assis"], ["xylophone", "lames de bois frappées"]]],
+  ["La géographie", [["archipel", "groupe d'îles"], ["baie", "échancrure du littoral"], ["cap", "pointe de terre dans la mer"], ["delta", "embouchure en éventail"], ["estuaire", "embouchure large d'un fleuve"],
+    ["fjord", "vallée glaciaire envahie par la mer"], ["glacier", "fleuve de glace"], ["isthme", "bande de terre entre deux mers"], ["lagune", "étendue d'eau salée près de la mer"],
+    ["méandre", "courbe d'une rivière"], ["oasis", "point d'eau dans le désert"], ["péninsule", "grande presqu'île"], ["récif", "rocher à fleur d'eau"], ["steppe", "grande plaine d'herbes"],
+    ["toundra", "plaine froide sans arbres"], ["volcan", "montagne qui crache de la lave"]]],
+  ["Le corps humain", [["aorte", "la plus grosse artère"], ["biceps", "muscle du bras qu'on gonfle"], ["clavicule", "os entre l'épaule et le sternum"], ["diaphragme", "muscle de la respiration"],
+    ["estomac", "on y digère"], ["fémur", "os de la cuisse"], ["genou", "articulation de la jambe"], ["hanche", "articulation du bassin"], ["iris", "partie colorée de l'œil"], ["larynx", "organe de la voix"],
+    ["mâchoire", "elle porte les dents"], ["nombril", "au milieu du ventre"], ["omoplate", "os plat du dos"], ["poumon", "on en a deux pour respirer"], ["rotule", "petit os devant le genou"],
+    ["sternum", "os plat au milieu de la poitrine"], ["tibia", "os de la jambe, devant"], ["vertèbre", "os de la colonne"]]],
+  ["Les animaux", [["albatros", "grand oiseau des mers"], ["blaireau", "il creuse des terriers, museau rayé"], ["caméléon", "il change de couleur"], ["dromadaire", "une seule bosse"],
+    ["écureuil", "il cache des noisettes"], ["flamant", "oiseau rose sur une patte"], ["gorille", "le plus grand des singes"], ["hérisson", "boule de piquants"], ["iguane", "grand lézard vert"],
+    ["jaguar", "félin tacheté d'Amérique"], ["kangourou", "il porte son petit dans une poche"], ["lynx", "félin aux oreilles à pinceaux"], ["marmotte", "elle siffle et dort tout l'hiver"],
+    ["narval", "baleine à longue défense"], ["ornithorynque", "mammifère qui pond des œufs"], ["pélican", "bec à poche"], ["salamandre", "amphibien noir et jaune"], ["toucan", "énorme bec coloré"],
+    ["vautour", "rapace charognard"], ["zèbre", "rayé noir et blanc"]]],
+  ["Les métiers", [["apiculteur", "il élève des abeilles"], ["boulanger", "il fait le pain"], ["charpentier", "il pose les poutres du toit"], ["dentiste", "il soigne les caries"],
+    ["ébéniste", "il fabrique des meubles fins"], ["fleuriste", "elle compose des bouquets"], ["géomètre", "il mesure les terrains"], ["horloger", "il répare les montres"],
+    ["infirmier", "il fait les piqûres"], ["jardinier", "il entretient les plantes"], ["luthier", "il fabrique des violons"], ["menuisier", "il travaille le bois des portes et fenêtres"],
+    ["notaire", "il rédige les actes officiels"], ["opticien", "il vend des lunettes"], ["pâtissier", "il fait les gâteaux"], ["sommelier", "il conseille les vins"], ["tailleur", "il coud les costumes"],
+    ["vétérinaire", "il soigne les animaux"]]],
+  ["Le sport", [["arbitre", "il siffle les fautes"], ["badminton", "on y joue avec un volant"], ["corner", "coup de pied depuis le coin"], ["dribble", "éviter un adversaire balle au pied"],
+    ["escrime", "sport de l'épée et du fleuret"], ["golf", "18 trous sur un parcours"], ["haltérophilie", "soulever des barres très lourdes"], ["judo", "art martial en kimono"],
+    ["kayak", "embarcation à pagaie double"], ["lutte", "combat au corps à corps"], ["marathon", "42,195 km"], ["natation", "sport de la piscine"], ["penalty", "tir au but à onze mètres"],
+    ["rugby", "ballon ovale"], ["slalom", "descente entre des portes"], ["tennis", "Roland-Garros"], ["volley", "ballon par-dessus un filet, sans le laisser tomber"]]]
+];
+
+// Mot invisible : [mot, petit indice]. Les lettres s'allument une à une, à leur place, dans le désordre.
+const INVISIBLE = [
+  ["parapluie", "objet"], ["toboggan", "jeu"], ["caméléon", "animal"], ["enveloppe", "objet"], ["marmelade", "à manger"], ["kangourou", "animal"],
+  ["trampoline", "jeu"], ["courgette", "légume"], ["boussole", "objet"], ["papillon", "animal"], ["chaussette", "vêtement"], ["sablier", "objet"],
+  ["lampadaire", "objet"], ["citrouille", "légume"], ["accordéon", "instrument"], ["crocodile", "animal"], ["confiture", "à manger"], ["escargot", "animal"],
+  ["moustache", "visage"], ["horloge", "objet"], ["tournesol", "plante"], ["cartable", "école"], ["baignoire", "maison"], ["perroquet", "animal"],
+  ["pyramide", "monument"], ["violoncelle", "instrument"], ["framboise", "fruit"], ["aspirateur", "maison"], ["téléphone", "objet"], ["dinosaure", "animal"]
+];
+
+// Finale de A à Z : une définition par lettre, plusieurs au choix pour chaque lettre.
+const FINALE = {
+  A: [["abeille", "elle fait le miel"], ["avalanche", "coulée de neige"], ["aquarium", "bocal pour les poissons"]],
+  B: [["boussole", "elle indique le nord"], ["baguette", "pain long et fin"], ["bibliothèque", "on y emprunte des livres"]],
+  C: [["calendrier", "il montre les jours de l'année"], ["cerf-volant", "il vole au bout d'un fil"], ["chaussure", "on la lace"]],
+  D: [["dictionnaire", "livre des mots et de leur sens"], ["dauphin", "mammifère marin très joueur"], ["dé", "cube à points pour jouer"]],
+  E: [["éventail", "on l'agite pour se rafraîchir"], ["escalier", "on le monte marche par marche"], ["écharpe", "on la noue autour du cou"]],
+  F: [["fourchette", "couvert à dents"], ["fusée", "elle part dans l'espace"], ["flûte", "instrument à vent percé de trous"]],
+  G: [["girafe", "animal au très long cou"], ["glaçon", "cube d'eau gelée"], ["guirlande", "décoration du sapin"]],
+  H: [["horloge", "elle donne l'heure"], ["hamac", "lit suspendu"], ["hibou", "oiseau de nuit aux aigrettes"]],
+  I: [["igloo", "maison de glace"], ["île", "terre entourée d'eau"], ["imprimante", "elle sort les feuilles de l'ordinateur"]],
+  J: [["jumelles", "pour voir de loin"], ["jonquille", "fleur jaune du printemps"], ["jardin", "on y plante des fleurs"]],
+  K: [["kiwi", "fruit vert à peau poilue"], ["koala", "il dort dans les eucalyptus"], ["karaté", "art martial japonais"]],
+  L: [["lanterne", "lampe qu'on porte à la main"], ["loupe", "elle grossit les objets"], ["lavande", "plante violette de Provence"]],
+  M: [["moustique", "il pique la nuit"], ["montgolfière", "ballon à air chaud"], ["marteau", "outil pour planter les clous"]],
+  N: [["nuage", "il donne la pluie"], ["noisette", "fruit sec de l'écureuil"], ["navire", "grand bateau"]],
+  O: [["orage", "éclairs et tonnerre"], ["oreiller", "on y pose la tête"], ["ordinateur", "machine à clavier et écran"]],
+  P: [["parapluie", "il protège de la pluie"], ["phare", "tour lumineuse au bord de la mer"], ["pinceau", "outil du peintre"]],
+  Q: [["quiche", "tarte salée aux lardons"], ["queue", "le chien la remue"], ["quille", "on la renverse au bowling"]],
+  R: [["radis", "petit légume rouge et piquant"], ["réveil", "il sonne le matin"], ["requin", "poisson aux dents redoutables"]],
+  S: [["sablier", "il mesure le temps avec du sable"], ["sapin", "arbre de Noël"], ["savon", "il mousse sous la douche"]],
+  T: [["tournevis", "outil pour les vis"], ["tortue", "elle porte sa carapace"], ["trottinette", "planche à deux roues et guidon"]],
+  U: [["usine", "on y fabrique des produits"], ["uniforme", "tenue identique pour tous"], ["ukulélé", "petite guitare hawaïenne"]],
+  V: [["volcan", "montagne qui crache de la lave"], ["valise", "on y range ses affaires en voyage"], ["vampire", "il boit le sang"]],
+  W: [["wagon", "voiture d'un train"], ["week-end", "samedi et dimanche"]],
+  Y: [["yaourt", "laitage en pot"], ["yoga", "postures et respiration"]],
+  Z: [["zèbre", "cheval rayé"], ["zéro", "le chiffre de rien"], ["zigzag", "ligne qui va de gauche à droite"]]
+};
+
+module.exports = { GENRE, EXPR, DICO, ORTHO, DUO, TITRES, TROU, DEMELER, MYSTERE, COMMUN, ALPHA, INVISIBLE, FINALE };

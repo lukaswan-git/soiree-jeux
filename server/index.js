@@ -237,7 +237,7 @@ io.on("connection", socket => {
   // Wajin Méninges
   socket.on("mn:opt", hostOnly(d => { if (room.kind === "mn" && !room.mn && d && typeof d === "object") meninges.setOpt(room, d); }));
   socket.on("mn:next", hostOnly(() => { if (room.kind === "mn" && room.mn && room.mn.phase === "reveal") meninges.timeout(room); }));
-  for (const [ev, fn] of [["mn:ans", meninges.answer], ["mn:submit", meninges.submit], ["mn:lock", (r, p) => meninges.lock(r, p)]]) {
+  for (const [ev, fn] of [["mn:ans", meninges.answer], ["mn:pick", meninges.choose], ["mn:pass", (r, p) => meninges.pass(r, p)]]) {
     socket.on(ev, (val, ack) => {
       if (!room || !me || room.kind !== "mn" || !room.mn) return;
       const err = fn(room, me.pid, val);

@@ -1223,8 +1223,8 @@ body.ingame .orb{animation-play-state:paused}
   .wkpsc{position:absolute;left:0;top:0;transform:translate(-50%,-50%) translate(var(--x),var(--y));animation:wkpin .5s cubic-bezier(.25,.8,.3,1.1) both}
   .wkpsc:hover{z-index:30!important}
   .wkpstar:has(.wkpsc:hover){z-index:12}
-  .wkprot{transform:perspective(1200px) rotateX(52deg) rotate(var(--r));transition:transform .3s}
-  .wkprot .wcard{box-shadow:0 4px 10px rgba(0,0,0,.3);transition:box-shadow .3s}
+  .wkprot{transform:rotate(var(--r));transition:transform .3s}
+  .wkprot .wcard{box-shadow:0 10px 22px rgba(0,0,0,.28);transition:box-shadow .3s}
   .wkpsc.win .wcard{box-shadow:0 0 0 3px #FFE3A3,0 0 22px 6px rgba(255,200,90,.85),0 12px 24px rgba(0,0,0,.25)}
   .wkpsc .wtip{bottom:calc(100% + 14px)}
   @media(hover:hover){.wkpsc:hover .wtip{display:block;animation:tipin .28s var(--ease) both}}

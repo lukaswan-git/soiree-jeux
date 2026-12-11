@@ -378,26 +378,26 @@ window.WajinUI = ctx => {
       <circle r="58" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1"/></svg>`;
   }
   // Taille des cartes du pli et rayon de l'étoile, calés sur la hauteur de l'écran.
-  const starCW = () => Math.round(Math.max(60, Math.min(innerHeight * .14, 130)));
+  const starCW = () => Math.round(Math.max(60, Math.min(innerHeight * .125, 120)));
   // Disposition de l'étoile : on écarte les cartes jusqu'à ce qu'aucune n'en chevauche une autre (test des rectangles tournés),
   // puis on réduit le tout si l'étoile ne tient pas sur la table. Calculé pour toutes les places, pour rester stable pendant le pli.
-  const starCache = {}, TILT = 52;
+  const starCache = {};
   function starLayout(phis) {
     const key = phis.join(",") + "|" + innerWidth + "x" + innerHeight;
     if (starCache[key]) return starCache[key];
     const rect = (x, y, deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), w = .5 + .05, h = .75 + .05; return [[-w, -h], [w, -h], [w, h], [-w, h]].map(([u, v]) => [x + u * c - v * sn, y + u * sn + v * c]); };
     const sep = (A, B) => { for (const P of [A, B]) for (let i = 0; i < 4; i++) { const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % 4], nx = y1 - y2, ny = x2 - x1; const pa = A.map(([x, y]) => x * nx + y * ny), pb = B.map(([x, y]) => x * nx + y * ny); if (Math.max(...pa) < Math.min(...pb) || Math.max(...pb) < Math.min(...pa)) return true; } return false; };
-    // Unité = largeur d'une carte ; les cartes sont en cercle à plat sur la table, que l'on voit ensuite de biais (TILT).
+    // Unité = largeur d'une carte ; l'ellipse est 1,45 fois plus large que haute (table vue de biais), cartes droites face à l'écran.
     let k = .7, R = [];
     for (; k < 6; k += .05) {
-      R = phis.map(phi => { const a = phi * Math.PI / 180; return rect(Math.cos(a) * k, Math.sin(a) * k, phi - 90); });
+      R = phis.map(phi => { const a = phi * Math.PI / 180; return rect(Math.cos(a) * k * 1.45, Math.sin(a) * k, phi - 90); });
       let ok = true; for (let i = 0; i < R.length && ok; i++) for (let j = i + 1; j < R.length; j++) if (!sep(R[i], R[j])) { ok = false; break; }
       if (ok) break;
     }
-    const ext = R.flat(), cs = Math.cos(TILT * Math.PI / 180), hy = Math.max(...ext.map(p => Math.abs(p[1]))) * cs, hx = Math.max(...ext.map(p => Math.abs(p[0])));
+    const ext = R.flat(), hy = Math.max(...ext.map(p => Math.abs(p[1]))), hx = Math.max(...ext.map(p => Math.abs(p[0])));
     const availY = (innerHeight - 110) * .32, availX = innerWidth * .27;
     const CW = Math.round(Math.max(48, Math.min(starCW(), availY / hy, availX / hx)));
-    return (starCache[key] = { CW, kx: k * CW, ky: k * CW * cs });
+    return (starCache[key] = { CW, kx: k * 1.45 * CW, ky: k * CW });
   }
   function starHTML(s) {
     const g = s.game, { cards, win } = trickState(s, true);
@@ -650,11 +650,11 @@ window.WajinUI = ctx => {
       gathered.add(k);   // les vraies cartes quittent la table : seules leurs copies volent
       const j = (i - (els.length - 1) / 2) * 4, base = "translate(-50%,-50%)";
       const kf = reduce ? [{ opacity: 1 }, { opacity: 0 }] : [
-        { transform: `${base} perspective(1200px) rotateX(${TILT}deg) rotate(${rot})` },
-        { transform: `${base} translate(${gx - cx + j}px,${gy - cy - i * 2}px) perspective(1200px) rotateX(0deg) rotate(${j * 1.5}deg) scale(.92)`, offset: .38 },
-        { transform: `${base} translate(${gx - cx + j}px,${gy - cy - i * 2}px) perspective(1200px) rotateX(0deg) rotate(${j * 1.5}deg) scale(.92)`, offset: .5 },
-        { transform: `${base} translate(${tx - cx}px,${ty - cy}px) perspective(1200px) rotateX(0deg) rotate(${tr ? j * 2 : 40}deg) scale(${endS})`, opacity: 1, offset: .92 },
-        { transform: `${base} translate(${tx - cx}px,${ty - cy}px) perspective(1200px) rotateX(0deg) rotate(${tr ? j * 2 : 40}deg) scale(${endS})`, opacity: 0 }];
+        { transform: `${base} rotate(${rot})` },
+        { transform: `${base} translate(${gx - cx + j}px,${gy - cy - i * 2}px) rotate(${j * 1.5}deg) scale(.92)`, offset: .38 },
+        { transform: `${base} translate(${gx - cx + j}px,${gy - cy - i * 2}px) rotate(${j * 1.5}deg) scale(.92)`, offset: .5 },
+        { transform: `${base} translate(${tx - cx}px,${ty - cy}px) rotate(${tr ? j * 2 : 40}deg) scale(${endS})`, opacity: 1, offset: .92 },
+        { transform: `${base} translate(${tx - cx}px,${ty - cy}px) rotate(${tr ? j * 2 : 40}deg) scale(${endS})`, opacity: 0 }];
       const a = c.animate(kf, { duration: reduce ? 250 : 1250, delay: reduce ? 0 : i * 45, easing: "cubic-bezier(.55,0,.25,1)", fill: "forwards" });
       a.onfinish = () => {
         c.remove();

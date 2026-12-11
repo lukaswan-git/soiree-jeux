@@ -1389,6 +1389,7 @@ body.ingame .orb{animation-play-state:paused}
 .mnclues b{padding:12px 8px;border-radius:14px;background:rgba(43,18,16,.06);font-size:19px;color:rgba(43,18,16,.35)}
 .mnclues b.on{background:#fef3c7;color:#2B1210;animation:mnpop .45s var(--ease) both}
 .mnlines{display:flex;flex-direction:column;gap:8px;font-size:19px;font-weight:700;line-height:1.3}
+.mnlines span{transition:opacity .4s,filter .4s}.mnlines span:not(.on){opacity:.18;filter:blur(5px);user-select:none}
 .mnhole{display:inline-block;min-width:54px;padding:0 8px;border-radius:8px;background:#fde68a;color:#92400e}
 .mnletter{display:flex;align-items:center;gap:22px;text-align:left}
 .mnletter>b{width:110px;height:110px;flex:none;border-radius:26px;background:#2B1210;color:#fff;display:grid;place-items:center;font-family:Anton,Impact,sans-serif;font-weight:400;font-size:72px}

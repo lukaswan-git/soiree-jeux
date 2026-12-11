@@ -213,39 +213,6 @@ const COMMUN = [
   ["fil", [], ["Donner du ___ à retordre", "Ne tenir qu'à un ___", "Au ___ de l'eau", "Passer un coup de ___", "De ___ en aiguille"]]
 ];
 
-// Alphabet à thème : [thème, [[mot, définition], …] dans l'ordre alphabétique]. On en tire 10 à la suite.
-const ALPHA = [
-  ["La cuisine", [["ail", "gousse à l'odeur forte"], ["béchamel", "sauce blanche au beurre, farine et lait"], ["crêpe", "on la fait sauter à la Chandeleur"], ["daube", "ragoût mijoté au vin"],
-    ["échalote", "petit bulbe proche de l'oignon"], ["flamber", "arroser d'alcool et allumer"], ["gratin", "plat doré au four"], ["hachoir", "ustensile pour couper menu"],
-    ["julienne", "légumes coupés en fins bâtonnets"], ["louche", "grande cuillère pour servir la soupe"], ["mijoter", "cuire doucement et longtemps"], ["poêle", "on y fait les omelettes"],
-    ["roux", "mélange de beurre et de farine cuits"], ["soufflé", "plat qui gonfle au four"], ["tamis", "pour passer la farine"], ["vinaigrette", "sauce de la salade"]]],
-  ["La musique", [["accordéon", "instrument à soufflet et à boutons"], ["basson", "gros instrument à vent en bois"], ["clarinette", "instrument à anche, noir, en bois"], ["diapason", "il donne le la"],
-    ["fanfare", "orchestre de cuivres qui défile"], ["guitare", "six cordes et une rosace"], ["harpe", "grand cadre à cordes pincées"], ["jazz", "musique née à La Nouvelle-Orléans"],
-    ["métronome", "il bat la mesure"], ["opéra", "pièce de théâtre chantée"], ["piano", "88 touches noires et blanches"], ["quatuor", "groupe de quatre musiciens"],
-    ["requiem", "messe pour les morts"], ["solfège", "apprentissage de la lecture des notes"], ["trompette", "cuivre à trois pistons"], ["violoncelle", "gros violon qu'on joue assis"], ["xylophone", "lames de bois frappées"]]],
-  ["La géographie", [["archipel", "groupe d'îles"], ["baie", "échancrure du littoral"], ["cap", "pointe de terre dans la mer"], ["delta", "embouchure en éventail"], ["estuaire", "embouchure large d'un fleuve"],
-    ["fjord", "vallée glaciaire envahie par la mer"], ["glacier", "fleuve de glace"], ["isthme", "bande de terre entre deux mers"], ["lagune", "étendue d'eau salée près de la mer"],
-    ["méandre", "courbe d'une rivière"], ["oasis", "point d'eau dans le désert"], ["péninsule", "grande presqu'île"], ["récif", "rocher à fleur d'eau"], ["steppe", "grande plaine d'herbes"],
-    ["toundra", "plaine froide sans arbres"], ["volcan", "montagne qui crache de la lave"]]],
-  ["Le corps humain", [["aorte", "la plus grosse artère"], ["biceps", "muscle du bras qu'on gonfle"], ["clavicule", "os entre l'épaule et le sternum"], ["diaphragme", "muscle de la respiration"],
-    ["estomac", "on y digère"], ["fémur", "os de la cuisse"], ["genou", "articulation de la jambe"], ["hanche", "articulation du bassin"], ["iris", "partie colorée de l'œil"], ["larynx", "organe de la voix"],
-    ["mâchoire", "elle porte les dents"], ["nombril", "au milieu du ventre"], ["omoplate", "os plat du dos"], ["poumon", "on en a deux pour respirer"], ["rotule", "petit os devant le genou"],
-    ["sternum", "os plat au milieu de la poitrine"], ["tibia", "os de la jambe, devant"], ["vertèbre", "os de la colonne"]]],
-  ["Les animaux", [["albatros", "grand oiseau des mers"], ["blaireau", "il creuse des terriers, museau rayé"], ["caméléon", "il change de couleur"], ["dromadaire", "une seule bosse"],
-    ["écureuil", "il cache des noisettes"], ["flamant", "oiseau rose sur une patte"], ["gorille", "le plus grand des singes"], ["hérisson", "boule de piquants"], ["iguane", "grand lézard vert"],
-    ["jaguar", "félin tacheté d'Amérique"], ["kangourou", "il porte son petit dans une poche"], ["lynx", "félin aux oreilles à pinceaux"], ["marmotte", "elle siffle et dort tout l'hiver"],
-    ["narval", "baleine à longue défense"], ["ornithorynque", "mammifère qui pond des œufs"], ["pélican", "bec à poche"], ["salamandre", "amphibien noir et jaune"], ["toucan", "énorme bec coloré"],
-    ["vautour", "rapace charognard"], ["zèbre", "rayé noir et blanc"]]],
-  ["Les métiers", [["apiculteur", "il élève des abeilles"], ["boulanger", "il fait le pain"], ["charpentier", "il pose les poutres du toit"], ["dentiste", "il soigne les caries"],
-    ["ébéniste", "il fabrique des meubles fins"], ["fleuriste", "elle compose des bouquets"], ["géomètre", "il mesure les terrains"], ["horloger", "il répare les montres"],
-    ["infirmier", "il fait les piqûres"], ["jardinier", "il entretient les plantes"], ["luthier", "il fabrique des violons"], ["menuisier", "il travaille le bois des portes et fenêtres"],
-    ["notaire", "il rédige les actes officiels"], ["opticien", "il vend des lunettes"], ["pâtissier", "il fait les gâteaux"], ["sommelier", "il conseille les vins"], ["tailleur", "il coud les costumes"],
-    ["vétérinaire", "il soigne les animaux"]]],
-  ["Le sport", [["arbitre", "il siffle les fautes"], ["badminton", "on y joue avec un volant"], ["corner", "coup de pied depuis le coin"], ["dribble", "éviter un adversaire balle au pied"],
-    ["escrime", "sport de l'épée et du fleuret"], ["golf", "18 trous sur un parcours"], ["haltérophilie", "soulever des barres très lourdes"], ["judo", "art martial en kimono"],
-    ["kayak", "embarcation à pagaie double"], ["lutte", "combat au corps à corps"], ["marathon", "42,195 km"], ["natation", "sport de la piscine"], ["penalty", "tir au but à onze mètres"],
-    ["rugby", "ballon ovale"], ["slalom", "descente entre des portes"], ["tennis", "Roland-Garros"], ["volley", "ballon par-dessus un filet, sans le laisser tomber"]]]
-];
 
 // Petit bac : catégories et mots acceptés (sans souci des accents ni des majuscules). On tire une lettre qui a assez de mots.
 const BAC = {
@@ -288,4 +255,4 @@ const FINALE = {
   Z: [["zèbre", "cheval rayé"], ["zéro", "le chiffre de rien"], ["zigzag", "ligne qui va de gauche à droite"]]
 };
 
-module.exports = { GENRE, EXPR, DICO, ORTHO, DUO, TITRES, TROU, DEMELER, MYSTERE, COMMUN, ALPHA, BAC, FINALE };
+module.exports = { GENRE, EXPR, DICO, ORTHO, DUO, TITRES, TROU, DEMELER, MYSTERE, COMMUN, ALPHA: require("./meninges-alpha").ALPHA, BAC, FINALE };

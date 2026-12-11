@@ -181,7 +181,8 @@ function rulesOf(k) {
   <h3>Le principe</h3><p>À chaque manche, chaque joueur dessine une fois. Le dessinateur choisit un mot parmi 3, puis le dessine sur la toile. Les autres voient le dessin se faire en direct et tapent leurs réponses dans le chat.</p>
   <h3>Dessiner</h3><p>Crayon, gomme et pot de peinture, 12 couleurs et 4 épaisseurs. Ctrl+Z annule le dernier trait. Interdit d'écrire le mot ou des lettres sur le dessin !</p>
   <h3>Deviner</h3><p>Tape ta réponse dans le chat (les accents et majuscules ne comptent pas). Si tu es tout près, le jeu te le dit, à toi seul. Au fil du chrono, des lettres du mot se dévoilent pour aider. Une fois le mot trouvé, tu ne discutes plus qu'avec le dessinateur et ceux qui ont trouvé, pour ne rien dévoiler.</p>
-  <h3>Les points</h3><ul><li>Trouver le mot : de 100 à 300 points selon la vitesse, +50 pour le premier.</li><li>Dessinateur : +50 par joueur qui trouve, +50 de plus si tout le monde a trouvé.</li><li>Le tour s'arrête quand tout le monde a trouvé ou à la fin du chrono. Après la dernière manche, le plus gros total gagne.</li></ul>`;
+  <h3>Les points</h3><ul><li>Trouver le mot : de 100 à 300 points selon la vitesse, +50 pour le premier.</li><li>Dessinateur : +50 par joueur qui trouve, +50 de plus si tout le monde a trouvé.</li><li>Le tour s'arrête quand tout le monde a trouvé ou à la fin du chrono. Après la dernière manche, le plus gros total gagne.</li></ul>
+  <h3>Mode duel (au choix de l'hôte)</h3><p>Avec un nombre pair de joueurs, 4 au moins. À chaque tour, deux joueurs dessinent <b>le même mot</b> en même temps, chacun sur sa toile, sans voir le dessin de l'autre. Les autres regardent les deux dessins et devinent dans le chat. Dès que tu trouves, tu votes pour <b>le dessin qui t'a fait deviner</b>. Chaque vote vaut 100 points, et le dessin qui a le plus de votes remporte tous les points du duel (en cas d'égalité, les deux se les partagent). Ceux qui trouvent marquent leurs points comme d'habitude. Les duos ne se répètent jamais : tout le monde affronte tout le monde une fois.</p>`;
   return k === "wk" ? wk : k === "bk" ? bk : k === "uno" ? un : k === "dr" ? dr : imp;
 }
 let rulesOpen = null;
@@ -863,7 +864,7 @@ function turnKey(st) {
     return null;
   }
   if (st.kind === "bk") return g.mine ? "bk" + g.id + "-" + g.moveNo : null;
-  if (st.kind === "dr") return g.phase === "choose" && g.mine ? "dr" + g.tid : null;
+  if (st.kind === "dr") return g.phase === "choose" && g.chooser ? "dr" + g.tid : null;
   if (st.kind === "uno") return g.phase === "play" && g.turn === me ? "un" + g.id + g.round + "-" + g.deck + "-" + g.top + "-" + g.stack : null;
   if (g.phase === "clues" && g.cur === me) return "im" + g.round + "-" + me;
   if (g.phase === "vote") return "imv" + g.round;

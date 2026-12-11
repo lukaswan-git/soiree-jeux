@@ -1,6 +1,9 @@
 // Règles de Wajin Croquis (jeu de dessin à deviner), côté serveur.
 // Chacun son tour, un joueur choisit un mot parmi 3 et le dessine ; les autres tapent leurs réponses dans le chat.
 // Plus on trouve vite, plus on marque. Des lettres du mot se dévoilent au fil du chrono.
+// Mode duel (nombre pair de joueurs, 4 au moins) : deux joueurs dessinent le même mot en même temps ; qui trouve
+// vote pour le dessin qui l'a fait deviner, et le dessin qui a le plus de votes remporte les points du duel.
+// Les duos ne se répètent jamais : tout le monde affronte tout le monde une fois.
 const WORDS = require("../dessins");
 
 const MIN_PLAYERS = 2;
@@ -8,7 +11,8 @@ const CHOOSE_MS = 15000;   // temps pour choisir le mot
 const REVEAL_MS = 6000;    // affichage du mot et des points entre deux tours
 const W = 800, H = 600;    // taille de la toile (les coordonnées envoyées sont dans ce repère)
 const ROUNDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], TIMES = [60, 80, 100, 120];
-const MAX_POINTS = 60000;  // points de tracé gardés par dessin, au-delà on ignore
+const MAX_POINTS = 60000;
+const VOTE_PTS = 100;      // mode duel : chaque vote vaut 100 points pour le dessin gagnant  // points de tracé gardés par dessin, au-delà on ignore
 
 const norm = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/œ/g, "oe").toLowerCase().replace(/[^a-z0-9]/g, "");
 // Distance d'édition (nombre de lettres à changer) pour repérer les réponses « presque » justes.
@@ -27,29 +31,58 @@ const hintCount = w => { const n = letters(w).length; return n <= 3 ? 0 : n <= 5
 
 function defaults(room) {
   room.drOpt = room.drOpt || { rounds: 3, time: 80, cats: [...WORDS.CATS] };
+  if (!room.drOpt.mode) room.drOpt.mode = "classic";
   return room.drOpt;
 }
 function setOpt(room, d) {
   const o = defaults(room);
   if (ROUNDS.includes(+d.rounds)) o.rounds = +d.rounds;
   if (TIMES.includes(+d.time)) o.time = +d.time;
+  if (d.mode === "classic" || d.mode === "duel") o.mode = d.mode;
   if (Array.isArray(d.cats)) { const c = WORDS.CATS.filter(x => d.cats.includes(x)); if (c.length) o.cats = c; }
 }
 
 function say(D, e) { D.chat.push(Object.assign({ n: ++D.msgN }, e)); if (D.chat.length > 80) D.chat.splice(0, D.chat.length - 80); }
 
-function newGame(room) {
-  const on = room.players.filter(p => p.on).map(p => p.pid);
-  if (on.length < MIN_PLAYERS) return false;
-  const o = defaults(room);
-  const order = on.sort(() => Math.random() - .5);
-  room.dr = {
-    id: Date.now().toString(36), order, rounds: o.rounds, time: o.time, cats: o.cats.slice(), round: 1, turn: -1,
-    sc: Object.fromEntries(order.map(p => [p, 0])), used: new Set(), chat: [], msgN: 0, phase: "choose", tidN: 0
-  };
-  nextTurn(room);
-  return true;
+const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+// Tournoi « chacun contre chacun » (méthode du cercle) : n-1 manches, chaque joueur dessine une fois par manche
+// et ne retrouve jamais le même adversaire.
+function roundRobin(ps) {
+  const a = ps.slice(), n = a.length, out = [];
+  for (let r = 0; r < n - 1; r++) {
+    const pairs = [];
+    for (let i = 0; i < n / 2; i++) pairs.push(r % 2 ? [a[n - 1 - i], a[i]] : [a[i], a[n - 1 - i]]);
+    out.push(shuffle(pairs));
+    a.splice(1, 0, a.pop());
+  }
+  return shuffle(out);
 }
+// Vérifie qu'on peut lancer : renvoie un message d'erreur, ou null.
+function canStart(room) {
+  const n = room.players.filter(p => p.on).length, o = defaults(room);
+  if (o.mode === "duel") {
+    if (n < 4) return "Le mode duel demande au moins 4 joueurs.";
+    if (n % 2) return "Le mode duel demande un nombre pair de joueurs.";
+    return null;
+  }
+  return n < MIN_PLAYERS ? `Il faut au moins ${MIN_PLAYERS} joueurs.` : null;
+}
+
+function newGame(room) {
+  const err = canStart(room);
+  if (err) return err;
+  const o = defaults(room), duel = o.mode === "duel";
+  const order = shuffle(room.players.filter(p => p.on).map(p => p.pid));
+  room.dr = {
+    id: Date.now().toString(36), order, rounds: duel ? order.length - 1 : o.rounds, time: o.time, cats: o.cats.slice(), round: 1, turn: -1,
+    sc: Object.fromEntries(order.map(p => [p, 0])), used: new Set(), chat: [], msgN: 0, phase: "choose", tidN: 0,
+    duel, sched: duel ? roundRobin(order) : null, drawers: [], cv: [], votes: {}
+  };
+  if (duel) say(room.dr, { k: "sys", t: `Mode duel : ${order.length * (order.length - 1) / 2} duels, tout le monde affronte tout le monde.` });
+  nextTurn(room);
+  return null;
+}
+const isDrawer = (D, pid) => D.drawers.includes(pid);
 
 function pickWords(D) {
   let pool = WORDS.filter(([w, c]) => D.cats.includes(c) && !D.used.has(w));
@@ -62,20 +95,28 @@ function pickWords(D) {
 // Tour suivant : prochain joueur connecté de la manche, sinon manche suivante, sinon fin de partie.
 function nextTurn(room) {
   const D = room.dr, on = id => (room.players.find(p => p.pid === id) || {}).on;
+  const size = () => (D.duel ? D.sched[D.round - 1].length : D.order.length);
+  const end = () => { D.phase = "end"; D.deadline = 0; D.drawer = null; D.drawers = []; say(D, { k: "sys", t: "Partie terminée !" }); };
   for (;;) {
     D.turn++;
-    if (D.turn >= D.order.length) { D.turn = 0; D.round++; }
-    if (D.round > D.rounds) { D.phase = "end"; D.deadline = 0; D.drawer = null; say(D, { k: "sys", t: "Partie terminée !" }); return; }
-    if (on(D.order[D.turn])) break;
-    if (!D.order.some(on)) { D.phase = "end"; D.deadline = 0; return; }
+    if (D.turn >= size()) { D.turn = 0; D.round++; }
+    if (D.round > D.rounds) return end();
+    if (D.duel ? D.sched[D.round - 1][D.turn].every(on) : on(D.order[D.turn])) break;
+    if (!D.order.some(on)) return end();
   }
-  D.drawer = D.order[D.turn];
+  if (D.duel) {
+    // Les deux dessinent ; celui qui choisit le mot change d'un duel à l'autre.
+    D.drawers = D.sched[D.round - 1][D.turn].slice();
+    D.drawer = D.drawers[(D.round + D.turn) % 2];
+    D.cv = [{ ops: [], pts: 0 }, { ops: [], pts: 0 }];
+  } else { D.drawer = D.order[D.turn]; D.drawers = [D.drawer]; D.cv = [{ ops: [], pts: 0 }]; }
   D.tid = D.id + "-" + (++D.tidN);
-  D.phase = "choose"; D.choices = pickWords(D); D.word = null; D.ops = []; D.pts = 0;
+  D.phase = "choose"; D.choices = pickWords(D); D.word = null; D.votes = {}; D.result = null;
   D.found = {}; D.gained = {}; D.hints = []; D.endAt = 0;
   D.deadline = Date.now() + CHOOSE_MS;
-  const name = (room.players.find(p => p.pid === D.drawer) || {}).name || "?";
-  say(D, { k: "sys", t: `Manche ${D.round}/${D.rounds} : ${name} choisit un mot.` });
+  const nm = id => (room.players.find(p => p.pid === id) || {}).name || "?";
+  if (D.duel) say(D, { k: "sys", t: `Manche ${D.round}/${D.rounds} : duel ${nm(D.drawers[0])} contre ${nm(D.drawers[1])}. ${nm(D.drawer)} choisit le mot.` });
+  else say(D, { k: "sys", t: `Manche ${D.round}/${D.rounds} : ${nm(D.drawer)} choisit un mot.` });
 }
 
 function choose(room, pid, i) {
@@ -94,15 +135,16 @@ function startDraw(room, w) {
   const n = hintCount(w);
   D.hintAt = Array.from({ length: n }, (_, k) => D.start + D.total * (0.5 + 0.4 * k / Math.max(1, n)));
   D.deadline = D.hintAt.length ? D.hintAt[0] : D.endAt;
-  const name = (room.players.find(p => p.pid === D.drawer) || {}).name || "?";
-  say(D, { k: "sys", t: `${name} dessine !` });
+  const nm = id => (room.players.find(p => p.pid === id) || {}).name || "?";
+  say(D, { k: "sys", t: D.duel ? `${nm(D.drawers[0])} et ${nm(D.drawers[1])} dessinent le même mot !` : `${nm(D.drawer)} dessine !` });
 }
 
 function endTurn(room, why) {
   const D = room.dr;
   if (D.phase !== "draw" && D.phase !== "choose") return;
   const nf = Object.keys(D.found).length;
-  if (D.phase === "draw" && nf) {
+  const drew = D.phase === "draw";
+  if (!D.duel && drew && nf) {
     // Le dessinateur gagne des points pour chaque joueur qui a trouvé (bonus si tout le monde a trouvé).
     const guessers = D.order.filter(p => p !== D.drawer && (room.players.find(x => x.pid === p) || {}).on).length;
     const pts = nf * 50 + (nf >= guessers ? 50 : 0);
@@ -110,7 +152,41 @@ function endTurn(room, why) {
   }
   if (D.word) say(D, { k: "word", t: `Le mot était : ${D.word}` });
   else if (why) say(D, { k: "sys", t: why });
+  if (D.duel) duelResult(room, drew);
   D.phase = "reveal"; D.deadline = Date.now() + REVEAL_MS;
+  if (D.duel) { D.flushOps = true; D.deadline += 2000; }
+}
+// Fin d'un duel : on compte les votes, le dessin qui en a le plus remporte tous les points (partagés en cas d'égalité).
+function duelResult(room, drew) {
+  const D = room.dr, v = [0, 0];
+  for (const s of Object.values(D.votes)) v[s]++;
+  const pot = (v[0] + v[1]) * VOTE_PTS, nm = id => (room.players.find(p => p.pid === id) || {}).name || "?";
+  const win = v[0] > v[1] ? 0 : v[1] > v[0] ? 1 : -1;
+  D.result = { v, win, pot };
+  if (!drew) return;
+  if (!pot) { say(D, { k: "sys", t: "Aucun vote : personne ne gagne ce duel." }); return; }
+  if (win >= 0) {
+    const p = D.drawers[win];
+    D.sc[p] = (D.sc[p] || 0) + pot; D.gained[p] = pot;
+    say(D, { k: "sys", t: `${nm(p)} gagne le duel (${v[win]} vote${v[win] > 1 ? "s" : ""} contre ${v[1 - win]}) : +${pot}` });
+  } else {
+    const half = Math.round(pot / 20) * 10;
+    for (const p of D.drawers) { D.sc[p] = (D.sc[p] || 0) + half; D.gained[p] = half; }
+    say(D, { k: "sys", t: `Égalité (${v[0]} partout) : les deux dessinateurs se partagent les points, +${half} chacun.` });
+  }
+}
+// Mode duel : après avoir trouvé, on vote pour le dessin qui nous a fait deviner (0 ou 1). Un seul vote, définitif.
+function vote(room, pid, side) {
+  const D = room.dr;
+  if (!D || !D.duel || D.phase !== "draw") return "Pas de vote en cours.";
+  if (isDrawer(D, pid)) return "Tu ne peux pas voter pendant ton duel.";
+  if (D.found[pid] == null) return "Trouve d'abord le mot.";
+  if (D.votes[pid] != null) return "Tu as déjà voté.";
+  if (side !== 0 && side !== 1) return "Dessin inconnu.";
+  D.votes[pid] = side;
+  const P = room.players.find(p => p.pid === pid) || {};
+  say(D, { k: "sys", t: `${P.name} a voté.` });
+  return null;
 }
 
 function timeout(room) {
@@ -136,10 +212,11 @@ function check(room) {
   if (!D) return;
   for (const p of room.players) if (p.on && !D.order.includes(p.pid)) { D.order.push(p.pid); D.sc[p.pid] = D.sc[p.pid] || 0; }
   if (D.phase !== "draw" && D.phase !== "choose") return;
-  const dp = room.players.find(p => p.pid === D.drawer);
-  if (!dp || !dp.on) return endTurn(room, "Le dessinateur est parti, on passe au suivant.");
-  const guessers = D.order.filter(p => p !== D.drawer && (room.players.find(x => x.pid === p) || {}).on);
-  if (D.phase === "draw" && guessers.length && guessers.every(p => D.found[p] != null)) endTurn(room);
+  const gone = D.drawers.find(id => !(room.players.find(p => p.pid === id) || {}).on);
+  if (gone) return endTurn(room, D.duel ? "Un dessinateur est parti, on passe au duel suivant." : "Le dessinateur est parti, on passe au suivant.");
+  const guessers = D.order.filter(p => !isDrawer(D, p) && (room.players.find(x => x.pid === p) || {}).on);
+  // Le tour se termine quand tout le monde a trouvé (et, en duel, a voté).
+  if (D.phase === "draw" && guessers.length && guessers.every(p => D.found[p] != null && (!D.duel || D.votes[p] != null))) endTurn(room);
 }
 
 function guess(room, pid, text) {
@@ -149,7 +226,7 @@ function guess(room, pid, text) {
   if (!t) return null;
   const P = room.players.find(p => p.pid === pid) || {};
   // Pendant le dessin, le dessinateur et ceux qui ont trouvé discutent entre eux (les autres ne voient pas).
-  if (D.phase === "draw" && (pid === D.drawer || D.found[pid] != null)) { say(D, { k: "msg", pid, name: P.name, t, sec: true }); return null; }
+  if (D.phase === "draw" && (isDrawer(D, pid) || D.found[pid] != null)) { say(D, { k: "msg", pid, name: P.name, t, sec: true }); return null; }
   if (D.phase === "draw") {
     const a = norm(t), b = norm(D.word);
     if (a === b) {
@@ -157,6 +234,7 @@ function guess(room, pid, text) {
       const pts = Math.round((100 + 200 * left + (first ? 50 : 0)) / 10) * 10;
       D.found[pid] = pts; D.gained[pid] = pts; D.sc[pid] = (D.sc[pid] || 0) + pts;
       say(D, { k: "ok", pid, name: P.name, t: `${P.name} a trouvé le mot ! +${pts}` });
+      if (D.duel) say(D, { k: "close", to: pid, t: "Vote maintenant pour le dessin qui t'a fait deviner." });
       return null;
     }
     say(D, { k: "msg", pid, name: P.name, t });
@@ -167,14 +245,21 @@ function guess(room, pid, text) {
   return null;
 }
 
-// Un trait du dessin. Seul le dessinateur peut dessiner, pendant son tour. Renvoie l'opération nettoyée à relayer, ou null.
+// Un trait du dessin. Seuls les dessinateurs dessinent, pendant leur tour, chacun sur sa toile.
+// Renvoie l'opération nettoyée à relayer (avec s = numéro de la toile en duel), ou null.
 const clampX = v => Math.max(-20, Math.min(W + 20, Math.round(+v || 0))), clampY = v => Math.max(-20, Math.min(H + 20, Math.round(+v || 0)));
 const color = c => (typeof c === "string" && /^#[0-9a-f]{6}$/i.test(c) ? c : "#1b1b1b");
 function draw(room, pid, op) {
   const D = room.dr;
-  if (!D || D.phase !== "draw" || D.drawer !== pid || !op || typeof op !== "object") return null;
-  const ops = D.ops;
-  D.pts = D.pts || 0;
+  if (!D || D.phase !== "draw" || !op || typeof op !== "object") return null;
+  const side = D.drawers.indexOf(pid);
+  if (side < 0) return null;
+  const out = draw1(D.cv[side], op);
+  if (out && D.duel) out.s = side;
+  return out;
+}
+function draw1(C, op) {
+  const ops = C.ops, D = C;
   if (op.t === "b") {
     if (D.pts > MAX_POINTS || ops.length > 3000) return null;
     const s = { t: "s", c: color(op.c), w: Math.max(1, Math.min(60, Math.round(+op.w || 6))), p: [clampX(op.p && op.p[0]), clampY(op.p && op.p[1])] };
@@ -196,7 +281,7 @@ function draw(room, pid, op) {
     return f;
   }
   if (op.t === "u") { ops.pop(); return { t: "u" }; }
-  if (op.t === "x") { D.ops = []; D.pts = 0; return { t: "x" }; }
+  if (op.t === "x") { C.ops = []; C.pts = 0; return { t: "x" }; }
   return null;
 }
 
@@ -204,20 +289,34 @@ function view(room, pid) {
   const o = defaults(room), D = room.dr;
   if (!D) return { phase: "lobby", opt: o, cats: WORDS.CATS, catCount: Object.fromEntries(WORDS.CATS.map(c => [c, WORDS.filter(w => w[1] === c).length])) };
   const P = id => room.players.find(p => p.pid === id) || {};
-  const knows = pid === D.drawer || D.found[pid] != null || D.phase === "reveal" || D.phase === "end";
+  const knows = isDrawer(D, pid) || D.found[pid] != null || D.phase === "reveal" || D.phase === "end";
   const w = D.word || "";
   const mask = D.word ? [...w].map((c, i) => (/[\s'-]/.test(c) ? c : knows || D.hints.includes(i) ? c : "_")) : [];
   const chat = D.chat.filter(e => (!e.to || e.to === pid) && (!e.sec || knows || e.pid === pid)).slice(-60)
     .map(e => ({ n: e.n, k: e.k, name: e.name, t: e.t, mine: e.pid === pid, sec: !!e.sec }));
   return {
-    phase: D.phase, id: D.id, tid: D.tid, round: D.round, rounds: D.rounds, drawer: D.drawer, mine: D.drawer === pid,
+    phase: D.phase, id: D.id, tid: D.tid, round: D.round, rounds: D.rounds, drawer: D.drawer, mine: isDrawer(D, pid), chooser: D.drawer === pid,
+    duel: D.duel, drawers: D.drawers, side: D.drawers.indexOf(pid), voted: D.votes[pid] ?? null, nVotes: Object.keys(D.votes).length,
+    result: D.phase === "reveal" || D.phase === "end" ? D.result : null,
     word: knows ? D.word : null, mask, nLetters: letters(w).length, choices: D.phase === "choose" && D.drawer === pid ? D.choices : [],
     left: D.phase === "draw" ? Math.max(0, D.endAt - Date.now()) : D.deadline ? Math.max(0, D.deadline - Date.now()) : 0,
     total: D.phase === "draw" ? D.total : D.phase === "choose" ? CHOOSE_MS : REVEAL_MS,
     found: D.found[pid] != null,
-    players: D.order.map(p => ({ pid: p, name: P(p).name || "?", av: P(p).av, on: !!P(p).on, score: D.sc[p] || 0, found: D.found[p] != null, gained: D.gained[p] || 0 })),
+    players: D.order.map(p => ({ pid: p, name: P(p).name || "?", av: P(p).av, on: !!P(p).on, score: D.sc[p] || 0, found: D.found[p] != null, gained: D.gained[p] || 0, dr: isDrawer(D, p), voted: D.votes[p] != null })),
     chat
   };
 }
 
-module.exports = { newGame, choose, guess, draw, timeout, check, view, setOpt, defaults, MIN_PLAYERS, W, H, ROUNDS, TIMES };
+// Dessins à envoyer à un joueur qui arrive (ou à tous à la fin d'un duel). Pendant un duel,
+// un dessinateur ne voit pas le dessin de son adversaire.
+function opsFor(room, pid) {
+  const D = room.dr;
+  if (!D) return null;
+  const hide = D.duel && (D.phase === "draw" || D.phase === "choose") ? D.drawers.indexOf(pid) : -1;
+  const get = i => (D.cv[i] && (hide < 0 || hide === i) ? D.cv[i].ops : []);
+  return D.duel ? { tid: D.tid, ops: get(0), ops2: get(1) } : { tid: D.tid, ops: get(0) };
+}
+// Pendant un duel : l'adversaire de ce dessinateur (à qui on ne relaie pas ses traits).
+const opponent = (room, pid) => { const D = room.dr; return D && D.duel && D.phase === "draw" && isDrawer(D, pid) ? D.drawers.find(p => p !== pid) : null; };
+
+module.exports = { newGame, vote, opsFor, opponent, canStart, choose, guess, draw, timeout, check, view, setOpt, defaults, MIN_PLAYERS, W, H, ROUNDS, TIMES };

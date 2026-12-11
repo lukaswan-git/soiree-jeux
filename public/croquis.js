@@ -7,11 +7,12 @@ window.CroquisUI = ctx => {
   const COLORS = ["#1b1b1b", "#ffffff", "#8a8a8a", "#e53935", "#fb8c00", "#fdd835", "#43a047", "#1e88e5", "#8e24aa", "#f06292", "#6d4c41", "#26c6da"];
   const SIZES = [4, 10, 18, 32];
   let color = COLORS[0], size = 1, tool = "pen";
-  let tid = null, ops = [];          // dessin du tour en cours (mêmes opérations que le serveur)
+  let tid = null, L = [[], []];      // dessins du tour en cours, une liste d'opérations par toile (2 toiles en duel)
   let drawing = false, buf = [], flushT = 0, lastChat = 0;
 
   // ---------- Dessin sur la toile ----------
-  const cv = () => document.getElementById("drcv");
+  const cv = i => document.getElementById(i ? "drcv2" : "drcv");
+  const mySide = () => { const s = S(), g = s && s.game; return g && g.side > 0 ? 1 : 0; };
   function strokeSeg(c, s, from) {
     const p = s.p;
     c.strokeStyle = c.fillStyle = s.c; c.lineWidth = s.w; c.lineCap = "round"; c.lineJoin = "round";
@@ -45,31 +46,31 @@ window.CroquisUI = ctx => {
     }
     c.putImageData(img, 0, 0);
   }
-  function redraw() {
-    const el = cv(); if (!el) return;
-    const c = el.getContext("2d", { willReadFrequently: true });
+  function redraw(i = 0) {
+    const el = cv(i); if (!el) return;
+    const c = el.getContext("2d", { willReadFrequently: true }), ops = L[i];
     c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
     for (const o of ops) o.t === "f" ? flood(c, o.p[0], o.p[1], o.c) : strokeSeg(c, o, 0);
     el._tid = tid; el._n = ops.length;
   }
-  // Applique une opération (reçue ou faite par moi) au dessin local.
+  // Applique une opération (reçue ou faite par moi) au dessin local, sur la toile o.s (0 par défaut).
   function apply(o) {
-    const el = cv(), c = el && el.getContext("2d", { willReadFrequently: true });
+    const i = o.s ? 1 : 0, ops = L[i], el = cv(i), c = el && el.getContext("2d", { willReadFrequently: true });
     if (o.t === "b") { const s = { t: "s", c: o.c, w: o.w, p: o.p.slice() }; ops.push(s); if (c) strokeSeg(c, s, 0); }
     else if (o.t === "m") { const s = ops[ops.length - 1]; if (!s || s.t !== "s") return; const from = s.p.length; s.p.push(...o.p); if (c) strokeSeg(c, s, from); }
     else if (o.t === "f") { ops.push({ t: "f", c: o.c, p: o.p }); if (c) flood(c, o.p[0], o.p[1], o.c); }
-    else if (o.t === "u") { ops.pop(); redraw(); }
-    else if (o.t === "x") { ops = []; redraw(); }
+    else if (o.t === "u") { ops.pop(); redraw(i); }
+    else if (o.t === "x") { L[i] = []; redraw(i); }
   }
-  function onOps(d) { tid = d.tid; ops = Array.isArray(d.ops) ? d.ops : []; redraw(); }
+  function onOps(d) { if (!d) return; tid = d.tid; L = [Array.isArray(d.ops) ? d.ops : [], Array.isArray(d.ops2) ? d.ops2 : []]; redraw(0); redraw(1); }
   function onOp(o) { if (o.tid !== tid) return; apply(o); }
 
   const canDraw = () => { const s = S(); return s && s.kind === "dr" && s.game && s.game.phase === "draw" && s.game.mine; };
-  const pos = e => { const r = cv().getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * W), Math.round((e.clientY - r.top) / r.height * H)]; };
+  const pos = e => { const r = cv(mySide()).getBoundingClientRect(); return [Math.round((e.clientX - r.left) / r.width * W), Math.round((e.clientY - r.top) / r.height * H)]; };
   function flush() { clearTimeout(flushT); flushT = 0; if (buf.length) { ctx.send("dr:op", { t: "m", p: buf }); buf = []; } }
-  function local(o) { apply(o); ctx.send("dr:op", o); }
+  function local(o) { apply(Object.assign({ s: mySide() }, o)); ctx.send("dr:op", o); }
   document.addEventListener("pointerdown", e => {
-    if (e.target.id !== "drcv" || !canDraw() || e.button > 0) return;
+    if (!canDraw() || e.target !== cv(mySide()) || e.button > 0) return;
     e.preventDefault();
     const p = pos(e);
     if (tool === "fill") { if (p[0] >= 0 && p[1] >= 0 && p[0] < W && p[1] < H) local({ t: "f", c: color, p }); return; }
@@ -78,11 +79,11 @@ window.CroquisUI = ctx => {
   });
   document.addEventListener("pointermove", e => {
     if (!drawing || !canDraw()) return;
-    const p = pos(e), s = ops[ops.length - 1];
+    const p = pos(e), ops = L[mySide()], s = ops[ops.length - 1];
     if (!s || s.t !== "s") return;
     const lx = s.p[s.p.length - 2], ly = s.p[s.p.length - 1];
     if (Math.hypot(p[0] - lx, p[1] - ly) < 2) return;
-    apply({ t: "m", p });
+    apply({ t: "m", p, s: mySide() });
     buf.push(p[0], p[1]);
     if (!flushT) flushT = setTimeout(flush, 40);
   });
@@ -91,7 +92,7 @@ window.CroquisUI = ctx => {
   document.addEventListener("pointercancel", stop);
   document.addEventListener("keydown", e => {
     if (!canDraw() || /INPUT|TEXTAREA/.test(document.activeElement.tagName)) return;
-    if ((e.ctrlKey || e.metaKey) && (e.key === "z" || e.key === "Z")) { e.preventDefault(); if (ops.length) local({ t: "u" }); }
+    if ((e.ctrlKey || e.metaKey) && (e.key === "z" || e.key === "Z")) { e.preventDefault(); if (L[mySide()].length) local({ t: "u" }); }
   });
 
   // ---------- Affichage ----------
@@ -114,21 +115,28 @@ window.CroquisUI = ctx => {
   }
   function wordBlock(g, s) {
     const dn = (g.players.find(p => p.pid === g.drawer) || {}).name || "?";
-    if (g.phase === "choose") return `<div class="drword"><span class="lbl">${g.mine ? "À TOI DE DESSINER" : "NOUVEAU TOUR"}</span><span class="w">${g.mine ? "Choisis ton mot" : esc(dn) + " choisit…"}</span></div>`;
+    if (g.phase === "choose") return `<div class="drword"><span class="lbl">${g.mine ? (g.duel ? "TON DUEL" : "À TOI DE DESSINER") : g.duel ? "NOUVEAU DUEL" : "NOUVEAU TOUR"}</span><span class="w">${g.chooser ? "Choisis ton mot" : esc(dn) + " choisit…"}</span></div>`;
     if (g.phase === "end") return `<div class="drword"><span class="lbl">PARTIE TERMINÉE</span><span class="w">Classement</span></div>`;
-    if (g.mine && g.phase === "draw") return `<div class="drword"><span class="lbl">TU DESSINES</span><span class="w">${esc(g.word)}</span></div>`;
+    if (g.mine && g.phase === "draw") return `<div class="drword"><span class="lbl">${g.duel ? "TU DESSINES (MÊME MOT QUE TON ADVERSAIRE)" : "TU DESSINES"}</span><span class="w">${esc(g.word)}</span></div>`;
     const lbl = g.phase === "reveal" ? "LE MOT ÉTAIT" : g.found ? "TROUVÉ !" : `DEVINE LE MOT · ${g.nLetters} LETTRES`;
     return `<div class="drword ${g.found ? "ok" : ""}"><span class="lbl">${lbl}</span><span class="drmask">${g.mask.map(c => c === " " ? '<span class="sp"></span>' : /['-]/.test(c) ? `<span class="pu">${esc(c)}</span>` : `<span class="l ${c === "_" ? "" : "on"}">${c === "_" ? "" : esc(c)}</span>`).join("")}</span></div>`;
   }
   function players(g, s) {
     const rank = [...g.players].sort((a, b) => b.score - a.score), pos = p => rank.indexOf(p) + 1;
     return rank.map(p => {
-      const dr = p.pid === g.drawer && g.phase !== "end", tag = dr ? '<span class="tag" title="Dessine">✏️</span>' : p.found ? `<span class="tag g">+${p.gained}</span>` : g.phase === "reveal" && p.gained ? `<span class="tag g">+${p.gained}</span>` : "";
+      const dr = (p.dr || p.pid === g.drawer) && g.phase !== "end", tag = dr ? '<span class="tag" title="Dessine">✏️</span>' : p.found ? `<span class="tag g">+${p.gained}</span>` : g.phase === "reveal" && p.gained ? `<span class="tag g">+${p.gained}</span>` : "";
       return `<div class="drpl ${dr ? "dr" : ""} ${p.found ? "ok" : ""} ${p.on ? "" : "off"}"><span class="rk">#${pos(p)}</span>${av(p.av, 38)}<span class="who"><b>${esc(p.name)}${p.pid === s.me ? " <small>(toi)</small>" : ""}</b><span>${p.score} pts</span></span>${dr && g.phase === "reveal" && p.gained ? `<span class="tag g">+${p.gained}</span>` : tag}</div>`;
     }).join("");
   }
   function overlay(g, s) {
     const dp = g.players.find(p => p.pid === g.drawer) || {};
+    if (g.phase === "choose" && g.duel) {
+      const [a, b] = g.drawers.map(id => g.players.find(p => p.pid === id) || {});
+      const vs = `<div class="drvs">${av(a.av, 72)}<b>VS</b>${av(b.av, 72)}</div><h3>${esc(a.name || "?")} contre ${esc(b.name || "?")}</h3>`;
+      return g.chooser
+        ? `<div class="drover">${vs}<p class="mut">Choisis le mot que vous allez dessiner tous les deux :</p><div class="row" style="justify-content:center">${g.choices.map((w, i) => `<button class="btn" data-act="drpick" data-i="${i}">${esc(w)}</button>`).join("")}</div></div>`
+        : `<div class="drover">${vs}<span class="mut small">${esc(dp.name || "?")} choisit le mot…${g.mine ? "" : " Prépare-toi à deviner et à voter !"}</span></div>`;
+    }
     if (g.phase === "choose") return g.mine
       ? `<div class="drover"><h3>Choisis le mot à dessiner</h3><div class="row" style="justify-content:center">${g.choices.map((w, i) => `<button class="btn" data-act="drpick" data-i="${i}">${esc(w)}</button>`).join("")}</div><span class="mut small">Sinon un mot est choisi au hasard à la fin du chrono.</span></div>`
       : `<div class="drover">${av(dp.av, 72)}<h3>${esc(dp.name || "?")} choisit un mot…</h3><span class="mut small">Prépare-toi à deviner !</span></div>`;
@@ -153,16 +161,58 @@ window.CroquisUI = ctx => {
     const g = s.game, o = g.opt, n = s.players.filter(p => p.on).length, h = s.isHost;
     const chips = (k, list, cur, f) => list.map(v => `<button class="thchip ${v === cur ? "on" : ""}" data-act="dropt" data-k="${k}" data-v="${v}" aria-pressed="${v === cur}" ${h ? "" : "disabled"}>${f(v)}</button>`).join("");
     const on = new Set(o.cats), words = o.cats.reduce((t, c) => t + (g.catCount[c] || 0), 0);
-    return ctx.lobbyTop(s, "Wajin Croquis") + `<div class="opts">
-      <div class="drlopt"><b>Manches</b><div class="thchips">${chips("rounds", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], o.rounds, v => v)}</div><span class="small mut">Chacun dessine une fois par manche : ${o.rounds} manche${o.rounds > 1 ? "s" : ""} = ${o.rounds} dessin${o.rounds > 1 ? "s" : ""} par joueur.</span></div>
+    const duel = o.mode === "duel", duelErr = n < 4 ? "Le mode duel demande au moins 4 joueurs." : n % 2 ? "Le mode duel demande un nombre pair de joueurs." : "";
+    const modeRow = `<div class="drlopt"><b>Mode de jeu</b><div class="thchips">${[["classic", "Classique"], ["duel", "Duel"]].map(([v, t]) => `<button class="thchip ${o.mode === v ? "on" : ""}" data-act="drmode" data-v="${v}" aria-pressed="${o.mode === v}" ${h ? "" : "disabled"}>${t}</button>`).join("")}</div>
+      <span class="small mut">${duel ? "Deux joueurs dessinent le même mot en même temps. Ceux qui trouvent votent pour le dessin qui les a fait deviner : le gagnant du duel remporte les points. Nombre pair de joueurs, 4 au moins." : "Un joueur dessine, les autres devinent."}</span></div>`;
+    const rounds = duel
+      ? `<div class="drlopt"><b>Duels</b><span class="small mut">Tout le monde affronte tout le monde une fois${n >= 4 && !(n % 2) ? ` : avec ${n} joueurs, ${n - 1} manches de ${n / 2} duels, soit ${n * (n - 1) / 2} duels en tout.` : "."}</span></div>`
+      : `<div class="drlopt"><b>Manches</b><div class="thchips">${chips("rounds", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], o.rounds, v => v)}</div><span class="small mut">Chacun dessine une fois par manche : ${o.rounds} manche${o.rounds > 1 ? "s" : ""} = ${o.rounds} dessin${o.rounds > 1 ? "s" : ""} par joueur.</span></div>`;
+    const bad = duel ? duelErr : n < 2 ? "Il faut au moins 2 joueurs." : "";
+    return ctx.lobbyTop(s, "Wajin Croquis") + `<div class="opts">${modeRow}${rounds}
       <div class="drlopt"><b>Temps pour dessiner</b><div class="thchips">${chips("time", [60, 80, 100, 120], o.time, v => v + " s")}</div></div>
       <div class="themes"><div class="thhead"><b>Thèmes des mots</b><span class="small mut">${o.cats.length} thème${o.cats.length > 1 ? "s" : ""} · ${words} mots</span></div>
       <div class="thchips">${g.cats.map(c => `<button class="thchip ${on.has(c) ? "on" : ""}" data-act="drcat" data-c="${esc(c)}" aria-pressed="${on.has(c)}" ${h ? "" : "disabled"}>${esc(c)} <small>${g.catCount[c]}</small></button>`).join("")}</div></div></div>` +
-      (h ? `<button class="btn" data-act="ostart" ${n < 2 ? "disabled" : ""}>Lancer la partie</button>${n < 2 ? '<p class="small mut">Il faut au moins 2 joueurs.</p>' : ""}` : `<p class="note">En attente que l'hôte lance la partie…</p>`);
+      (h ? `<button class="btn" data-act="ostart" ${bad ? "disabled" : ""}>Lancer la partie</button>${bad ? `<p class="small mut">${bad}</p>` : ""}` : `<p class="note">En attente que l'hôte lance la partie…</p>`);
+  }
+  // Mode duel : deux toiles côte à côte, le nom des dessinateurs au-dessus, le vote dessous.
+  function duelMid(g, s) {
+    const P = id => g.players.find(p => p.pid === id) || {}, r = g.result, showRes = r && g.phase === "reveal";
+    const col = i => {
+      const p = P(g.drawers[i]), me = g.side === i, hid = g.mine && !me && g.phase === "draw";
+      const head = `<div class="drdn ${showRes && r.win === i ? "win" : ""}">${av(p.av, 30)}<b>${esc(p.name || "?")}${me ? " <small>(toi)</small>" : ""}</b>${showRes ? `<span class="tag">${r.v[i]} vote${r.v[i] > 1 ? "s" : ""}</span>${p.gained ? `<span class="tag g">+${p.gained}</span>` : ""}${r.win === i ? '<span class="crown" title="Gagne le duel">👑</span>' : ""}` : ""}</div>`;
+      let foot = "";
+      if (g.phase === "draw" && !g.mine && g.found) foot = g.voted == null
+        ? `<button class="btn drvote" data-act="drvote" data-s="${i}">C'est lui qui m'a fait deviner</button>`
+        : g.voted === i ? `<span class="drvoted">Ton vote ✓</span>` : `<span class="drvoted off">&nbsp;</span>`;
+      return `<div class="drcol ${g.voted === i ? "voted" : ""}">${head}<div class="drcanvas ${me && g.phase === "draw" ? "can t-" + tool : ""}"><canvas id="${i ? "drcv2" : "drcv"}" width="${W}" height="${H}"></canvas>${hid ? `<div class="drover hid">${av(p.av, 56)}<h3>Dessin caché</h3><span class="mut small">Tu verras le dessin de ${esc(p.name || "?")} à la fin du duel.</span></div>` : ""}</div>${foot}</div>`;
+    };
+    const ov = g.phase === "choose" || g.phase === "end" ? `<div class="drduelov">${overlay(g, s)}</div>` : "";
+    return `<div class="drduel">${col(0)}${col(1)}${ov}</div>`;
+  }
+  function duelHelp(g) {
+    if (g.phase === "draw") {
+      if (g.mine) return "";
+      if (!g.found) return "Tape ta réponse dans le chat. Dès que tu trouves, vote pour le dessin qui t'a fait deviner.";
+      return g.voted == null ? "Bravo ! Clique sous le dessin qui t'a fait deviner." : `Vote enregistré (${g.nVotes} vote${g.nVotes > 1 ? "s" : ""} pour l'instant). Les résultats arrivent à la fin du duel.`;
+    }
+    if (g.phase === "reveal" && g.result) {
+      const r = g.result, P = id => (g.players.find(p => p.pid === id) || {}).name || "?";
+      if (!r.pot) return "Aucun vote : personne ne gagne ce duel.";
+      return r.win >= 0 ? `<b>${esc(P(g.drawers[r.win]))}</b> gagne le duel ${r.v[r.win]} à ${r.v[1 - r.win]} et remporte ${r.pot} points !` : `Égalité ${r.v[0]} partout : les deux dessinateurs se partagent les ${r.pot} points.`;
+    }
+    return "&nbsp;";
   }
   function game(s) {
     const g = s.game;
     if (g.phase === "lobby") return lobby(s);
+    if (g.duel) {
+      const help = duelHelp(g);
+      return `<div class="drgame duel"><div class="drtop"><div class="row"><span class="wkt-title">WAJIN CROQUIS</span><span class="badge">Duel · manche ${Math.min(g.round, g.rounds)} / ${g.rounds}</span></div>${wordBlock(g, s)}
+        <div class="row" style="justify-content:flex-end"><span class="badge">Partie ${esc(s.code)}</span><button class="drtb drfull" data-act="drfull" title="${document.fullscreenElement ? "Quitter le plein écran" : "Plein écran"}" aria-label="Plein écran">${svg(document.fullscreenElement ? "unfull" : "full")}</button>${g.phase === "draw" || g.phase === "choose" ? ctx.timerHTML() : ""}</div></div>
+        <div class="drgrid"><div class="drside">${players(g, s)}</div>
+        <div class="drmid">${duelMid(g, s)}${g.phase === "draw" && g.mine ? toolbar() : `<p class="mut small drhelp ${g.phase === "reveal" && g.result && g.result.pot ? "drres" : ""}">${help}</p>`}</div>
+        ${chat(g)}</div></div>`;
+    }
     const tools = g.phase === "draw" && g.mine ? toolbar() : `<p class="mut small drhelp">${g.phase === "draw" ? (g.found ? "Bien joué ! Attends que les autres trouvent." : "Tape ta réponse dans le chat à droite. Plus tu trouves vite, plus tu marques de points.") : "&nbsp;"}</p>`;
     return `<div class="drgame"><div class="drtop"><div class="row"><span class="wkt-title">WAJIN CROQUIS</span><span class="badge">Manche ${Math.min(g.round, g.rounds)} / ${g.rounds}</span></div>${wordBlock(g, s)}
       <div class="row" style="justify-content:flex-end"><span class="badge">Partie ${esc(s.code)}</span><button class="drtb drfull" data-act="drfull" title="${document.fullscreenElement ? "Quitter le plein écran" : "Plein écran"}" aria-label="Plein écran">${svg(document.fullscreenElement ? "unfull" : "full")}</button>${g.phase === "draw" || g.phase === "choose" ? ctx.timerHTML() : ""}</div></div>
@@ -172,29 +222,31 @@ window.CroquisUI = ctx => {
   }
   // Après chaque mise à jour de l'écran : toile redessinée si elle vient d'être recréée, chat descendu en bas.
   function after() {
-    const s = S(), el = cv();
-    if (s && s.game && s.game.tid && s.game.tid !== tid) { tid = s.game.tid; ops = []; }
-    if (el && (el._tid !== tid || el._n == null)) redraw();
+    const s = S();
+    if (s && s.game && s.game.tid && s.game.tid !== tid) { tid = s.game.tid; L = [[], []]; }
+    for (const i of [0, 1]) { const el = cv(i); if (el && (el._tid !== tid || el._n == null)) redraw(i); }
     const log = document.getElementById("drlog"), last = s && s.game && s.game.chat && s.game.chat.length ? s.game.chat[s.game.chat.length - 1].n : 0;
     if (log && (last !== lastChat || !log._init)) { log.scrollTop = log.scrollHeight; log._init = 1; lastChat = last; }
   }
   function onState(s) {
     const g = s.game;
-    if (g && g.tid && g.tid !== tid) { tid = g.tid; ops = []; drawing = false; buf = []; }
+    if (g && g.tid && g.tid !== tid) { tid = g.tid; L = [[], []]; drawing = false; buf = []; }
   }
   function click(act, b) {
     const s = S(), g = s && s.game;
     if (act === "drcol") { color = b.dataset.c; if (tool === "eraser") tool = "pen"; ctx.paint(); return true; }
     if (act === "drsize") { size = +b.dataset.i; ctx.paint(); return true; }
     if (act === "drtool") { tool = b.dataset.k; ctx.paint(); return true; }
-    if (act === "drundo") { if (canDraw() && ops.length) local({ t: "u" }); return true; }
-    if (act === "drclear") { if (canDraw() && ops.length) local({ t: "x" }); return true; }
+    if (act === "drundo") { if (canDraw() && L[mySide()].length) local({ t: "u" }); return true; }
+    if (act === "drclear") { if (canDraw() && L[mySide()].length) local({ t: "x" }); return true; }
+    if (act === "drvote") { ctx.send("dr:vote", +b.dataset.s); return true; }
     if (act === "drfull") {
       // Vrai plein écran du navigateur (barres et onglets cachés). Échap pour en sortir.
       try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) {}
       return true;
     }
     if (act === "drpick") { ctx.send("dr:choose", +b.dataset.i); return true; }
+    if (act === "drmode") { ctx.send("dr:opt", { mode: b.dataset.v }); return true; }
     if (act === "dropt") { ctx.send("dr:opt", { [b.dataset.k]: +b.dataset.v }); return true; }
     if (act === "drcat" && g && g.opt) {
       const c = b.dataset.c, cur = new Set(g.opt.cats);

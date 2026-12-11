@@ -98,6 +98,8 @@ function broadcast(room) {
     return;
   }
   if (room.kind === "dr") {
+    // Fin d'un duel : tout le monde reçoit les deux dessins (les dessinateurs ne voyaient que le leur).
+    if (room.dr && room.dr.flushOps) { room.dr.flushOps = false; io.to(room.code).emit("dr:ops", croquis.opsFor(room, null)); }
     for (const p of room.players) {
       if (!p.on || !p.sid) continue;
       io.to(p.sid).emit("state", { kind: "dr", code: room.code, me: p.pid, isHost: p.pid === room.host, players, game: croquis.view(room, p.pid) });
@@ -148,7 +150,7 @@ io.on("connection", socket => {
     room = r; me = p; socket.join(r.code);
     socket.emit("music", music.view(r));
     // Wajin Croquis : le dessin en cours, pour qui arrive ou recharge la page.
-    if (r.kind === "dr" && r.dr) socket.emit("dr:ops", { tid: r.dr.tid, ops: r.dr.ops || [] });
+    if (r.kind === "dr" && r.dr) socket.emit("dr:ops", croquis.opsFor(r, pid));
     return null;
   }
 
@@ -181,7 +183,7 @@ io.on("connection", socket => {
     if (room.kind === "wk") { if (!wajin.newGame(room)) return `Il faut au moins ${wajin.MIN_PLAYERS} joueurs.`; }
     else if (room.kind === "bk") { if (!bloks.newGame(room)) return "Il faut exactement 2 ou 4 joueurs."; }
     else if (room.kind === "uno") { if (!uno.newGame(room)) return `Il faut au moins ${uno.MIN_PLAYERS} joueurs.`; }
-    else if (room.kind === "dr") { if (!croquis.newGame(room)) return `Il faut au moins ${croquis.MIN_PLAYERS} joueurs.`; }
+    else if (room.kind === "dr") { const err = croquis.newGame(room); if (err) return err; }
     else imposteur.start(room);
   }));
   socket.on("lobby", hostOnly(() => { room.g = null; room.wk = null; room.bk = null; room.uno = null; room.dr = null; clearTimeout(room.wkT); if (room.turn) { clearTimeout(room.turn.t); room.turn = null; } }));
@@ -211,7 +213,16 @@ io.on("connection", socket => {
   socket.on("dr:op", op => {
     if (!room || !me || room.kind !== "dr" || !room.dr) return;
     const out = croquis.draw(room, me.pid, op);
-    if (out) socket.to(room.code).emit("dr:op", Object.assign({ tid: room.dr.tid }, out));
+    if (!out) return;
+    // Duel : l'adversaire ne voit pas les traits de l'autre avant la fin du duel.
+    const opp = croquis.opponent(room, me.pid), os = opp && (room.players.find(p => p.pid === opp) || {}).sid;
+    (os ? socket.to(room.code).except(os) : socket.to(room.code)).emit("dr:op", Object.assign({ tid: room.dr.tid }, out));
+  });
+  socket.on("dr:vote", (side, ack) => {
+    if (!room || !me || room.kind !== "dr" || !room.dr) return;
+    const err = croquis.vote(room, me.pid, +side);
+    if (typeof ack === "function") ack({ error: err });
+    if (!err) broadcast(room);
   });
   // Wajin Uno
   socket.on("uno:opt", hostOnly(d => { if (room.kind === "uno" && !room.uno && d && uno.OPTS.includes(d.key)) room.unoOpt[d.key] = !!d.on; }));

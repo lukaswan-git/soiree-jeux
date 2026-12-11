@@ -151,19 +151,20 @@ window.MeningesUI = ctx => {
   }
 
   // ---------- Colonnes ----------
-  function path(g) {
-    return g.steps.map((k, i) => `<div class="mnnode ${i < g.i || g.phase === "end" ? "done" : i === g.i ? "cur" : ""}"><span class="dot">${i < g.i || g.phase === "end" ? "✓" : em(T[k][0])}</span><span class="lb"><b>${i === g.n - 1 ? "Finale ×2" : "Étape " + (i + 1)}</b>${T[k][1]}</span></div>`).join('<i class="mnlink"></i>');
+  // Pastilles des épreuves en haut (la finale est une étoile).
+  function steps(g) {
+    return `<div class="mnsteps">${g.steps.map((k, i) => `<i class="${i < g.i || g.phase === "end" ? "done" : i === g.i ? "cur" : ""} ${i === g.n - 1 ? "fin" : ""}" title="${i === g.n - 1 ? "Finale (points doublés)" : "Étape " + (i + 1)} : ${esc(T[k][1])}">${i === g.n - 1 ? "★" : i + 1}</i>`).join("")}</div>`;
   }
-  function rank(g, s) {
-    const typed = ["enigme", "images", "film", "floue"].includes(g.type), open = g.phase === "reveal" || g.phase === "end";
+  // Joueurs à gauche, du premier au dernier, avec où ils en sont dans l'épreuve.
+  function players(g, s) {
+    const typed = ["enigme", "images", "film", "floue"].includes(g.type);
     return [...g.players].sort((a, b) => b.score - a.score).map((p, i) => {
-      let tag = "";
-      if (g.phase === "play" && p.done) tag = typed ? `<span class="tag g">trouvé</span>` : `<span class="tag d">a répondu</span>`;
-      if (g.phase === "reveal" && p.gained) tag = `<span class="tag g">+${p.gained}</span>`;
-      return `<div class="mnrk ${(g.phase === "play" && p.done && typed) || (g.phase === "reveal" && p.gained) ? "ok" : ""} ${p.on ? "" : "off"}"><span class="n">${i + 1}</span>${av(p.av, 30)}<span class="nm">${esc(p.name)}${p.pid === s.me ? " <small>(toi)</small>" : ""}</span>${tag}<span class="pts">${p.score}</span></div>`;
+      let tag = "", ok = false;
+      if (g.phase === "play") tag = p.done ? (typed ? (ok = true, `<span class="tag g">trouvé</span>`) : `<span class="tag d">a répondu</span>`) : `<span class="tag">cherche…</span>`;
+      if (g.phase === "reveal") tag = p.gained ? (ok = true, `<span class="tag g">+${p.gained}</span>`) : `<span class="tag">0</span>`;
+      return `<div class="mnpl ${ok ? "ok" : ""} ${p.on ? "" : "off"} ${p.pid === s.me ? "me" : ""}" ${p.pid === s.me ? 'title="C\'est toi"' : ""}><span class="rk">#${i + 1}</span>${av(p.av, 40)}<span class="who"><b>${esc(p.name)}</b><span>${p.score} pts</span></span>${tag}</div>`;
     }).join("");
   }
-  const feed = g => g.feed.map(f => `<div class="${f.k}">${esc(f.t)}</div>`).join("");
 
   function lobby(s) {
     const g = s.game, o = g.opt, h = s.isHost, on = new Set(o.types);
@@ -183,11 +184,10 @@ window.MeningesUI = ctx => {
     else if (g.phase === "reveal") mid = reveal(g, s);
     else mid = BODY[g.type](g);
     const full = !!document.fullscreenElement;
-    return `<div class="mngame"><div class="mntop"><div class="row"><span class="wkt-title">WAJIN MÉNINGES</span><span class="badge">Partie ${esc(s.code)}</span></div>
-      <div class="row" style="justify-content:flex-end"><button class="drtb drfull" data-act="mnfull" title="${full ? "Quitter le plein écran" : "Plein écran"}" aria-label="Plein écran"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${full ? '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>' : '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'}</svg></button>${g.phase === "play" ? ctx.timerHTML() : ""}</div></div>
-      <div class="mngrid"><div class="mnpath">${path(g)}</div>
-      <div class="mnmid"><div class="mnpz ${g.phase} t-${g.type || ""}">${mid}</div></div>
-      <div class="mnright"><span class="lbl">CLASSEMENT</span><div class="mnrank">${rank(g, s)}</div><div class="mnfeed" id="mnfeed">${feed(g)}</div></div></div></div>`;
+    return `<div class="mngame"><div class="mntop"><div class="row"><span class="wkt-title">WAJIN MÉNINGES</span><span class="badge">${g.phase === "end" ? "Partie terminée" : `Épreuve ${g.i + 1} / ${g.n}`}</span></div>${steps(g)}
+      <div class="row" style="justify-content:flex-end"><span class="badge">Partie ${esc(s.code)}</span><button class="drtb drfull" data-act="mnfull" title="${full ? "Quitter le plein écran" : "Plein écran"}" aria-label="Plein écran"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${full ? '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>' : '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'}</svg></button>${g.phase === "play" ? ctx.timerHTML() : ""}</div></div>
+      <div class="mngrid"><div class="mnside">${players(g, s)}<p class="mut small mnsidehelp">Personne ne voit la réponse des autres. Plus tu trouves vite, plus tu marques.</p></div>
+      <div class="mnmid"><div class="mnpz ${g.phase} t-${g.type || ""}">${mid}</div></div></div></div>`;
   }
 
   // ---------- Actions ----------
@@ -285,7 +285,6 @@ window.MeningesUI = ctx => {
     if (g.type === "plusmoins" && g.me && g.me.v != null && val == null) { val = g.me.v; valSent = val; }
   }
   function after() {
-    const f = document.getElementById("mnfeed"); if (f) f.scrollTop = f.scrollHeight;
     const img = document.querySelector(".mnblur:not(.sm) img"); if (img) img.style.filter = `blur(${blurPx()}px)`;
     const s = S(), g = s && s.game;
     if (g && g.phase === "reveal") document.querySelectorAll("[data-timertxt]").forEach(x => { x.textContent = Math.max(0, Math.ceil((base.dl - Date.now()) / 1000)); });

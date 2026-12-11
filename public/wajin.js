@@ -379,43 +379,19 @@ window.WajinUI = ctx => {
   }
   // Taille des cartes du pli et rayon de l'étoile, calés sur la hauteur de l'écran.
   const starCW = () => Math.round(Math.max(60, Math.min(innerHeight * .125, 120)));
-  // Disposition de l'étoile : on écarte les cartes jusqu'à ce qu'aucune n'en chevauche une autre (test des rectangles tournés),
-  // puis on réduit le tout si l'étoile ne tient pas sur la table. Calculé pour toutes les places, pour rester stable pendant le pli.
-  const starCache = {};
-  function starLayout(phis) {
-    const key = phis.join(",") + "|" + innerWidth + "x" + innerHeight;
-    if (starCache[key]) return starCache[key];
-    const rect = (x, y, deg) => { const a = deg * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a), w = .5 + .025, h = .75 + .025; return [[-w, -h], [w, -h], [w, h], [-w, h]].map(([u, v]) => [x + u * c - v * sn, y + u * sn + v * c]); };
-    const sep = (A, B) => { for (const P of [A, B]) for (let i = 0; i < 4; i++) { const [x1, y1] = P[i], [x2, y2] = P[(i + 1) % 4], nx = y1 - y2, ny = x2 - x1; const pa = A.map(([x, y]) => x * nx + y * ny), pb = B.map(([x, y]) => x * nx + y * ny); if (Math.max(...pa) < Math.min(...pb) || Math.max(...pb) < Math.min(...pa)) return true; } return false; };
-    // Unité = largeur d'une carte ; les cartes sont droites face à l'écran, sur une ellipse plus large que haute (table vue de biais).
-    // Pour chaque largeur d'ellipse, on cherche le plus petit écartement sans chevauchement, puis la plus grande carte qui tient :
-    // on garde la largeur qui donne les plus grandes cartes (juste un petit espace entre elles).
-    const availY = (innerHeight - 110) * .32, availX = innerWidth * .28;
-    let best = null;
-    for (let st = 1.2; st <= 2.81; st += .1) {
-      let k = .5, R = [];
-      for (; k < 6; k += .02) {
-        R = phis.map(phi => { const a = phi * Math.PI / 180; return rect(Math.cos(a) * k * st, Math.sin(a) * k, phi - 90); });
-        let ok = true; for (let i = 0; i < R.length && ok; i++) for (let j = i + 1; j < R.length; j++) if (!sep(R[i], R[j])) { ok = false; break; }
-        if (ok) break;
-      }
-      const ext = R.flat(), hy = Math.max(...ext.map(p => Math.abs(p[1]))), hx = Math.max(...ext.map(p => Math.abs(p[0])));
-      const cw = Math.min(innerHeight * .22, availY / hy, availX / hx);
-      if (!best || cw > best.cw + .5) best = { cw, k, st };
-    }
-    const CW = Math.round(Math.max(48, best.cw));
-    return (starCache[key] = { CW, kx: best.k * best.st * CW, ky: best.k * CW });
-  }
+  // Cartes du pli en rangée au centre, dans l'ordre où elles ont été jouées, le nom du joueur sous chacune.
+  // Chaque carte arrive depuis la place de son joueur. Taille : la rangée complète (une carte par joueur) tient sur la table.
   function starHTML(s) {
-    const g = s.game, { cards, win } = trickState(s, true);
-    const { CW, kx, ky } = starLayout(g.players.map(p => phiOf(s, p.pid)));
-    const at = (pid, i, cls, inner, tip) => {
-      const phi = phiOf(s, pid), a = phi * Math.PI / 180, x = Math.cos(a) * kx, y = Math.sin(a) * ky;
-      return `<div class="wkpsc ${cls}" data-pid="${esc(pid)}" style="--x:${x.toFixed(1)}px;--y:${y.toFixed(1)}px;--r:${(phi - 90).toFixed(1)}deg;z-index:${i + 1}"><div class="wkprot">${inner}</div>${tip || ""}</div>`;
+    const g = s.game, { cards, win } = trickState(s, true), N = g.players.length;
+    const CW = Math.round(Math.max(56, Math.min(innerHeight * .2, innerWidth * .56 / (N + (N - 1) * .1)))), step = CW * 1.1;
+    const at = (pid, i, cls, inner, tip, label) => {
+      const phi = phiOf(s, pid), a = phi * Math.PI / 180, x = (i - (N - 1) / 2) * step;
+      return `<div class="wkpsc ${cls}" data-pid="${esc(pid)}" style="--x:${x.toFixed(1)}px;--y:0px;--fx:${(Math.cos(a) * innerWidth * .3).toFixed(0)}px;--fy:${(Math.sin(a) * innerHeight * .3).toFixed(0)}px;z-index:${i + 1}"><div class="wkprot">${inner}</div>${tip || ""}<span class="wkpname">${label}</span></div>`;
     };
-    const out = cards.map((e, i) => at(e.pid, i, e.pid === win ? "win" : "", cardHTML(e.c, { w: CW, as: e.as, v: e.v }), tipHTML(e.c)));
-    // Place vide à l'endroit du joueur qui doit jouer.
-    if (g.phase === "play" && g.turn && (g.trick.length || !g.lastTrick)) out.push(at(g.turn, 20, "ghost", `<div class="wkpghost" style="--w:${CW}px"></div>`, `<span class="wkpgname">${esc(g.turn === s.me ? "À toi" : nameOf(s, g.turn))}</span>`));
+    const who = pid => esc(pid === s.me ? "Toi" : nameOf(s, pid));
+    const out = cards.map((e, i) => at(e.pid, i, e.pid === win ? "win" : "", cardHTML(e.c, { w: CW, as: e.as, v: e.v }), tipHTML(e.c), who(e.pid)));
+    // Place vide pour le joueur qui doit jouer.
+    if (g.phase === "play" && g.turn && (g.trick.length || !g.lastTrick)) out.push(at(g.turn, g.trick.length, "ghost", `<div class="wkpghost" style="--w:${CW}px"></div>`, "", g.turn === s.me ? "À toi…" : who(g.turn) + "…"));
     return `<div class="wkpstar" id="wkpstar" style="--cw:${CW}px">${out.join("")}</div>`;
   }
   let handOpen = false;

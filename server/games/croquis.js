@@ -230,8 +230,9 @@ function guess(room, pid, text) {
   if (D.phase === "draw") {
     const a = norm(t), b = norm(D.word);
     if (a === b) {
+      // Points selon la vitesse : 500 en trouvant tout de suite, puis ça descend avec le chrono jusqu'à 50 (+50 pour le premier).
       const left = Math.max(0, D.endAt - Date.now()) / D.total, first = !Object.keys(D.found).length;
-      const pts = Math.round((100 + 200 * left + (first ? 50 : 0)) / 10) * 10;
+      const pts = Math.round((50 + 450 * left + (first ? 50 : 0)) / 10) * 10;
       D.found[pid] = pts; D.gained[pid] = pts; D.sc[pid] = (D.sc[pid] || 0) + pts;
       say(D, { k: "ok", pid, name: P.name, t: `${P.name} a trouvé le mot ! +${pts}` });
       if (D.duel) say(D, { k: "close", to: pid, t: "Vote maintenant pour le dessin qui t'a fait deviner." });

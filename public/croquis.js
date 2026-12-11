@@ -228,8 +228,33 @@ window.CroquisUI = ctx => {
     const log = document.getElementById("drlog"), last = s && s.game && s.game.chat && s.game.chat.length ? s.game.chat[s.game.chat.length - 1].n : 0;
     if (log && (last !== lastChat || !log._init)) { log.scrollTop = log.scrollHeight; log._init = 1; lastChat = last; }
   }
+  // Son « trouvé ! » : joué chez tout le monde dès qu'un joueur trouve le mot (même bouton « couper le son » que le reste du site).
+  let actx = null, lastOk = null;
+  function foundSound(mine) {
+    if (window.WG_MUTED) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === "suspended") actx.resume();
+      const t = actx.currentTime, out = actx.createGain(); out.gain.value = mine ? .2 : .15; out.connect(actx.destination);
+      // Petit arpège qui monte, façon pièce gagnée (plus long quand c'est moi qui trouve).
+      const notes = mine ? [[784, 0], [1047, .08], [1319, .16], [1568, .24]] : [[880, 0], [1319, .09]];
+      notes.forEach(([f, d]) => {
+        const o = actx.createOscillator(), g = actx.createGain();
+        o.type = "triangle"; o.frequency.value = f; o.connect(g); g.connect(out);
+        g.gain.setValueAtTime(0, t + d); g.gain.linearRampToValueAtTime(.9, t + d + .015); g.gain.exponentialRampToValueAtTime(.001, t + d + .5);
+        o.start(t + d); o.stop(t + d + .55);
+      });
+    } catch (e) {}
+  }
+  document.addEventListener("pointerdown", () => { try { actx = actx || new (window.AudioContext || window.webkitAudioContext)(); if (actx.state === "suspended") actx.resume(); } catch (e) {} }, { once: true });
   function onState(s) {
     const g = s.game;
+    if (g && Array.isArray(g.chat)) {
+      const oks = g.chat.filter(m => m.k === "ok"), last = oks.length ? oks[oks.length - 1].n : 0;
+      // Pas de son au premier affichage (arrivée ou rechargement), seulement pour les nouveaux « a trouvé ».
+      if (lastOk !== null && last > lastOk) { const fresh = oks.filter(m => m.n > lastOk); foundSound(fresh.some(m => m.mine)); }
+      lastOk = last;
+    } else lastOk = null;
     if (g && g.tid && g.tid !== tid) { tid = g.tid; L = [[], []]; drawing = false; buf = []; }
   }
   function click(act, b) {

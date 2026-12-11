@@ -84,12 +84,17 @@ function newGame(room) {
 }
 const isDrawer = (D, pid) => D.drawers.includes(pid);
 
+// 3 mots au choix. Si un thème classique est coché, il y a toujours au moins un mot simple et connu
+// (thème classique) parmi les 3 ; les autres viennent de tous les thèmes cochés.
 function pickWords(D) {
   let pool = WORDS.filter(([w, c]) => D.cats.includes(c) && !D.used.has(w));
   if (pool.length < 3) { D.used.clear(); pool = WORDS.filter(([, c]) => D.cats.includes(c)); }
+  const take = list => list.length ? pool.splice(pool.indexOf(list[Math.floor(Math.random() * list.length)]), 1)[0][0] : null;
   const out = [];
-  while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0][0]);
-  return out;
+  const easy = take(pool.filter(([, c]) => !WORDS.POP.includes(c)));
+  if (easy) out.push(easy);
+  while (out.length < 3 && pool.length) out.push(take(pool));
+  return out.sort(() => Math.random() - .5);
 }
 
 // Tour suivant : prochain joueur connecté de la manche, sinon manche suivante, sinon fin de partie.

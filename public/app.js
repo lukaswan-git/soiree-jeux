@@ -190,7 +190,7 @@ function rulesOf(k) {
   <h3>Le principe</h3><p>À chaque manche, chaque joueur dessine une fois. Le dessinateur choisit un mot parmi 3, puis le dessine sur la toile. Les autres voient le dessin se faire en direct et tapent leurs réponses dans le chat.</p>
   <h3>Dessiner</h3><p>Crayon, gomme et pot de peinture, 12 couleurs et 4 épaisseurs. Ctrl+Z annule le dernier trait. Interdit d'écrire le mot ou des lettres sur le dessin !</p>
   <h3>Deviner</h3><p>Tape ta réponse dans le chat (les accents et majuscules ne comptent pas). Si tu es tout près, le jeu te le dit, à toi seul. Au fil du chrono, des lettres du mot se dévoilent pour aider. Une fois le mot trouvé, tu ne discutes plus qu'avec le dessinateur et ceux qui ont trouvé, pour ne rien dévoiler.</p>
-  <h3>Les points</h3><ul><li>Trouver le mot : de 100 à 300 points selon la vitesse, +50 pour le premier.</li><li>Dessinateur : +50 par joueur qui trouve, +50 de plus si tout le monde a trouvé.</li><li>Le tour s'arrête quand tout le monde a trouvé ou à la fin du chrono. Après la dernière manche, le plus gros total gagne.</li></ul>
+  <h3>Les points</h3><ul><li>Trouver le mot : plus tu trouves vite, plus tu marques. 500 points si tu trouves tout de suite, puis ça baisse avec le chrono jusqu'à 50 points à la dernière seconde. +50 pour le premier qui trouve.</li><li>Dessinateur : +50 par joueur qui trouve, +50 de plus si tout le monde a trouvé.</li><li>Le tour s'arrête quand tout le monde a trouvé ou à la fin du chrono. Après la dernière manche, le plus gros total gagne.</li></ul>
   <h3>Mode duel (au choix de l'hôte)</h3><p>Avec un nombre pair de joueurs, 4 au moins. À chaque tour, deux joueurs dessinent <b>le même mot</b> en même temps, chacun sur sa toile, sans voir le dessin de l'autre. Les autres regardent les deux dessins et devinent dans le chat. Dès que tu trouves, tu votes pour <b>le dessin qui t'a fait deviner</b>. Chaque vote vaut 100 points, et le dessin qui a le plus de votes remporte tous les points du duel (en cas d'égalité, les deux se les partagent). Ceux qui trouvent marquent leurs points comme d'habitude. Les duos ne se répètent jamais : tout le monde affronte tout le monde une fois.</p>`;
   const mn = `<h2>RÈGLES DE WAJIN MÉNINGES</h2>
   <p>De 1 à 12 joueurs, en ligne. L'hôte choisit le nombre de manches (de 3 à 15) et les mini-jeux. À chaque manche, tout le monde reçoit la même série de questions et l'enchaîne à son rythme avant la fin du chrono. Personne ne voit les réponses des autres. La dernière manche est toujours la finale de A à Z.</p>
@@ -294,9 +294,10 @@ function resultLines(R) {
 
 // Haut du salon commun aux jeux : retour, code, lien d'invitation, joueurs et avatar.
 function lobbyTop(s, gameName) {
-  return `<div class="row" style="justify-content:space-between"><button class="back" data-act="leave"><span aria-hidden="true">←</span> Quitter la partie</button><span class="row" style="gap:10px">${rulesBtn(["wk", "bk", "uno", "dr", "mn"].includes(s.kind) ? s.kind : "imp")}<span class="badge">${esc(gameName)} · partie ${esc(s.code)}</span></span></div><h2 style="margin-top:14px">Salon d'attente</h2>${gamePicker(s)}<p class="mut">Envoie le lien d'invitation à tes amis, ou donne-leur le code à taper sur la page du jeu.</p><div class="coderow"><div class="code">${esc(s.code)}</div><button class="invite ${copied ? "done" : ""}" data-act="invite"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>${copied ? "Lien copié ✓" : "Copier le lien d'invitation"}</span></button></div>${linkFallback ? `<input type="text" class="linkbox" readonly value="${esc(inviteUrl())}" aria-label="Lien d'invitation">` : ""}
+  return `<div class="row" style="justify-content:space-between"><button class="back" data-act="leave"><span aria-hidden="true">←</span> Quitter la partie</button><span class="row" style="gap:10px">${rulesBtn(["wk", "bk", "uno", "dr", "mn"].includes(s.kind) ? s.kind : "imp")}<span class="badge">${esc(gameName)} · partie ${esc(s.code)}</span></span></div><h2 style="margin-top:14px">Salon d'attente</h2><div class="lobgrid"><div class="lobl">${gamePicker(s)}<p class="mut">Envoie le lien d'invitation à tes amis, ou donne-leur le code à taper sur la page du jeu.</p><div class="coderow"><div class="code">${esc(s.code)}</div><button class="invite ${copied ? "done" : ""}" data-act="invite"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>${copied ? "Lien copié ✓" : "Copier le lien d'invitation"}</span></button></div>${linkFallback ? `<input type="text" class="linkbox" readonly value="${esc(inviteUrl())}" aria-label="Lien d'invitation">` : ""}
     <div class="pls">${s.players.filter(p => p.on).map(p => `<div class="pl">${av(p.av, 48)}<span class="nm">${esc(p.name)}</span><small>${[p.pid === s.me ? "toi" : "", p.host ? "hôte" : ""].filter(Boolean).join(" · ")}</small></div>`).join("")}</div>
-    ` + avatarSection();
+    ` + avatarSection() + `</div><div class="lobr">`;
+  // .lobr reste ouverte : les options du jeu et « Lancer la partie » ajoutées après lobbyTop s'y rangent (colonne de droite sur PC).
 }
 // Le salon garde ses joueurs et son code : l'hôte choisit ici le jeu, puis un autre après la partie.
 const LOBBY_GAMES = [["imp", "Imposteur", "3 à 10", 10], ["wk", "King", "2 à 8", 8], ["bk", "Bloks", "2 ou 4", 4], ["uno", "Uno", "2 à 10", 10], ["dr", "Croquis", "2 à 12", 12], ["mn", "Méninges", "1 à 12", 12]];
@@ -477,7 +478,23 @@ function setNav() {
   placeNavInd();
 }
 let slideTok = 0;
+// Bulle de nav PC : elle prend la largeur de ses onglets (elle s'élargit à chaque jeu ajouté).
+// Les préfixes « Wajin » / « L' » ne s'affichent que s'il reste la place entre le logo et les boutons.
+function fitNav() {
+  const nav = $(".navpill"), top = $(".top");
+  if (!nav || !top || innerWidth <= 760) return;
+  const l = $(".lefthead"), r = $(".righthead"), cs = getComputedStyle(top);
+  const room = top.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 24;
+  // Côtés égaux pour garder la bulle centrée : chaque côté prend la largeur du plus large des deux.
+  const side = Math.max(l ? l.scrollWidth : 0, r ? r.scrollWidth : 0);
+  const fits = () => nav.scrollWidth + 2 * side <= room;
+  nav.classList.remove("short", "tight");
+  if (fits()) return;
+  nav.classList.add("short");
+  if (!fits()) nav.classList.add("tight");
+}
 function placeNavInd() {
+  fitNav();
   const ind = $(".navind"), on = document.querySelector(".navpill button.on");
   if (!ind) return;
   if (!on) { ind.style.width = "0px"; return; }

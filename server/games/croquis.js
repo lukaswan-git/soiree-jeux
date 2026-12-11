@@ -84,12 +84,17 @@ function newGame(room) {
 }
 const isDrawer = (D, pid) => D.drawers.includes(pid);
 
+// 3 mots au choix. Si un thème classique est coché, il y a toujours au moins un mot simple et connu
+// (thème classique) parmi les 3 ; les autres viennent de tous les thèmes cochés.
 function pickWords(D) {
   let pool = WORDS.filter(([w, c]) => D.cats.includes(c) && !D.used.has(w));
   if (pool.length < 3) { D.used.clear(); pool = WORDS.filter(([, c]) => D.cats.includes(c)); }
+  const take = list => list.length ? pool.splice(pool.indexOf(list[Math.floor(Math.random() * list.length)]), 1)[0][0] : null;
   const out = [];
-  while (out.length < 3 && pool.length) out.push(pool.splice(Math.floor(Math.random() * pool.length), 1)[0][0]);
-  return out;
+  const easy = take(pool.filter(([, c]) => !WORDS.POP.includes(c)));
+  if (easy) out.push(easy);
+  while (out.length < 3 && pool.length) out.push(take(pool));
+  return out.sort(() => Math.random() - .5);
 }
 
 // Tour suivant : prochain joueur connecté de la manche, sinon manche suivante, sinon fin de partie.
@@ -230,8 +235,9 @@ function guess(room, pid, text) {
   if (D.phase === "draw") {
     const a = norm(t), b = norm(D.word);
     if (a === b) {
+      // Points selon la vitesse : 500 en trouvant tout de suite, puis ça descend avec le chrono jusqu'à 50 (+50 pour le premier).
       const left = Math.max(0, D.endAt - Date.now()) / D.total, first = !Object.keys(D.found).length;
-      const pts = Math.round((100 + 200 * left + (first ? 50 : 0)) / 10) * 10;
+      const pts = Math.round((50 + 450 * left + (first ? 50 : 0)) / 10) * 10;
       D.found[pid] = pts; D.gained[pid] = pts; D.sc[pid] = (D.sc[pid] || 0) + pts;
       say(D, { k: "ok", pid, name: P.name, t: `${P.name} a trouvé le mot ! +${pts}` });
       if (D.duel) say(D, { k: "close", to: pid, t: "Vote maintenant pour le dessin qui t'a fait deviner." });

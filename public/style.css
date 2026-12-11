@@ -1203,6 +1203,110 @@ body.ingame .orb{animation-play-state:paused}
 .gpick:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
 @media (max-width:760px){.gpicks{grid-template-columns:repeat(2,minmax(0,1fr))}}
 
+/* ---------- Wajin King (ordi) : table vue en perspective, comme Wajin Uno ---------- */
+@media(min-width:821px){
+  main:has(.wkp){padding:0 8px 6px}
+  .card:has(.wkp){max-width:none;height:calc(100dvh - var(--toph,96px) - 6px);min-height:520px;border-radius:26px}
+  .card:has(.wkp)>.scr.cur{height:100%;display:flex;flex-direction:column;padding:8px 14px 8px;box-sizing:border-box}
+  .card:has(.wkp) .wkhead{margin-bottom:4px;flex:none}
+  .wkt.wkp{flex:1;min-height:0;position:relative;display:block;padding:0;border:0;background:none;border-radius:30px;perspective:1400px;--tc:#FFB020}
+  /* Sol de la table : lueur de la couleur demandée */
+  .wkpfloor{position:absolute;left:50%;top:var(--cy,47%);width:58%;aspect-ratio:1;transform:translate(-50%,-50%) rotateX(62deg);pointer-events:none;z-index:0}
+  .wkpfloor svg{display:block;width:100%;height:100%;overflow:visible}
+  .wkpfglow{animation:unfglow 3.2s ease-in-out infinite}
+  .wkpfloor stop{transition:stop-color .6s}
+  /* Message du pli, en haut à droite */
+  .wkpinfo{position:absolute;right:0;top:0;z-index:6;display:flex;align-items:center;gap:10px;max-width:420px;padding:9px 16px;border-radius:18px;font-size:13px;font-weight:800;letter-spacing:.4px;text-transform:uppercase;color:var(--ink)}
+  .wkpinfo i{flex:none;width:14px;height:14px;border-radius:50%;box-shadow:0 0 0 2px #fff,0 0 10px rgba(0,0,0,.2)}
+  /* Pli en étoile au centre : chaque carte tournée vers le joueur qui l'a posée */
+  .wkpstar{position:absolute;left:50%;top:var(--cy,47%);width:0;height:0;z-index:4}
+  .wkpsc{position:absolute;left:0;top:0;transform:translate(-50%,-50%) translate(var(--x),var(--y));animation:wkpin .5s cubic-bezier(.25,.8,.3,1.1) both}
+  .wkpsc:hover{z-index:30!important}
+  .wkpstar:has(.wkpsc:hover){z-index:12}
+  .wkprot{transform:rotate(var(--r));transition:transform .3s}
+  .wkprot .wcard{box-shadow:0 10px 22px rgba(0,0,0,.28);transition:box-shadow .3s}
+  .wkpsc.win .wcard{box-shadow:0 0 0 3px #FFE3A3,0 0 22px 6px rgba(255,200,90,.85),0 12px 24px rgba(0,0,0,.25)}
+  .wkpsc .wtip{bottom:calc(100% + 14px)}
+  @media(hover:hover){.wkpsc:hover .wtip{display:block;animation:tipin .28s var(--ease) both}}
+  .wkpsc.ghost{animation:wkpghost 1.6s ease-in-out infinite}
+  .wkpghost{width:var(--w);height:calc(var(--w)*1.5);border-radius:calc(var(--w)*.11);border:2.5px dashed rgba(255,255,255,.85);background:rgba(255,255,255,.14);display:grid;place-items:center}
+  .wkpname{position:absolute;left:50%;top:calc(100% + 8px);transform:translateX(-50%);padding:3px 12px;border-radius:999px;font-weight:800;font-size:13px;color:var(--ink);background:rgba(255,255,255,.55);white-space:nowrap}
+  .wkpsc.win .wkpname{background:var(--cream);box-shadow:0 0 0 2px rgba(255,214,130,.9),0 0 16px 4px rgba(255,214,130,.8)}
+  .wkpsc.ghost .wkpname{background:none;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.35)}
+  .wkpgname{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);font-weight:800;font-size:13px;color:#fff;text-shadow:0 1px 3px rgba(0,0,0,.35);white-space:nowrap}
+  @keyframes wkpin{from{transform:translate(-50%,-50%) translate(var(--fx),var(--fy)) scale(.6);opacity:0}}
+  @keyframes wkpghost{50%{opacity:.55}}
+  .wkpfly{position:fixed;z-index:70;pointer-events:none;transform:translate(-50%,-50%)}
+  .wkpfly .wcard{box-shadow:0 12px 26px rgba(0,0,0,.3)}
+  /* Paris : la fenêtre des paris au centre de la table */
+  .wkpbid{position:absolute;left:50%;top:var(--cy,47%);transform:translate(-50%,-50%);z-index:5;width:min(560px,70%)}
+  .wkpbid .bidbox,.wkpbid>.row{border-radius:26px;padding:20px 24px;background:rgba(var(--cream-rgb),.9);border:1px solid var(--glass-border);box-shadow:0 24px 60px rgba(var(--ink-rgb),.25);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);justify-content:center}
+  .wkpbid .bidbox{display:grid;gap:12px;justify-items:stretch;text-align:center}
+  .wkpbid .bidbox>.row{justify-content:center!important;gap:14px}
+  .wkpbid .bids{display:flex;flex-wrap:wrap;justify-content:center}.wkpbid .bidb{width:52px}
+  .wkpbid .bidbox>.btn{justify-self:center}
+  /* Joueurs autour de la table */
+  .wkpseat{position:absolute;width:max-content;transform:translate(-50%,-50%);display:flex;flex-direction:column;align-items:center;gap:4px;z-index:7}
+  .wkpseat.off{opacity:.5}
+  .wkptag{display:flex;align-items:center;filter:drop-shadow(0 6px 12px rgba(0,0,0,.14))}
+  .wkpav{width:var(--av);height:var(--av);border-radius:50%;padding:4px;background:rgba(255,255,255,.6);box-shadow:0 10px 24px rgba(var(--shadow-rgb),.28);margin-right:-14px;z-index:1;flex:none;transition:box-shadow .3s,transform .3s}
+  .wkpav .avimg,.wkpav>*{display:block;width:100%!important;height:100%!important;border-radius:50%;object-fit:cover}
+  .wkptagl{display:grid;line-height:1.1;padding:6px 18px 6px 22px;clip-path:polygon(10px 0,100% 0,calc(100% - 10px) 100%,0 100%);background:linear-gradient(100deg,rgba(255,255,255,.95),rgba(255,255,255,.74));color:#1F1B24;white-space:nowrap}
+  .wkptagl>b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:19px;letter-spacing:.4px}
+  .wkptagl span{font-size:11.5px;font-weight:700;color:#5C5466}.wkptagl .wkpn{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:15px;color:#1F1B24}
+  .turn>.wkptag,.wkpme.turn .wkptag{filter:drop-shadow(0 0 3px #fff) drop-shadow(0 0 14px var(--tc))}
+  .turn>.wkptag .wkptagl,.wkpme.turn .wkptagl{background:var(--tc)}
+  .turn>.wkptag .wkptagl,.turn>.wkptag .wkptagl span,.turn>.wkptag .wkpn,.wkpme.turn .wkptagl,.wkpme.turn .wkptagl span,.wkpme.turn .wkpn{color:#fff}
+  .turn>.wkptag .wkpav,.wkpme.turn .wkpav{background:#fff;box-shadow:0 0 0 3px var(--tc),0 0 18px var(--tc),0 0 36px var(--tc)}
+  /* Plis remportés : petite pile de dos de cartes à côté du nom (c'est là que le pli gagné atterrit) */
+  .wkpwon{position:relative;width:30px;height:40px;margin-left:4px;flex:none}
+  .wkpwon i{position:absolute;left:4px;top:4px;width:22px;height:32px;border-radius:4px;background:repeating-linear-gradient(45deg,var(--ink) 0 3px,var(--ink2) 3px 6px);border:1.5px solid #F2C27A;box-shadow:0 2px 5px rgba(0,0,0,.3);transform:translate(calc(var(--j) * 1.5px),calc(var(--j) * -2.5px)) rotate(calc(-6deg + var(--j) * 5deg))}
+  /* Main des adversaires en éventail, de biais selon leur place */
+  .wkpfanp{position:relative;padding:8px 6px 0;transition:transform .4s cubic-bezier(.3,.7,.3,1.2)}
+  .wkpfan{display:flex;-webkit-box-reflect:below 2px linear-gradient(transparent 58%,rgba(255,255,255,.28))}
+  .wkpfan .wback+.wback{margin-left:var(--ov)}
+  .wkpfan .wback{transform-origin:50% 220%;transform:translateY(var(--fy)) rotate(calc(var(--fi) * 3.4deg));box-shadow:-3px 4px 10px rgba(0,0,0,.28)}
+  .wkpseat.l .wkpfanp{transform:perspective(800px) rotateY(34deg) rotateZ(-6deg)}
+  .wkpseat.r .wkpfanp{transform:perspective(800px) rotateY(-34deg) rotateZ(6deg)}
+  .wkpseat.t .wkpfanp{transform:perspective(800px) rotateX(18deg)}
+  .wkpseat.turn .wkpfanp{filter:drop-shadow(0 0 10px rgba(255,255,255,.75))}
+  /* Moi : en bas à droite */
+  .wkpme{position:absolute;right:calc(64px - var(--unox,22px));bottom:14px;z-index:8;pointer-events:none}
+  .wkpme .wkpav{margin:0 0 0 -14px}
+  .wkpme .wkptagl{padding:6px 22px 6px 18px}
+  /* Barre d'action en bas à gauche, au niveau du bouton Musique */
+  .wkp .actbar{position:absolute;left:calc(16px - var(--unox,22px));bottom:70px;z-index:10;width:auto;max-width:min(40%,460px);padding:8px 16px 8px 10px}
+  .wkp .actbar .small.mut{display:none}
+  .wkp .actbar .timer{transform:scale(.8);margin:-6px}
+  .wkp .actbar b{font-size:15px}
+  /* Ma main en éventail : serrée et baissée au repos, grande ouverte au survol */
+  .wkphand{position:absolute;left:0;right:0;bottom:0;height:calc(var(--cw) * 1.5 + 30px);z-index:9;pointer-events:none;
+    --step:var(--sc);--drop:50%;--arc:calc(2.4px * var(--ka,1));--rot:calc(3deg * var(--kr,1));--s:.84}
+  .wkphand.open{--step:var(--so);--drop:0%;--arc:calc(3.2px * var(--ka,1));--rot:calc(4.2deg * var(--kr,1));--s:1}
+  .wkphand .hc,.wkphand .hc.sel,.wkphand .hc.can:hover,.wkphand .hc.can:focus-visible{pointer-events:auto;position:absolute;left:50%;bottom:0;margin:0 0 0 calc(var(--cw) / -2);transform-origin:50% 140%;
+    transform:translateX(calc(var(--i) * var(--step))) translateY(calc(var(--drop) + var(--i2) * var(--arc))) rotate(calc(var(--i) * var(--rot))) scale(var(--s));transition:transform .38s cubic-bezier(.25,.8,.3,1.1)}
+  .wkphand .hc .wcard{transform-origin:50% 100%;transition:transform .24s cubic-bezier(.25,.8,.3,1.1),box-shadow .24s}
+  .wkphand.open .hc:hover .wcard,.wkphand .hc.can:focus-visible .wcard{transform:translateY(-34px) scale(1.12)}
+  .wkphand.open .hc.dim:hover .wcard{transform:translateY(-12px) scale(1.03)}
+  .wkphand.open .hc:hover,.wkphand .hc:focus-visible{z-index:50!important}
+  .wkphand .hc::before{content:"";position:absolute;left:0;right:0;top:0;bottom:-90px}
+  .wkphand .hc.can .wcard{box-shadow:0 0 0 3px #fff,0 8px 18px rgba(var(--ink-rgb),.25)}
+  .wkphand .hc.dim .wcard{opacity:1;filter:saturate(.35) brightness(.88)}
+  .wkphand .hc.sel .wcard{transform:translateY(-26px);box-shadow:0 0 0 3px var(--ink),0 10px 20px rgba(var(--ink-rgb),.25)}
+  .wkphand .wtip{bottom:calc(100% + 40px)}
+}
+@media(min-width:821px) and (prefers-reduced-motion:reduce){.wkpfglow,.wkpsc,.wkpsc.ghost{animation:none}}
+/* Plein écran sur ordi pour tous les jeux pendant la partie (comme Wajin Bloks et Wajin Croquis) :
+   le menu du site se range en haut et revient quand la souris touche le haut de l'écran.
+   Un nouveau jeu en profite en ajoutant la classe .fullgame à son écran de jeu. */
+@media(min-width:821px){
+  body:has(:is(.wkp,.unot,.board,.rend,.fullgame)) .top,body:has(:is(.wkp,.unot,.board,.rend,.fullgame)) .top.away{position:fixed;left:0;right:0;top:0;z-index:80;transform:translateY(-100%);pointer-events:auto;transition:transform .35s var(--ease)}
+  body:has(:is(.wkp,.unot,.board,.rend,.fullgame)) .top::after{content:"";position:absolute;left:0;right:0;top:100%;height:14px;background:linear-gradient(rgba(var(--ink-rgb),.28),rgba(var(--ink-rgb),.28)) 50% 5px/56px 4px no-repeat}
+  body:has(:is(.wkp,.unot,.board,.rend,.fullgame)) .top:hover,body:has(:is(.wkp,.unot,.board,.rend,.fullgame)) .top:focus-within{transform:none;background:var(--glass);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);box-shadow:0 14px 34px rgba(var(--shadow-rgb),.18);border-radius:0 0 26px 26px}
+  body:has(:is(.wkp,.unot,.board,.rend,.fullgame)) .top:hover::after,body:has(:is(.wkp,.unot,.board,.rend,.fullgame)) .top:focus-within::after{background:none}
+  main:has(:is(.wkp,.unot,.board,.rend,.fullgame)){padding:8px 12px}
+  .card:has(.wkp),.card:has(.unot){height:calc(100dvh - 16px)}
+}
 /* ---------- Wajin Méninges : mini-jeux de mots (joueurs à gauche, manches en haut, série au centre) ---------- */
 .mngame{display:flex;flex-direction:column;gap:10px}
 .mntop{display:grid;grid-template-columns:1fr auto 1fr;align-items:center;gap:12px}
@@ -1336,4 +1440,34 @@ body.ingame .orb{animation-play-state:paused}
   .mncard{min-height:160px;padding:16px 22px}.mnq.xl{font-size:50px}.mnq.md{font-size:24px}
   .mnch{min-height:70px}.mnrecap>div{padding:5px 9px;font-size:12.5px}
   .mnletter>b{width:90px;height:90px;font-size:58px}.mndef{font-size:22px}
+}
+
+/* Bulle de nav PC : largeur selon ses onglets (s'élargit quand un jeu est ajouté), jamais coupée.
+   fitNav() (app.js) pose .short pour cacher « Wajin » / « L' » seulement s'il manque de la place. */
+@media(min-width:761px){
+  .top{grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr)}
+  .navpill{width:auto;max-width:none;justify-self:center}
+  .navpill button{flex:none;overflow:visible;text-overflow:clip;padding:10px 16px}
+  .navpill .pre{display:inline}
+  .navpill.short .pre{display:none}
+}
+@media(min-width:761px){.navpill.tight button{padding:10px 10px;font-size:14px}}
+/* Salon PC : bloc plus large, sur deux colonnes (salon à gauche, options + lancer à droite) */
+@media(min-width:1101px){
+  .card:has(.lobgrid){max-width:min(1400px,92vw)}
+  .lobgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);column-gap:28px;align-items:start}
+  .lobl>:first-child,.lobr>:first-child{margin-top:0}
+  /* Colonne de gauche : le bouton d'avatar se range à droite des joueurs pour gagner une ligne */
+  .lobl{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"g g" "p p" "c c" "l a" "v v" "x x";column-gap:12px;align-items:start}
+  .lobl>.gpickwrap{grid-area:g}.lobl>p.mut{grid-area:p;margin:0 0 4px;font-size:14.5px}.lobl>.coderow{grid-area:c}.lobl>.row{grid-area:a;margin:10px 0 0!important}
+  .lobl>.pls{grid-area:l;margin-top:10px}.lobl>.avpreview{grid-area:v}.lobl>.avgrid{grid-area:x}.lobl>.linkbox{grid-column:1/-1}
+  /* Jeu du salon plus compact dans la colonne de gauche */
+  .lobl>.gpickwrap{margin:0 0 12px;padding:12px 14px;gap:8px}
+  .lobl .gpick{padding:8px 12px}
+  .lobl .gpick .n{font-size:12px}
+}
+@media(min-width:1101px){
+  .lobr>.btn{display:inline-flex;vertical-align:middle}
+  .lobr>.btn+p{display:inline-block;vertical-align:middle;margin:0 0 0 14px}
+  .scr:has(.lobgrid)>h2,.bkpalwrap:has(.lobgrid)>h2{margin-top:2px!important}
 }

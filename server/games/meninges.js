@@ -2,11 +2,11 @@
 // Chaque épreuve est une série de questions que chacun enchaîne à son rythme, sur son écran, avant la fin du chrono.
 // Deux familles : les séries à deux choix (masculin ou féminin, vraie ou fausse expression, dico ou pas dico,
 // orthographe, le duo) et les séries à taper (titres détournés, expressions à compléter, mots à démêler, mot mystère,
-// mot commun, alphabet à thème, mot invisible). La dernière épreuve est la finale de A à Z, qui compte double.
+// mot commun, alphabet à thème, petit bac). La dernière épreuve est la finale de A à Z, qui compte double.
 const C = require("../meninges");
 
 const CHOICE = ["genre", "expr", "dico", "ortho", "duo"];
-const TYPED = ["titres", "trou", "demeler", "mystere", "commun", "alpha", "invisible"];
+const TYPED = ["titres", "trou", "demeler", "mystere", "commun", "alpha", "bac"];
 const TYPES = [...CHOICE, ...TYPED];
 const MIN_COUNT = 3, MAX_COUNT = 15;
 const INTRO_MS = 4000, REVEAL_MS = 14000;
@@ -14,10 +14,19 @@ const INTRO_MS = 4000, REVEAL_MS = 14000;
 const SET = {
   genre: [10, 40000], expr: [10, 50000], dico: [10, 40000], ortho: [10, 45000], duo: [10, 50000],
   titres: [8, 80000], trou: [10, 75000], demeler: [8, 75000], mystere: [6, 90000], commun: [6, 75000],
-  alpha: [10, 90000], invisible: [6, 80000], finale: [24, 100000]
+  alpha: [10, 90000], bac: [8, 80000], finale: [24, 100000]
 };
 const CLUE_MS = 5000;   // mot mystère : un nouvel indice toutes les 5 s
-const BLOCK_MS = 1200;  // séries à deux choix : petite pause après une erreur
+// Difficulté choisie dans le salon : temps de chaque manche, pause après une erreur, aides et malus.
+const LEVELS = {
+  facile: { t: 1.4, block: 500, hint: true },
+  moyen: { t: 1, block: 1200 },
+  difficile: { t: .75, block: 1500, nolen: true },
+  extreme: { t: .55, block: 2000, nolen: true, malus: 10 }
+};
+const LEVEL_NAMES = { facile: "Facile", moyen: "Moyen", difficile: "Difficile", extreme: "Extrême" };
+const lv = D => LEVELS[D.level] || LEVELS.moyen;
+const dur = D => Math.round(SET[D.type][1] * lv(D).t / 1000) * 1000;
 const PTS = { choice: 25, perfect: 50, typed: 50 };
 
 const norm = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/œ/g, "oe").replace(/æ/g, "ae").toLowerCase()
@@ -37,7 +46,8 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 const cap = s => s.charAt(0).toUpperCase() + s.slice(1);
 
 function defaults(room) {
-  room.mnOpt = room.mnOpt || { count: 8, types: TYPES.slice() };
+  room.mnOpt = room.mnOpt || { count: 8, types: TYPES.slice(), level: "moyen" };
+  if (!LEVELS[room.mnOpt.level]) room.mnOpt.level = "moyen";
   if (!(room.mnOpt.count >= MIN_COUNT)) room.mnOpt.count = 8;
   room.mnOpt.types = room.mnOpt.types.filter(t => TYPES.includes(t));
   if (!room.mnOpt.types.length) room.mnOpt.types = TYPES.slice();
@@ -46,6 +56,7 @@ function defaults(room) {
 function setOpt(room, d) {
   const o = defaults(room), n = Math.round(+d.count);
   if (n >= MIN_COUNT && n <= MAX_COUNT) o.count = n;
+  if (LEVELS[d.level]) o.level = d.level;
   if (Array.isArray(d.types)) { const t = TYPES.filter(x => d.types.includes(x)); if (t.length) o.types = t; }
 }
 
@@ -79,7 +90,18 @@ function draw(type, used) {
       const [theme, words] = take(type, C.ALPHA, 1, x => x[0], used)[0], start = Math.floor(Math.random() * Math.max(1, words.length - n + 1));
       return { theme, items: words.slice(start, start + n).map(([w, d]) => ({ letter: w[0].normalize("NFD")[0].toUpperCase(), def: d, ans: w, ok: [w], len: w.length })) };
     }
-    case "invisible": return { items: take(type, C.INVISIBLE, n, x => x[0], used).map(([w, h]) => ({ letters: [...w.toUpperCase()], order: shuffle([...w].map((_, i) => i)), tag: h, ans: w, ok: [w] })) };
+    case "bac": {
+      // Lettre et catégorie tirées au hasard, avec au moins 3 mots possibles ; une lettre ne revient pas deux fois.
+      const cats = Object.keys(C.BAC), out = [], letters = new Set();
+      for (let t = 0; out.length < n && t < 500; t++) {
+        const cat = pick(cats), words = C.BAC[cat].split(", "), L = pick(words)[0].normalize("NFD")[0].toUpperCase();
+        const ok = words.filter(w => w.normalize("NFD")[0].toUpperCase() === L);
+        if (ok.length < 3 || letters.has(L) || (out.length && out[out.length - 1].tag === cat)) continue;
+        letters.add(L);
+        out.push({ letter: L, tag: cat, ok, ans: shuffle(ok.slice()).slice(0, 3).join(", "), bac: true });
+      }
+      return { items: out };
+    }
     case "finale": return { items: Object.keys(C.FINALE).map(L => { const [w, d] = pick(C.FINALE[L]); return { letter: L, def: d, ans: w, ok: [w], len: w.length }; }).slice(0, n) };
   }
 }
@@ -94,7 +116,7 @@ function newGame(room) {
   const o = defaults(room), order = shuffle(room.players.filter(p => p.on).map(p => p.pid));
   if (!order.length) return "Il faut au moins 1 joueur.";
   room.mnUsed = room.mnUsed || new Set();
-  room.mn = { id: Date.now().toString(36), order, sc: Object.fromEntries(order.map(p => [p, 0])), steps: plan(o.types, o.count), i: -1 };
+  room.mn = { id: Date.now().toString(36), order, sc: Object.fromEntries(order.map(p => [p, 0])), steps: plan(o.types, o.count), i: -1, level: o.level };
   next(room);
   return null;
 }
@@ -102,7 +124,7 @@ const isOn = (room, id) => !!(room.players.find(p => p.pid === id) || {}).on;
 const LABEL = {
   genre: "Masculin ou féminin ?", expr: "Vraie ou fausse expression", dico: "Dico ou pas dico ?", ortho: "Orthographe", duo: "Le duo",
   titres: "Titres détournés", trou: "Expressions à compléter", demeler: "Mots à démêler", mystere: "Mot mystère", commun: "Le mot commun",
-  alpha: "Alphabet à thème", invisible: "Mot invisible", finale: "Finale de A à Z"
+  alpha: "Alphabet à thème", bac: "Petit bac", finale: "Finale de A à Z"
 };
 
 function next(room) {
@@ -115,7 +137,7 @@ function next(room) {
 }
 function play(room) {
   const D = room.mn, now = Date.now();
-  D.phase = "play"; D.start = now; D.total = SET[D.type][1]; D.endAt = now + D.total; D.deadline = D.endAt;
+  D.phase = "play"; D.start = now; D.total = dur(D); D.endAt = now + D.total; D.deadline = D.endAt;
   for (const p of D.order) ps(D, p).at = now;
 }
 // État d'un joueur dans l'épreuve : question en cours, résultats, points.
@@ -179,7 +201,7 @@ function choose(room, pid, d) {
   if (Date.now() < P.block) return null;
   const i = +d.i; if (i !== 0 && i !== 1) return "Choix inconnu.";
   const good = i === it.a;
-  if (good) addPts(D, pid, PTS.choice * mult(D)); else P.block = Date.now() + BLOCK_MS;
+  if (good) addPts(D, pid, PTS.choice * mult(D)); else { P.block = Date.now() + lv(D).block; if (lv(D).malus) addPts(D, pid, -lv(D).malus * mult(D)); }
   P.last = { k: P.k, i, good, ans: it.ans };
   advance(D, pid, good ? 1 : 0);
   return null;
@@ -192,10 +214,11 @@ function answer(room, pid, text) {
   if (P.done || !it) return null;
   const t = String(text ?? "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, 80);
   if (!t) return null;
-  if (okText(it, t)) {
+  if (it.bac ? it.ok.some(x => norm(x) === norm(t)) : okText(it, t)) {
     const base = D.type === "mystere" ? 30 + 10 * (6 - mysteryClues(P)) : PTS.typed;
     addPts(D, pid, base * mult(D));
-    P.last = { k: P.k, good: true, ans: it.ans };
+    if (it.bac) (P.words = P.words || [])[P.k] = t;
+    P.last = { k: P.k, good: true, ans: it.bac ? t : it.ans };
     advance(D, pid, 1);
     return null;
   }
@@ -208,6 +231,7 @@ function pass(room, pid) {
   if (!D || D.phase !== "play" || CHOICE.includes(D.type)) return "Rien à passer.";
   const P = ps(D, pid);
   if (P.done) return null;
+  if (lv(D).malus) addPts(D, pid, -lv(D).malus * mult(D));
   P.last = { k: P.k, good: false, pass: true, ans: D.pz.items[P.k].ans };
   advance(D, pid, 0);
   return null;
@@ -217,36 +241,40 @@ function pass(room, pid) {
 // Question en cours, sans la réponse.
 function itemView(D, it, P) {
   const o = {};
-  for (const k of ["q", "sub", "opts", "tag", "syl", "lines", "letter", "def", "len", "big"]) if (it[k] !== undefined) o[k] = it[k];
+  for (const k of ["q", "sub", "opts", "tag", "syl", "lines", "letter", "def", "len", "big", "bac"]) if (it[k] !== undefined) o[k] = it[k];
+  if (lv(D).nolen) delete o.len;
+  // Facile : on donne la première lettre de la réponse quand elle n'est pas déjà affichée.
+  if (lv(D).hint && !it.letter && !it.opts) o.first = it.ans[0].toUpperCase();
   if (D.type === "mystere") o.clues = it.clues; // affichés un par un côté client (les points, eux, sont comptés ici)
-  if (D.type === "invisible") { o.len = it.letters.length; o.flash = it.order.map(i => [i, it.letters[i]]); }
   return o;
 }
 // Récapitulatif de la manche : chaque question, sa réponse et ce que j'ai fait.
 function recap(D, pid) {
   const P = D.P[pid] || { res: [] };
   return D.pz.items.map((it, i) => {
+    const own = it.bac && P.words && P.words[i];
+    if (it.bac) return { q: it.letter + " · " + it.tag, a: own ? own + "" : "ex. : " + it.ans, r: i < P.res.length ? P.res[i] : null };
     const q = it.q && !it.big ? it.q : it.letter ? it.letter + " · " + it.def : it.syl ? it.syl.join(" · ") : it.clues ? it.clues.join(", ") : it.lines ? it.lines[0] + "…" : it.tag ? it.tag : it.opts.join(" / ");
     return { q, a: it.full || it.ans, r: i < P.res.length ? P.res[i] : null };
   });
 }
 function view(room, pid) {
   const o = defaults(room), D = room.mn;
-  if (!D) return { phase: "lobby", opt: o, types: TYPES, min: MIN_COUNT, max: MAX_COUNT, labels: LABEL };
+  if (!D) return { phase: "lobby", opt: o, types: TYPES, levels: LEVEL_NAMES, min: MIN_COUNT, max: MAX_COUNT, labels: LABEL };
   const Pl = id => room.players.find(p => p.pid === id) || {}, open = D.phase === "reveal";
   const n = D.pz ? D.pz.items.length : 0, me = D.phase === "play" ? ps(D, pid) : D.P && D.P[pid];
   const out = {
     phase: D.phase, id: D.id, i: D.i, n: D.steps.length, steps: D.steps, type: D.type, final: D.final, label: D.type ? LABEL[D.type] : "",
     left: D.deadline ? Math.max(0, D.deadline - Date.now()) : 0,
     total: D.phase === "play" ? D.total : D.phase === "intro" ? INTRO_MS : REVEAL_MS,
-    count: n, dur: D.type ? SET[D.type][1] : 0, theme: D.pz && D.pz.theme, choice: CHOICE.includes(D.type), labels: LABEL,
+    count: n, dur: D.type ? dur(D) : 0, level: D.level, levelName: LEVEL_NAMES[D.level] || "Moyen", malus: lv(D).malus || 0, theme: D.pz && D.pz.theme, choice: CHOICE.includes(D.type), labels: LABEL,
     players: D.order.map(p => { const P = D.P && D.P[p]; return { pid: p, name: Pl(p).name || "?", av: Pl(p).av, on: !!Pl(p).on, score: D.sc[p] || 0, k: P ? P.k : 0, done: !!(P && P.done), gained: (D.gained && D.gained[p]) || 0 }; })
   };
   if (D.phase === "play" && me) {
     const it = D.pz.items[me.k];
     out.me = { k: me.k, res: me.res, done: me.done, pts: me.pts, perfect: !!me.perfect, block: Math.max(0, me.block - Date.now()), fb: me.fb, last: me.last || null, el: Date.now() - me.at };
     out.item = it && !me.done ? itemView(D, it, me) : null;
-    if (process.env.MN_TEST && it) out.test = { a: it.a, ans: it.ans };
+    if (process.env.MN_TEST && it) out.test = { a: it.a, ans: it.bac ? it.ok[0] : it.ans };
   }
   if (open) out.recap = recap(D, pid), out.me = me ? { pts: me.pts, perfect: !!me.perfect, res: me.res } : { pts: 0, res: [] };
   return out;

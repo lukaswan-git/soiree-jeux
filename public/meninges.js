@@ -17,7 +17,7 @@ window.MeningesUI = ctx => {
     mystere: ["1f50d", "Mot mystère", "Un nouvel indice toutes les 5 s : plus tu trouves tôt, plus tu marques."],
     commun: ["1f517", "Mot commun", "Quel mot manque dans toutes ces expressions ?"],
     alpha: ["1f524", "Alphabet", "Un thème, une lettre, une définition : trouve le mot."],
-    invisible: ["1f441", "Mot invisible", "Les lettres s'allument une à une, dans le désordre : retiens-les et trouve le mot."],
+    bac: ["1f524", "Petit bac", "Une lettre, une catégorie : trouve un mot qui commence par cette lettre. Toutes les bonnes réponses comptent."],
     finale: ["1f3c1", "Finale A à Z", "Une lettre, une définition, et le plus de mots possible avant la fin. Points doublés !"]
   };
   const CHOICE = ["genre", "expr", "dico", "ortho", "duo"];
@@ -27,7 +27,22 @@ window.MeningesUI = ctx => {
     : "50 points par mot trouvé. Bloqué ? « Passer » envoie la question suivante.";
 
   // Temps écoulé sur la question en cours (recalé à chaque état reçu).
-  let key = "", base = { at: 0, el: 0, dl: 0 }, lastK = -1;
+  let key = "", base = { at: 0, el: 0, dl: 0 }, lastK = -1, seen = 0, actx = null;
+  // Petit son quand je donne une bonne réponse (coupé si le son du site est coupé).
+  function goodSound() {
+    if (window.WG_MUTED) return;
+    try {
+      actx = actx || new (window.AudioContext || window.webkitAudioContext)();
+      if (actx.state === "suspended") actx.resume();
+      const t = actx.currentTime, out = actx.createGain(); out.gain.value = .18; out.connect(actx.destination);
+      [[880, 0], [1319, .08]].forEach(([f, d]) => {
+        const o = actx.createOscillator(), gn = actx.createGain();
+        o.type = "triangle"; o.frequency.value = f; o.connect(gn); gn.connect(out);
+        gn.gain.setValueAtTime(0, t + d); gn.gain.linearRampToValueAtTime(.9, t + d + .012); gn.gain.exponentialRampToValueAtTime(.001, t + d + .35);
+        o.start(t + d); o.stop(t + d + .4);
+      });
+    } catch (e) {}
+  }
   const elapsed = () => base.el + (Date.now() - base.at);
 
   const kindHead = g => `<span class="mnkind">${em(T[g.type][0])}${esc(g.label.toUpperCase())}${g.theme ? ` · <b class="mnth">${esc(g.theme)}</b>` : ""}${g.final ? ' <b class="mnx2">×2</b>' : ""}</span>`;
@@ -54,19 +69,19 @@ window.MeningesUI = ctx => {
   function typedBody(g) {
     const it = g.item, t = g.type;
     if (t === "titres") return `<div class="mnmeta"><span class="badge">${esc(it.tag)}</span></div><div class="mnq md"><span>${esc(it.q)}</span></div><div class="mnsub">Quel est le vrai titre ?</div>`;
-    if (t === "trou") { const [a, b] = it.q.split("___"); return `<div class="mnq md"><span>${esc(a)}${blanks(it.len)}${esc(b || "")}</span></div><div class="mnsub">${esc(it.sub)} · ${it.len} lettres</div>`; }
+    if (t === "trou") { const [a, b] = it.q.split("___"); return `<div class="mnq md"><span>${esc(a)}${blanks(it.len || 5)}${esc(b || "")}</span></div><div class="mnsub">${esc(it.sub)}${it.len ? ` · ${it.len} lettres` : ""}</div>`; }
     if (t === "demeler") return `<div class="mnsyl">${it.syl.map(x => `<b>${esc(x)}</b>`).join("")}</div><div class="mnsub">Indice : ${esc(it.sub)}</div>`;
     if (t === "mystere") { const n = Math.min(6, 1 + Math.floor(elapsed() / 5000)); return `<div class="mnclues">${it.clues.map((c, i) => `<b class="${i < n ? "on" : ""}" data-mnclue="${i}">${i < n ? esc(c) : "?"}</b>`).join("")}</div><div class="mnsub">Points en jeu : <b data-mnpot>${30 + 10 * (6 - n)}</b>${g.final ? " ×2" : ""}</div>`; }
     if (t === "commun") return `<div class="mnlines">${it.lines.map(l => `<span>${esc(l).replace(/___/g, '<b class="mnhole">?</b>')}</span>`).join("")}</div>`;
-    if (t === "alpha" || t === "finale") return `<div class="mnletter"><b>${esc(it.letter)}</b><div><span class="mndef">${esc(it.def)}</span><small>${it.len} lettres</small></div></div>`;
-    if (t === "invisible") return `<div class="mnmeta"><span class="badge">${esc(it.tag)}</span><span class="badge">${it.len} lettres</span></div><div class="mninv">${Array.from({ length: it.len }, (_, i) => `<b data-p="${i}"></b>`).join("")}</div>`;
+    if (t === "bac") return `<div class="mnletter"><b>${esc(it.letter)}</b><div><span class="mndef">${esc(it.tag)}</span><small>qui commence par ${esc(it.letter)}</small></div></div>`;
+    if (t === "alpha" || t === "finale") return `<div class="mnletter"><b>${esc(it.letter)}</b><div><span class="mndef">${esc(it.def)}</span>${it.len ? `<small>${it.len} lettres</small>` : ""}</div></div>`;
     return "";
   }
   function typed(g) {
     const fb = g.me.fb;
     const line = fb ? (fb.close ? `<div class="mnfb close">« ${esc(fb.t)} » : tu chauffes ! (toi seul le vois)</div>` : `<div class="mnfb no">« ${esc(fb.t)} » : ce n'est pas ça.</div>`)
       : lastLine(g);
-    return `<div class="mncard">${typedBody(g)}</div>
+    return `<div class="mncard">${typedBody(g)}${g.item.first ? `<div class="mnfirst">Commence par <b>${esc(g.item.first)}</b></div>` : ""}</div>
       <form data-form="mnans" class="mnans"><input type="text" id="mnin" maxlength="80" autocomplete="off" placeholder="${g.type === "titres" ? "Le vrai titre…" : "Ta réponse…"}" aria-label="Ta réponse"><button class="btn dark">Valider</button><button type="button" class="btn ghost" data-act="mnpass">Passer</button></form>${line}`;
   }
   function playing(g) {
@@ -87,7 +102,7 @@ window.MeningesUI = ctx => {
   function intro(g) {
     return `<div class="mnintro"><span class="lbl">${g.final ? "DERNIÈRE ÉPREUVE" : `ÉPREUVE ${g.i + 1} / ${g.n}`}</span><div class="mnbigico">${em(T[g.type][0])}</div><h3>${esc(g.label)}</h3>
       ${g.theme ? `<div class="mnx2 big th">Thème : ${esc(g.theme)}</div>` : ""}${g.final ? `<div class="mnx2 big">POINTS DOUBLÉS</div>` : ""}
-      <p>${esc(T[g.type][2])}</p><p class="mut small">${g.count} questions, ${Math.round(g.dur / 1000)} secondes. ${esc(PTS_TXT(g.type))}</p></div>`;
+      <p>${esc(T[g.type][2])}</p><p class="mut small">Difficulté ${esc(g.levelName)} · ${g.count} questions, ${Math.round(g.dur / 1000)} secondes. ${esc(PTS_TXT(g.type))}${g.malus ? ` Attention : chaque erreur${g.choice ? "" : " passée"} coûte ${g.malus * (g.final ? 2 : 1)} points.` : ""}</p></div>`;
   }
   function end(g, s) {
     const r = [...g.players].sort((a, b) => b.score - a.score);
@@ -114,6 +129,8 @@ window.MeningesUI = ctx => {
     return ctx.lobbyTop(s, "Wajin Méninges") + `<div class="opts">
       <div class="drlopt"><b>Nombre de manches</b><div class="mnstep"><button class="mnpm" data-act="mncount" data-v="${o.count - 1}" ${h && o.count > g.min ? "" : "disabled"} aria-label="Une manche de moins">−</button><b>${o.count}</b><button class="mnpm" data-act="mncount" data-v="${o.count + 1}" ${h && o.count < g.max ? "" : "disabled"} aria-label="Une manche de plus">+</button></div>
         <span class="small mut">De ${g.min} à ${g.max}, finale de A à Z comprise (elle compte double). Environ ${Math.round(o.count * 1.25)} min.</span></div>
+      <div class="drlopt"><b>Difficulté</b><div class="thchips">${Object.entries(g.levels).map(([k, v]) => `<button class="thchip ${k === o.level ? "on" : ""}" data-act="mnlevel" data-v="${k}" aria-pressed="${k === o.level}" ${h ? "" : "disabled"}>${esc(v)}</button>`).join("")}</div>
+        <span class="small mut">${esc({ facile: "Plus de temps, et la première lettre est donnée.", moyen: "Le jeu normal.", difficile: "Moins de temps, sans le nombre de lettres.", extreme: "Très peu de temps, et chaque erreur fait perdre des points." }[o.level])}</span></div>
       <div class="themes"><div class="thhead"><b>Mini-jeux</b><span class="small mut">${o.types.length} sur ${g.types.length}, qui s'enchaînent en alternant</span></div>
       <div class="thchips">${g.types.map(k => `<button class="thchip mnchip ${on.has(k) ? "on" : ""}" data-act="mntype" data-k="${k}" aria-pressed="${on.has(k)}" title="${esc(T[k][2])}" ${h ? "" : "disabled"}>${em(T[k][0])}${esc(g.labels[k])}</button>`).join("")}</div></div></div>` +
       (h ? `<button class="btn" data-act="ostart">Lancer la partie</button>` : `<p class="note">En attente que l'hôte lance la partie…</p>`);
@@ -128,7 +145,7 @@ window.MeningesUI = ctx => {
     else if (g.phase === "reveal") mid = reveal(g, s);
     else mid = g.me ? playing(g) : kindHead(g);
     const full = !!document.fullscreenElement;
-    return `<div class="mngame"><div class="mntop"><div class="row"><span class="wkt-title">WAJIN MÉNINGES</span><span class="badge">${g.phase === "end" ? "Partie terminée" : `Manche ${g.i + 1} / ${g.n}`}</span></div>${steps(g)}
+    return `<div class="mngame"><div class="mntop"><div class="row"><span class="wkt-title">WAJIN MÉNINGES</span><span class="badge">${g.phase === "end" ? "Partie terminée" : `Manche ${g.i + 1} / ${g.n}`}</span><span class="badge">${esc(g.levelName)}</span></div>${steps(g)}
       <div class="row" style="justify-content:flex-end"><span class="badge">Partie ${esc(s.code)}</span><button class="drtb drfull" data-act="mnfull" title="${full ? "Quitter le plein écran" : "Plein écran"}" aria-label="Plein écran"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${full ? '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>' : '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'}</svg></button>${g.phase === "play" ? ctx.timerHTML() : ""}</div></div>
       <div class="mngrid"><div class="mnside">${players(g, s)}<p class="mut small mnsidehelp">Chacun avance à son rythme dans la série. Personne ne voit les réponses des autres.</p></div>
       <div class="mnmid"><div class="mnpz ${g.phase} t-${g.type || ""} ${g.choice ? "choice" : ""}">${mid}</div></div></div></div>`;
@@ -140,6 +157,7 @@ window.MeningesUI = ctx => {
     const s = S(), g = s && s.game;
     if (!act || !/^mn./.test(act) || act === "mncreate") return false;
     if (act === "mnfull") { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) {} return true; }
+    if (act === "mnlevel") { ctx.send("mn:opt", { level: b.dataset.v }); return true; }
     if (act === "mncount") { ctx.send("mn:opt", { count: +b.dataset.v }); return true; }
     if (act === "mntype" && g && g.opt) { const c = new Set(g.opt.types); c.has(b.dataset.k) ? c.delete(b.dataset.k) : c.add(b.dataset.k); if (c.size) ctx.send("mn:opt", { types: [...c] }); return true; }
     if (act === "mnskip") { ctx.send("mn:next"); return true; }
@@ -163,7 +181,7 @@ window.MeningesUI = ctx => {
   });
   document.addEventListener("fullscreenchange", () => { const s = S(); if (s && s.kind === "mn") ctx.paint(); });
 
-  // Ce qui suit le temps : indices du mot mystère, lettres du mot invisible, compte à rebours.
+  // Ce qui suit le temps : indices du mot mystère, compte à rebours.
   function tick() {
     const s = S(), g = s && s.kind === "mn" && s.game;
     if (!g) return;
@@ -175,10 +193,6 @@ window.MeningesUI = ctx => {
       document.querySelectorAll("[data-mnclue]").forEach(x => { const i = +x.dataset.mnclue; if (i < n && !x.classList.contains("on")) { x.classList.add("on"); x.textContent = g.item.clues[i]; } });
       const pot = document.querySelector("[data-mnpot]"); if (pot) pot.textContent = 30 + 10 * (6 - n);
     }
-    if (g.type === "invisible") {
-      const f = g.item.flash, beat = 650, cyc = f.length + 3, b = Math.floor(el / beat) % cyc, on = el % beat < 460 && b < f.length;
-      document.querySelectorAll(".mninv b").forEach(x => { const show = on && +x.dataset.p === f[b][0]; x.textContent = show ? f[b][1] : ""; x.classList.toggle("on", show); });
-    }
   }
   setInterval(tick, 80);
 
@@ -186,7 +200,9 @@ window.MeningesUI = ctx => {
     const g = s.game;
     if (!g || g.phase === "lobby") return;
     const k = g.id + ":" + g.i;
-    if (k !== key) { key = k; lastK = -1; }
+    if (k !== key) { key = k; lastK = -1; seen = 0; }
+    const res = g.phase === "play" && g.me && g.me.res;
+    if (res) { if (res.length > seen && res[res.length - 1] === 1) goodSound(); seen = res.length; }
     base = { at: Date.now(), el: (g.me && g.me.el) || 0, dl: Date.now() + (g.left || 0) };
     // Après une erreur dans une série à deux choix, on réaffiche les boutons à la fin de la pause.
     if (g.phase === "play" && g.me && g.me.block > 0) setTimeout(() => { const t = S(); if (t && t.game && t.game.me) { t.game.me.block = 0; ctx.paint(); } }, g.me.block + 30);

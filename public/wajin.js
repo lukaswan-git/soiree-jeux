@@ -319,7 +319,7 @@ window.WajinUI = ctx => {
         <div class="who glass">${av(p.av, 38)}<span><b>${esc(p.pid === s.me ? "Toi" : p.name)}</b><small>${info}</small></span></div></div>`;
     }).join("");
   }
-  function trickArea(s) {
+  function trickState(s, wideMode) {
     const g = s.game, MODE = { kraken: "Le Kraken a détruit le pli : personne ne le gagne.", baleine: "Pli défaussé : aucun chiffre pour la Baleine.", raie: "Pli défaussé : aucun chiffre pour la Raie." };
     let cards = g.trick, win = g.winning, msg = "";
     const leadName = { v: "Mojito", j: "Bière", p: "Vin", n: "Cola (atout)" };
@@ -327,16 +327,127 @@ window.WajinUI = ctx => {
     let pile = Math.max(0, done);
     if (!cards.length && g.lastTrick) {
       cards = g.lastTrick.cards; win = g.lastTrick.winner;
-      if (reveal) pile = Math.max(0, done - 1);   // dernier pli : il reste sur la table jusqu'au tableau des scores
+      if (reveal && !wideMode) pile = Math.max(0, done - 1);   // dernier pli : il reste sur la table jusqu'au tableau des scores
       else if (gathered.has(lkey)) cards = []; else { pile = Math.max(0, done - 1); flyKey = lkey; }
       msg = reveal || (g.phase === "geant" && done >= g.k) ? (g.lastTrick.destroyed ? (MODE[g.lastTrick.mode] || "Pli défaussé.") : `Dernier pli · ${win === s.me ? "tu le remportes" : esc(nameOf(s, win)) + " le remporte"}`) + (reveal ? " · scores dans un instant…" : "")
         : g.lastTrick.destroyed ? MODE[g.lastTrick.mode] || "Pli défaussé." : `Pli terminé · ${g.leader === s.me ? "tu commences le suivant" : esc(nameOf(s, g.leader)) + " commence le suivant"}`;
     } else if (g.phase === "play") msg = g.lead ? `Couleur demandée : ${leadName[g.lead]}` : (cards.length ? "Pas de couleur imposée" : `${g.turn === s.me ? "À toi de commencer le pli" : esc(nameOf(s, g.turn)) + " commence le pli"}`);
+    return { cards, win, msg, pile };
+  }
+  function trickArea(s) {
+    const g = s.game, { cards, win, msg, pile } = trickState(s, false);
     const slots = cards.map(e => `<div class="slot"><div class="hc tslot" tabindex="0" aria-label="${esc(cardName(e.c))}">${cardHTML(e.c, { w: 116, as: e.as, v: e.v })}${tipHTML(e.c)}</div><span class="tag ${e.pid === win ? "win" : ""}">${esc(e.pid === s.me ? "Toi" : nameOf(s, e.pid))}</span></div>`).join("");
     const waiting = g.phase === "play" && g.trick.length ? `<div class="slot"><div class="wempty">${esc(g.turn === s.me ? "À toi…" : nameOf(s, g.turn) + "…")}</div><span class="tag">&nbsp;</span></div>` : "";
     const pileHTML = `<div class="wkpile ${pile ? "" : "empty"}" id="wkpile" aria-label="Défausse : ${pile} pli${pile > 1 ? "s" : ""}"><div class="pstack">${Array.from({ length: Math.min(pile, 4) }, (_, i) => `<div style="transform:translate(${i * 2}px,${-i * 2}px) rotate(${(i % 2 ? 3 : -4) + i}deg)">${back(46)}</div>`).join("")}</div><small>Défausse${pile ? ` · ${pile}` : ""}</small></div>`;
     return `<div class="trick"><div class="tmsg">${msg}</div><div class="slots">${slots}${waiting}</div>${pileHTML}</div>`;
   }
+  // ---------- Table en perspective (ordi) ----------
+  // Comme Wajin Uno : un sol de table vu de biais, les adversaires en arc autour avec leur main en éventail (dos de cartes),
+  // ma main en éventail en bas. Les cartes du pli sont posées en étoile au centre, chacune tournée vers le joueur qui l'a jouée ;
+  // le pli remporté glisse ensuite d'un bloc jusqu'au gagnant.
+  const wide = () => matchMedia("(min-width:821px)").matches;
+  const LEADCOL = { v: "#2E8B57", j: "#E8A600", p: "#A3214A", n: "#211C27" }, GLOWCOL = { ...LEADCOL, n: "#8A6FB0" };
+  // Place d'un joueur : moi en bas (90°), les autres répartis en arc de la gauche à la droite en passant par le haut, dans l'ordre du jeu.
+  function phiOf(s, pid) {
+    const ids = s.game.players.map(p => p.pid), n = ids.length, me = s.game.inGame ? ids.indexOf(s.me) : -1;
+    if (pid === s.me && me >= 0) return 90;
+    const k = me < 0 ? ids.indexOf(pid) : ((ids.indexOf(pid) - me) % n + n) % n - 1, m = me < 0 ? n : n - 1;
+    return 150 + (k + .5) / m * 240;
+  }
+  const isTurn = (g, p) => (g.phase === "play" && g.turn === p.pid) || (g.phase === "bid" && !p.hasBid) || (g.phase === "power" && g.pending && g.pending.pid === p.pid) || (g.phase === "geant" && g.geant && g.geant.queue.includes(p.pid) && !g.geant.done.includes(p.pid));
+  const wonStack = p => `<div class="wkpwon" data-won="${esc(p.pid)}">${Array.from({ length: Math.min(p.tricks, 6) }, (_, i) => `<i style="--j:${i}"></i>`).join("")}</div>`;
+  const pInfo = (g, p) => g.phase === "bid" ? (p.hasBid ? "a parié" : "parie…") : `Pari <b class="wkpn">${p.bid}</b> · Plis <b class="wkpn">${p.tricks}</b>`;
+  function seatP(s, p) {
+    const g = s.game, many = g.players.length > 5, phi = phiOf(s, p.pid), a = phi * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+    const side = c < -.35 ? "l" : c > .35 ? "r" : "t";
+    // Plus le joueur est loin (haut de la table), plus sa main est petite.
+    const FW = Math.round(innerHeight * (many ? .062 : .078) * (1 + .28 * sn)), k = Math.min(p.cards, 10), mid = (k - 1) / 2, AV = Math.round(innerHeight * (many ? .056 : .066));
+    const fan = Array.from({ length: k }, (_, i) => `<div class="wback" style="--w:${FW}px;--fi:${(i - mid).toFixed(2)};--fy:${(((i - mid) ** 2) * FW * .006).toFixed(1)}px"><span>WK</span></div>`).join("");
+    return `<div class="wkpseat ${side} ${isTurn(g, p) ? "turn" : ""} ${p.on ? "" : "off"}" data-seat="${esc(p.pid)}" data-phi="${phi}" style="--fw:${FW}px">
+      <div class="wkptag"><div class="wkpav" style="--av:${AV}px">${av(p.av, AV)}</div><div class="wkptagl"><b>${esc(p.name)}</b><span>${pInfo(g, p)}</span></div>${wonStack(p)}</div>
+      <div class="wkpfanp"><div class="wkpfan" style="--ov:${(-FW * (k > 7 ? .74 : .66)).toFixed(1)}px">${fan}</div></div></div>`;
+  }
+  function floorSVG() {
+    const facets = Array.from({ length: 16 }, (_, i) => { const a = i * 22.5 * Math.PI / 180, b = (i * 22.5 + 11.25) * Math.PI / 180; return `<path d="M0,0 L${(98 * Math.cos(a)).toFixed(1)},${(98 * Math.sin(a)).toFixed(1)} L${(98 * Math.cos(b)).toFixed(1)},${(98 * Math.sin(b)).toFixed(1)} Z"/>`; }).join("");
+    return `<svg viewBox="-100 -100 200 200" aria-hidden="true"><defs>
+      <radialGradient id="wkpglow"><stop offset="0" style="stop-color:var(--lc)" stop-opacity=".9"/><stop offset=".45" style="stop-color:var(--lc)" stop-opacity=".4"/><stop offset="1" style="stop-color:var(--lc)" stop-opacity="0"/></radialGradient>
+      <radialGradient id="wkpglow2"><stop offset="0" stop-color="#fff" stop-opacity=".7"/><stop offset=".5" stop-color="#fff" stop-opacity=".16"/><stop offset="1" stop-color="#fff" stop-opacity="0"/></radialGradient></defs>
+      <circle r="99" fill="url(#wkpglow)" class="wkpfglow"/><circle r="62" fill="url(#wkpglow2)"/>
+      <g fill="#fff" opacity=".07">${facets}</g>
+      <circle r="96" fill="none" stroke="#fff" stroke-opacity=".5" stroke-width="1.2"/><circle r="91" fill="none" stroke="#fff" stroke-opacity=".22" stroke-width=".8" stroke-dasharray="2 3"/>
+      <circle r="58" fill="none" stroke="#fff" stroke-opacity=".28" stroke-width="1"/></svg>`;
+  }
+  // Taille des cartes du pli et rayon de l'étoile, calés sur la hauteur de l'écran.
+  const starCW = () => Math.round(Math.max(60, Math.min(innerHeight * .125, 120)));
+  // Cartes du pli en rangée au centre, dans l'ordre où elles ont été jouées, le nom du joueur sous chacune.
+  // Chaque carte arrive depuis la place de son joueur. Taille : la rangée complète (une carte par joueur) tient sur la table.
+  function starHTML(s) {
+    const g = s.game, { cards, win } = trickState(s, true), N = g.players.length;
+    const CW = Math.round(Math.max(56, Math.min(innerHeight * .2, innerWidth * .56 / (N + (N - 1) * .1)))), step = CW * 1.1;
+    const at = (pid, i, cls, inner, tip, label) => {
+      const phi = phiOf(s, pid), a = phi * Math.PI / 180, x = (i - (N - 1) / 2) * step;
+      return `<div class="wkpsc ${cls}" data-pid="${esc(pid)}" style="--x:${x.toFixed(1)}px;--y:0px;--fx:${(Math.cos(a) * innerWidth * .3).toFixed(0)}px;--fy:${(Math.sin(a) * innerHeight * .3).toFixed(0)}px;z-index:${i + 1}"><div class="wkprot">${inner}</div>${tip || ""}<span class="wkpname">${label}</span></div>`;
+    };
+    const who = pid => esc(pid === s.me ? "Toi" : nameOf(s, pid));
+    const out = cards.map((e, i) => at(e.pid, i, e.pid === win ? "win" : "", cardHTML(e.c, { w: CW, as: e.as, v: e.v }), tipHTML(e.c), who(e.pid)));
+    // Place vide pour le joueur qui doit jouer.
+    if (g.phase === "play" && g.turn && (g.trick.length || !g.lastTrick)) out.push(at(g.turn, g.trick.length, "ghost", `<div class="wkpghost" style="--w:${CW}px"></div>`, "", g.turn === s.me ? "À toi…" : who(g.turn) + "…"));
+    return `<div class="wkpstar" id="wkpstar" style="--cw:${CW}px">${out.join("")}</div>`;
+  }
+  let handOpen = false;
+  function handP(s) {
+    const g = s.game;
+    if (!g.inGame) return "";
+    const mine = g.phase === "play" && g.turn === s.me, bandit = g.phase === "power" && g.pending && g.pending.pid === s.me && g.pending.type === "bandit";
+    const rank = c => { const k = kindOf(c); if (k.num) return "vjpn".indexOf(k.k) * 100 + k.n; return 1000 + Math.max(0, ["fuite", "pirate", "tigresse", "sirene", "king", "kraken", "baleine", "raie", "butin"].indexOf(k.k)) * 10; };
+    const sorted = [...g.hand].sort((a, b) => rank(a) - rank(b)), n = sorted.length, mid = (n - 1) / 2;
+    const CW = Math.round(Math.min(150, Math.max(88, innerHeight * .15)) * Math.min(1, Math.sqrt(10 / Math.max(1, n))));
+    return `<div class="wkphand ${handOpen ? "open" : ""}" style="--cw:${CW}px;--kr:${Math.min(1, 5 / Math.max(1, mid)).toFixed(3)};--ka:${Math.min(1, (4 / Math.max(1, mid)) ** 2).toFixed(3)}">${sorted.map((c, i) => {
+      const can = mine && g.playable.includes(c), sel = bandit && banditSel.includes(c), drawn = bandit && g.pending.drawn.includes(c), k = i - mid;
+      const cls = [(mine && !can) ? "dim" : "", can ? "can" : "", sel ? "sel" : "", drawn ? "new" : ""].join(" ");
+      return `<button style="--i:${k};--i2:${(k * k).toFixed(2)};z-index:${i + 1}" class="hc ${cls}" data-act="${bandit ? "wkdisc" : "wkplay"}" data-card="${esc(c)}" ${(mine && !can) ? 'aria-disabled="true"' : ""} aria-label="${esc(cardName(c))}">${cardHTML(c, { w: CW })}${tipHTML(c)}</button>`;
+    }).join("")}</div>`;
+  }
+  function tableP(s, head) {
+    const g = s.game, meP = g.players.find(p => p.pid === s.me), { msg } = trickState(s, true);
+    const seats = g.players.filter(p => !(g.inGame && p.pid === s.me)).map(p => seatP(s, p)).join("");
+    const lc = g.phase === "play" && g.lead ? GLOWCOL[g.lead] : "#FFD27A";
+    const info = g.phase === "bid" ? "" : msg ? `<div class="wkpinfo glass">${g.lead && g.phase === "play" ? `<i style="background:${LEADCOL[g.lead]}"></i>` : ""}<span>${msg}</span></div>` : "";
+    const center = g.phase === "bid" ? `<div class="wkpbid">${action(s)}</div>` : starHTML(s);
+    const AV = Math.round(innerHeight * .085);
+    const me = meP && g.inGame ? `<div class="wkpme ${isTurn(g, meP) ? "turn" : ""}"><div class="wkptag">${wonStack(meP)}<div class="wkptagl"><b>Toi</b><span>${pInfo(g, meP)}</span></div><div class="wkpav" style="--av:${AV}px">${av(meP.av, AV)}</div></div></div>` : "";
+    return head + `<div class="wkt wkp" id="wkp" style="--lc:${lc}"><div class="wkpfloor" id="wkpfloor">${floorSVG()}</div>${info}${center}${seats}
+      ${g.phase === "bid" ? "" : `<div class="actbar">${action(s)}</div>`}${me}${handP(s)}</div>`;
+  }
+  // Ordi : place les joueurs sur une ellipse qui épouse les bords de la table, et règle l'écart des cartes de la main.
+  function fitP() {
+    const T = document.getElementById("wkp"); if (!T) return;
+    const W = T.clientWidth, H = T.clientHeight, cx = W / 2, cy = H * .47;
+    T.style.setProperty("--cy", cy + "px");
+    const F = document.getElementById("wkpfloor"); if (F) F.style.width = Math.min(W * .58, H * 1.3) + "px";
+    T.querySelectorAll(".wkpseat").forEach(el => {
+      const a = +el.dataset.phi * Math.PI / 180, c = Math.cos(a), sn = Math.sin(a);
+      const w = el.offsetWidth / 2 + 10, h = el.offsetHeight / 2 + 6;
+      const x = cx + (W / 2 - w) * c, y = Math.min(h + (cy - h) * (1 + sn) - H * .03, H - h - 170);
+      el.style.left = x + "px"; el.style.top = y + "px";
+    });
+    const Hd = T.querySelector(".wkphand");
+    if (Hd) {
+      const n = Hd.children.length, w = parseFloat(Hd.style.getPropertyValue("--cw")) || 100, WW = Hd.clientWidth;
+      Hd.style.setProperty("--sc", Math.min(w * .42, WW * .4 / Math.max(1, n)).toFixed(1) + "px");
+      Hd.style.setProperty("--so", Math.min(w * .82, (WW - 780 - w) / Math.max(1, n - 1)).toFixed(1) + "px");
+    }
+    // La barre d'action s'aligne sur le bord gauche de l'écran, comme dans Wajin Uno.
+    let x = 0; for (let e = T; e; e = e.offsetParent) x += e.offsetLeft; T.style.setProperty("--unox", x + "px");
+  }
+  // La main s'ouvre en grand tant que la souris est sur ses cartes (zone fixe : pas d'ouverture-fermeture en boucle).
+  document.addEventListener("mousemove", e => {
+    const Hd = document.querySelector(".wkphand"); if (!Hd || !Hd.children.length) return;
+    let l = 1e9, r = -1e9, t = 1e9;
+    for (const c of Hd.children) { const b = c.getBoundingClientRect(); l = Math.min(l, b.left); r = Math.max(r, b.right); t = Math.min(t, b.top); }
+    const inside = e.clientX > l - 24 && e.clientX < r + 24 && e.clientY > t - 16;
+    if (inside !== handOpen) { handOpen = inside; Hd.classList.toggle("open", inside); }
+  });
   function hand(s) {
     const g = s.game;
     if (!g.inGame) return `<p class="note">Tu regardes la partie.</p>`;
@@ -368,7 +479,7 @@ window.WajinUI = ctx => {
       return `<div class="row">${timer}<b>${g.turn === s.me ? "À toi de jouer : choisis une carte" : "Au tour de " + esc(nameOf(s, g.turn))}</b>${g.turn === s.me ? '<span class="small mut">Survole une carte spéciale pour voir son effet.</span>' : ""}</div>`;
     }
     if (g.phase === "power") {
-      if (P.pid !== s.me) return `<div class="row">${timer}<b>${esc(nameOf(s, P.pid))} utilise le pouvoir de ${{ nav: "la Navigatrice", bandit: "du Bandit", parieur: "du Parieur", voyante: "la Voyante" }[P.type]}…</b></div>`;
+      if (P.pid !== s.me) return `<div class="row">${timer}<b>${esc(nameOf(s, P.pid))} utilise le pouvoir ${{ nav: "de la Navigatrice", bandit: "du Bandit", parieur: "du Parieur", voyante: "de la Voyante" }[P.type]}…</b></div>`;
       if (P.type === "nav") return `<div class="stackc"><div class="row">${timer}<b>La Navigatrice : qui commence le prochain pli ?</b></div><div class="row">${g.players.map(p => `<button class="btn ghost" data-act="wknav" data-id="${esc(p.pid)}">${esc(p.pid === s.me ? "Moi" : p.name)}</button>`).join("")}</div></div>`;
       if (P.type === "bandit") return `<div class="stackc"><div class="row">${timer}<b>Le Bandit : tu as pioché ${P.k} carte${P.k > 1 ? "s" : ""} (marquées d'une étoile). Choisis-en ${P.k} à défausser dans ta main.</b></div><button class="btn" data-act="wkbandit" ${banditSel.length !== P.k ? "disabled" : ""}>Défausser (${banditSel.length}/${P.k})</button></div>`;
       if (P.type === "parieur") return `<div class="stackc"><div class="row">${timer}<b>Le Parieur : combien mises-tu sur ton pari ?</b></div><div class="row">${[0, 10, 20].map(b => `<button class="btn ghost" data-act="wkbet" data-n="${b}">${b} points</button>`).join("")}</div><span class="small mut">Gagnés si ton pari est réussi en fin de manche, perdus sinon.</span></div>`;
@@ -399,6 +510,7 @@ window.WajinUI = ctx => {
     if (g.phase === "lobby") return lobby(s);
     const head = `<div class="wkhead"><div class="row"><span class="wkt-title">WAJIN KING</span><span class="badge">Manche ${g.round} / ${g.rounds}</span>${g.phase === "play" || g.phase === "power" || g.phase === "reveal" ? `<span class="badge">Pli ${g.trickNo} / ${g.k}</span>` : ""}<span class="badge">Partie ${esc(s.code)}</span></div><div class="row spills"><span class="small mut" style="font-weight:800;letter-spacing:2px">SCORES</span>${scorePills(s)}</div></div>`;
     if (g.phase === "roundEnd" || g.phase === "end") return head + roundEnd(s);
+    if (wide()) return tableP(s, head);
     // Pendant les paris, la zone des paris prend la place du pli au centre de la table ; sinon la barre d'action est juste au-dessus de la main.
     const center = g.phase === "bid" ? `<div class="trick bidcenter">${action(s)}</div>` : trickArea(s) + `<div class="actbar">${action(s)}</div>`;
     return head + `<div class="wkt"><div class="seats">${seats(s)}</div>${center}<div class="mine"><div class="minehead"><b>Ta main</b>${g.inGame && g.phase !== "bid" ? `<span class="small mut">Ton pari : ${g.myBid} · tes plis : ${(g.players.find(p => p.pid === s.me) || {}).tricks}</span>` : ""}</div>${hand(s)}</div></div>`;
@@ -434,6 +546,9 @@ window.WajinUI = ctx => {
     if (!g || g.phase !== "play" || g.turn !== s.me) tig = null;
     if (!g || g.phase !== "power" || !g.pending || g.pending.type !== "bandit") banditSel = [];
     if (g) maybeDuel(s);
+    // Ordi : le pli suivant commence avant que le pli remporté ait glissé vers son gagnant : il part tout de suite,
+    // depuis la table encore affichée (sinon il disparaîtrait d'un coup).
+    if (g && curFly && curFly.lt && !gathered.has(curFly.k) && document.getElementById("wkpstar") && (!g.lastTrick || g.lastTrick.n !== curFly.lt.n)) flyToWinner(curFly.k, curFly.lt);
   }
 
   // Duel spécial (Sirène / Pirate / Wajin King / Kraken) : courte animation chez tous les joueurs, puis les cartes vont à la défausse.
@@ -480,12 +595,16 @@ window.WajinUI = ctx => {
   });
 
   // Fin de pli : après un court instant, les cartes du pli rejoignent la défausse.
-  const gathered = new Set(); let flyKey = null, flyDone = null;
+  const gathered = new Set(); let flyKey = null, flyDone = null, curFly = null;
   function after() {
+    fitP();
     const k = flyKey; flyKey = null;
     if (!k || flyDone === k) return;
     flyDone = k;
+    const s0 = S(); curFly = { k, lt: s0 && s0.game && s0.game.lastTrick };
     Promise.all([new Promise(r => setTimeout(r, 1500)), duelWait]).then(() => {
+      if (gathered.has(k)) return;
+      if (document.getElementById("wkpstar")) return flyToWinner(k);
       const pileEl = document.getElementById("wkpile"), slots = document.querySelectorAll(".trick .slot");
       if (!pileEl || !slots.length) { gathered.add(k); ctx.paint(); return; }
       const pr = pileEl.getBoundingClientRect(), reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
@@ -497,6 +616,44 @@ window.WajinUI = ctx => {
       });
       setTimeout(() => { if (!gathered.has(k)) { gathered.add(k); ctx.paint(); } }, 1200);
     });
+  }
+  // Ordi : les cartes du pli se resserrent au centre puis glissent ensemble jusqu'au gagnant (sa pile de plis).
+  // Pli détruit (Kraken, Baleine ou Raie sans chiffre) : les cartes s'enfoncent dans la table.
+  function flyToWinner(k, ltArg) {
+    const done = () => { if (!gathered.has(k)) { gathered.add(k); ctx.paint(); } };
+    const s = S(), lt = ltArg || (s && s.game && s.game.lastTrick), star = document.getElementById("wkpstar");
+    const els = star ? [...star.querySelectorAll(".wkpsc:not(.ghost)")] : [];
+    if (!lt || !els.length) return done();
+    const sr = star.getBoundingClientRect(), gx = sr.left + sr.width / 2, gy = sr.top + sr.height / 2;
+    const tEl = !lt.destroyed && document.querySelector(`[data-won="${CSS.escape(lt.winner)}"]`), tr = tEl && tEl.getBoundingClientRect();
+    const tx = tr ? tr.left + tr.width / 2 : gx, ty = tr ? tr.top + tr.height / 2 : gy;
+    const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches, CW = parseFloat(star.style.getPropertyValue("--cw")) || starCW(), endS = tr ? Math.max(.16, 26 / CW) : .2;
+    let n = els.length;
+    els.forEach((el, i) => {
+      const r = el.getBoundingClientRect(), cx = r.left + r.width / 2, cy = r.top + r.height / 2, rot = el.style.getPropertyValue("--r") || "0deg";
+      const c = document.createElement("div");
+      c.className = "wkpfly"; c.innerHTML = el.querySelector(".wkprot").innerHTML;
+      c.style.left = cx + "px"; c.style.top = cy + "px";
+      document.body.appendChild(c); el.style.visibility = "hidden";
+      gathered.add(k);   // les vraies cartes quittent la table : seules leurs copies volent
+      const j = (i - (els.length - 1) / 2) * 4, base = "translate(-50%,-50%)";
+      const kf = reduce ? [{ opacity: 1 }, { opacity: 0 }] : [
+        { transform: `${base} rotate(${rot})` },
+        { transform: `${base} translate(${gx - cx + j}px,${gy - cy - i * 2}px) rotate(${j * 1.5}deg) scale(.92)`, offset: .38 },
+        { transform: `${base} translate(${gx - cx + j}px,${gy - cy - i * 2}px) rotate(${j * 1.5}deg) scale(.92)`, offset: .5 },
+        { transform: `${base} translate(${tx - cx}px,${ty - cy}px) rotate(${tr ? j * 2 : 40}deg) scale(${endS})`, opacity: 1, offset: .92 },
+        { transform: `${base} translate(${tx - cx}px,${ty - cy}px) rotate(${tr ? j * 2 : 40}deg) scale(${endS})`, opacity: 0 }];
+      const a = c.animate(kf, { duration: reduce ? 250 : 1250, delay: reduce ? 0 : i * 45, easing: "cubic-bezier(.55,0,.25,1)", fill: "forwards" });
+      a.onfinish = () => {
+        c.remove();
+        if (--n === 0) {
+          const w = document.querySelector(`[data-won="${CSS.escape(lt.winner || "")}"]`), tag = w && w.closest(".wkptag");
+          if (tag && !reduce) tag.animate([{ transform: "scale(1)" }, { transform: "scale(1.12)", filter: "drop-shadow(0 0 14px #FFD682)" }, { transform: "scale(1)" }], { duration: 520, easing: "ease-out" });
+          ctx.paint();
+        }
+      };
+    });
+    setTimeout(() => { document.querySelectorAll(".wkpfly").forEach(e => e.remove()); ctx.paint(); }, 2600);
   }
   return { game, click, onState, cardHTML, after };
 };

@@ -13,7 +13,7 @@ const INTRO_MS = 4000, REVEAL_MS = 14000;
 // Nombre de questions et durée de chaque épreuve.
 const SET = {
   genre: [10, 40000], expr: [10, 50000], dico: [10, 40000], ortho: [10, 45000], duo: [10, 50000],
-  titres: [8, 80000], trou: [10, 75000], demeler: [8, 75000], mystere: [6, 90000], commun: [6, 75000],
+  titres: [8, 80000], trou: [10, 75000], demeler: [8, 75000], mystere: [6, 90000], commun: [6, 90000],
   alpha: [10, 90000], bac: [8, 80000], finale: [24, 100000]
 };
 const CLUE_MS = 5000;   // mot mystère : un nouvel indice toutes les 5 s
@@ -87,8 +87,10 @@ function draw(type, used) {
     case "mystere": return { items: take(type, C.MYSTERE, n, x => x[0], used).map(([w, alt, clues]) => ({ clues, ans: w, ok: [w, ...alt] })) };
     case "commun": return { items: take(type, C.COMMUN, n, x => x[0], used).map(([w, alt, lines]) => ({ lines: shuffle(lines.slice()), ans: w, ok: [w, ...alt, w + "s"] })) };
     case "alpha": {
-      const [theme, words] = take(type, C.ALPHA, 1, x => x[0], used)[0], start = Math.floor(Math.random() * Math.max(1, words.length - n + 1));
-      return { theme, items: words.slice(start, start + n).map(([w, d]) => ({ letter: w[0].normalize("NFD")[0].toUpperCase(), def: d, ans: w, ok: [w], len: w.length })) };
+      // Un thème pas encore vu, 10 mots au hasard remis dans l'ordre de l'alphabet.
+      const [theme, all] = take(type, C.ALPHA, 1, x => x[0], used)[0], key = w => w.normalize("NFD").replace(/[̀-ͯ]/g, "").toLowerCase();
+      const words = shuffle(all.slice()).slice(0, n).sort((a, b) => key(a[0]).localeCompare(key(b[0])));
+      return { theme, items: words.map(([w, d]) => ({ letter: w[0].normalize("NFD")[0].toUpperCase(), def: d, ans: w, ok: [w], len: w.length })) };
     }
     case "bac": {
       // Lettre et catégorie tirées au hasard, avec au moins 3 mots possibles ; une lettre ne revient pas deux fois.
@@ -191,6 +193,9 @@ function okText(it, t) {
 }
 const close = (it, t) => { const a = norm(t); return (it.ok || [it.ans]).some(x => { const b = norm(x); return b.length >= 4 && a !== b && lev(a, b) <= (b.length >= 8 ? 2 : 1); }); };
 const mysteryClues = P => Math.min(6, 1 + Math.floor((Date.now() - P.at) / CLUE_MS));
+// Mot commun : une expression de plus toutes les 6 s (5 au total).
+const LINE_MS = 6000;
+const communLines = P => Math.min(5, 1 + Math.floor((Date.now() - P.at) / LINE_MS));
 
 // Séries à deux choix : { k, i } (k = numéro de la question, pour ignorer un double clic).
 function choose(room, pid, d) {
@@ -215,7 +220,7 @@ function answer(room, pid, text) {
   const t = String(text ?? "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, 80);
   if (!t) return null;
   if (it.bac ? it.ok.some(x => norm(x) === norm(t)) : okText(it, t)) {
-    const base = D.type === "mystere" ? 30 + 10 * (6 - mysteryClues(P)) : PTS.typed;
+    const base = D.type === "mystere" ? 30 + 10 * (6 - mysteryClues(P)) : D.type === "commun" ? [100, 80, 60, 45, 30][communLines(P) - 1] : PTS.typed;
     addPts(D, pid, base * mult(D));
     if (it.bac) (P.words = P.words || [])[P.k] = t;
     P.last = { k: P.k, good: true, ans: it.bac ? t : it.ans };

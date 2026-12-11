@@ -15,7 +15,7 @@ window.MeningesUI = ctx => {
     trou: ["1f9e9", "Expressions", "Complète l'expression avec le mot qui manque."],
     demeler: ["1f500", "Démêler", "Remets les syllabes dans l'ordre pour retrouver le mot."],
     mystere: ["1f50d", "Mot mystère", "Un nouvel indice toutes les 5 s : plus tu trouves tôt, plus tu marques."],
-    commun: ["1f517", "Mot commun", "Quel mot manque dans toutes ces expressions ?"],
+    commun: ["1f517", "Mot commun", "Un même mot manque dans plusieurs expressions. Une expression s'affiche, puis une autre toutes les 6 s : trouve le mot le plus tôt possible."],
     alpha: ["1f524", "Alphabet", "Un thème, une lettre, une définition : trouve le mot."],
     bac: ["1f524", "Petit bac", "Une lettre, une catégorie : trouve un mot qui commence par cette lettre. Toutes les bonnes réponses comptent."],
     finale: ["1f3c1", "Finale A à Z", "Une lettre, une définition, et le plus de mots possible avant la fin. Points doublés !"]
@@ -23,6 +23,7 @@ window.MeningesUI = ctx => {
   const CHOICE = ["genre", "expr", "dico", "ortho", "duo"];
   const PTS_TXT = t => t === "finale" ? "100 points par mot trouvé. Bloqué ? « Passer » envoie la lettre suivante."
     : CHOICE.includes(t) ? "25 points par bonne réponse, 50 de bonus si tu fais un sans-faute. Au clavier : flèches ← et →."
+    : t === "commun" ? "100 points avec 1 expression, puis 80, 60, 45 et 30 avec les 5. Bloqué ? « Passer »."
     : t === "mystere" ? "De 80 points (1 indice) à 30 points (6 indices). Bloqué ? « Passer »."
     : "50 points par mot trouvé. Bloqué ? « Passer » envoie la question suivante.";
 
@@ -72,7 +73,7 @@ window.MeningesUI = ctx => {
     if (t === "trou") { const [a, b] = it.q.split("___"); return `<div class="mnq md"><span>${esc(a)}${blanks(it.len || 5)}${esc(b || "")}</span></div><div class="mnsub">${esc(it.sub)}${it.len ? ` · ${it.len} lettres` : ""}</div>`; }
     if (t === "demeler") return `<div class="mnsyl">${it.syl.map(x => `<b>${esc(x)}</b>`).join("")}</div><div class="mnsub">Indice : ${esc(it.sub)}</div>`;
     if (t === "mystere") { const n = Math.min(6, 1 + Math.floor(elapsed() / 5000)); return `<div class="mnclues">${it.clues.map((c, i) => `<b class="${i < n ? "on" : ""}" data-mnclue="${i}">${i < n ? esc(c) : "?"}</b>`).join("")}</div><div class="mnsub">Points en jeu : <b data-mnpot>${30 + 10 * (6 - n)}</b>${g.final ? " ×2" : ""}</div>`; }
-    if (t === "commun") return `<div class="mnlines">${it.lines.map(l => `<span>${esc(l).replace(/___/g, '<b class="mnhole">?</b>')}</span>`).join("")}</div>`;
+    if (t === "commun") { const n = Math.min(5, 1 + Math.floor(elapsed() / 6000)); return `<div class="mnlines">${it.lines.map((l, i) => `<span class="${i < n ? "on" : ""}" data-mnline="${i}">${esc(l).replace(/___/g, '<b class="mnhole">?</b>')}</span>`).join("")}</div><div class="mnsub">Points en jeu : <b data-mnlpot>${[100, 80, 60, 45, 30][n - 1]}</b>${g.final ? " ×2" : ""}</div>`; }
     if (t === "bac") return `<div class="mnletter"><b>${esc(it.letter)}</b><div><span class="mndef">${esc(it.tag)}</span><small>qui commence par ${esc(it.letter)}</small></div></div>`;
     if (t === "alpha" || t === "finale") return `<div class="mnletter"><b>${esc(it.letter)}</b><div><span class="mndef">${esc(it.def)}</span>${it.len ? `<small>${it.len} lettres</small>` : ""}</div></div>`;
     return "";
@@ -188,6 +189,11 @@ window.MeningesUI = ctx => {
     if (g.phase === "reveal") document.querySelectorAll("[data-timertxt]").forEach(x => { x.textContent = Math.max(0, Math.ceil((base.dl - Date.now()) / 1000)); });
     if (g.phase !== "play" || !g.item) return;
     const el = elapsed();
+    if (g.type === "commun") {
+      const n = Math.min(5, 1 + Math.floor(el / 6000));
+      document.querySelectorAll("[data-mnline]").forEach(x => x.classList.toggle("on", +x.dataset.mnline < n));
+      const pot = document.querySelector("[data-mnlpot]"); if (pot) pot.textContent = [100, 80, 60, 45, 30][n - 1];
+    }
     if (g.type === "mystere") {
       const n = Math.min(6, 1 + Math.floor(el / 5000));
       document.querySelectorAll("[data-mnclue]").forEach(x => { const i = +x.dataset.mnclue; if (i < n && !x.classList.contains("on")) { x.classList.add("on"); x.textContent = g.item.clues[i]; } });

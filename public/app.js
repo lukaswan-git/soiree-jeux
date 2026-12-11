@@ -294,9 +294,10 @@ function resultLines(R) {
 
 // Haut du salon commun aux jeux : retour, code, lien d'invitation, joueurs et avatar.
 function lobbyTop(s, gameName) {
-  return `<div class="row" style="justify-content:space-between"><button class="back" data-act="leave"><span aria-hidden="true">←</span> Quitter la partie</button><span class="row" style="gap:10px">${rulesBtn(["wk", "bk", "uno", "dr", "mn"].includes(s.kind) ? s.kind : "imp")}<span class="badge">${esc(gameName)} · partie ${esc(s.code)}</span></span></div><h2 style="margin-top:14px">Salon d'attente</h2>${gamePicker(s)}<p class="mut">Envoie le lien d'invitation à tes amis, ou donne-leur le code à taper sur la page du jeu.</p><div class="coderow"><div class="code">${esc(s.code)}</div><button class="invite ${copied ? "done" : ""}" data-act="invite"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>${copied ? "Lien copié ✓" : "Copier le lien d'invitation"}</span></button></div>${linkFallback ? `<input type="text" class="linkbox" readonly value="${esc(inviteUrl())}" aria-label="Lien d'invitation">` : ""}
+  return `<div class="row" style="justify-content:space-between"><button class="back" data-act="leave"><span aria-hidden="true">←</span> Quitter la partie</button><span class="row" style="gap:10px">${rulesBtn(["wk", "bk", "uno", "dr", "mn"].includes(s.kind) ? s.kind : "imp")}<span class="badge">${esc(gameName)} · partie ${esc(s.code)}</span></span></div><h2 style="margin-top:14px">Salon d'attente</h2><div class="lobgrid"><div class="lobl">${gamePicker(s)}<p class="mut">Envoie le lien d'invitation à tes amis, ou donne-leur le code à taper sur la page du jeu.</p><div class="coderow"><div class="code">${esc(s.code)}</div><button class="invite ${copied ? "done" : ""}" data-act="invite"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M10 14a5 5 0 0 0 7 0l3-3a5 5 0 0 0-7-7l-1 1M14 10a5 5 0 0 0-7 0l-3 3a5 5 0 0 0 7 7l1-1" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"/></svg><span>${copied ? "Lien copié ✓" : "Copier le lien d'invitation"}</span></button></div>${linkFallback ? `<input type="text" class="linkbox" readonly value="${esc(inviteUrl())}" aria-label="Lien d'invitation">` : ""}
     <div class="pls">${s.players.filter(p => p.on).map(p => `<div class="pl">${av(p.av, 48)}<span class="nm">${esc(p.name)}</span><small>${[p.pid === s.me ? "toi" : "", p.host ? "hôte" : ""].filter(Boolean).join(" · ")}</small></div>`).join("")}</div>
-    ` + avatarSection();
+    ` + avatarSection() + `</div><div class="lobr">`;
+  // .lobr reste ouverte : les options du jeu et « Lancer la partie » ajoutées après lobbyTop s'y rangent (colonne de droite sur PC).
 }
 // Le salon garde ses joueurs et son code : l'hôte choisit ici le jeu, puis un autre après la partie.
 const LOBBY_GAMES = [["imp", "Imposteur", "3 à 10", 10], ["wk", "King", "2 à 8", 8], ["bk", "Bloks", "2 ou 4", 4], ["uno", "Uno", "2 à 10", 10], ["dr", "Croquis", "2 à 12", 12], ["mn", "Méninges", "1 à 12", 12]];
@@ -477,7 +478,23 @@ function setNav() {
   placeNavInd();
 }
 let slideTok = 0;
+// Bulle de nav PC : elle prend la largeur de ses onglets (elle s'élargit à chaque jeu ajouté).
+// Les préfixes « Wajin » / « L' » ne s'affichent que s'il reste la place entre le logo et les boutons.
+function fitNav() {
+  const nav = $(".navpill"), top = $(".top");
+  if (!nav || !top || innerWidth <= 760) return;
+  const l = $(".lefthead"), r = $(".righthead"), cs = getComputedStyle(top);
+  const room = top.clientWidth - parseFloat(cs.paddingLeft) - parseFloat(cs.paddingRight) - 24;
+  // Côtés égaux pour garder la bulle centrée : chaque côté prend la largeur du plus large des deux.
+  const side = Math.max(l ? l.scrollWidth : 0, r ? r.scrollWidth : 0);
+  const fits = () => nav.scrollWidth + 2 * side <= room;
+  nav.classList.remove("short", "tight");
+  if (fits()) return;
+  nav.classList.add("short");
+  if (!fits()) nav.classList.add("tight");
+}
 function placeNavInd() {
+  fitNav();
   const ind = $(".navind"), on = document.querySelector(".navpill button.on");
   if (!ind) return;
   if (!on) { ind.style.width = "0px"; return; }

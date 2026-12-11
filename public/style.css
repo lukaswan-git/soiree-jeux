@@ -1372,3 +1372,33 @@ body.ingame .orb{animation-play-state:paused}
   .mnmx{grid-template-columns:repeat(3,74px)}.mnopt .c,.mnmx span{width:74px;height:74px}
   .mnq{font-size:20px}.mnq.sm{font-size:17.5px}
 }
+
+/* Bulle de nav PC : largeur selon ses onglets (s'élargit quand un jeu est ajouté), jamais coupée.
+   fitNav() (app.js) pose .short pour cacher « Wajin » / « L' » seulement s'il manque de la place. */
+@media(min-width:761px){
+  .top{grid-template-columns:minmax(max-content,1fr) auto minmax(max-content,1fr)}
+  .navpill{width:auto;max-width:none;justify-self:center}
+  .navpill button{flex:none;overflow:visible;text-overflow:clip;padding:10px 16px}
+  .navpill .pre{display:inline}
+  .navpill.short .pre{display:none}
+}
+@media(min-width:761px){.navpill.tight button{padding:10px 10px;font-size:14px}}
+/* Salon PC : bloc plus large, sur deux colonnes (salon à gauche, options + lancer à droite) */
+@media(min-width:1101px){
+  .card:has(.lobgrid){max-width:min(1400px,92vw)}
+  .lobgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);column-gap:28px;align-items:start}
+  .lobl>:first-child,.lobr>:first-child{margin-top:0}
+  /* Colonne de gauche : le bouton d'avatar se range à droite des joueurs pour gagner une ligne */
+  .lobl{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"g g" "p p" "c c" "l a" "v v" "x x";column-gap:12px;align-items:start}
+  .lobl>.gpickwrap{grid-area:g}.lobl>p.mut{grid-area:p;margin:0 0 4px;font-size:14.5px}.lobl>.coderow{grid-area:c}.lobl>.row{grid-area:a;margin:10px 0 0!important}
+  .lobl>.pls{grid-area:l;margin-top:10px}.lobl>.avpreview{grid-area:v}.lobl>.avgrid{grid-area:x}.lobl>.linkbox{grid-column:1/-1}
+  /* Jeu du salon plus compact dans la colonne de gauche */
+  .lobl>.gpickwrap{margin:0 0 12px;padding:12px 14px;gap:8px}
+  .lobl .gpick{padding:8px 12px}
+  .lobl .gpick .n{font-size:12px}
+}
+@media(min-width:1101px){
+  .lobr>.btn{display:inline-flex;vertical-align:middle}
+  .lobr>.btn+p{display:inline-block;vertical-align:middle;margin:0 0 0 14px}
+  .scr:has(.lobgrid)>h2,.bkpalwrap:has(.lobgrid)>h2{margin-top:2px!important}
+}

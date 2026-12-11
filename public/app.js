@@ -112,7 +112,7 @@ function hubHTML() {
     <button class="game glass" data-act="bk"><span class="n">03</span><h3>WAJIN BLOKS</h3><p>Place tes pièces coin contre coin et bloque les autres. 2 ou 4 joueurs.</p><span class="go">Jouer</span></button>
     <button class="game glass" data-act="uno"><span class="n">04</span><h3>WAJIN UNO</h3><p>Même couleur ou même symbole, et le premier à vider sa main gagne la manche. 2 à 10 joueurs, 7 manches.</p><span class="go">Jouer</span></button>
     <button class="game glass" data-act="dr"><span class="n">05</span><h3>WAJIN CROQUIS</h3><p>Un joueur dessine un mot secret, les autres devinent le plus vite possible dans le chat. 2 à 12 joueurs.</p><span class="go">Jouer</span></button>
-    <button class="game glass" data-act="mn"><span class="n">06</span><h3>WAJIN MÉNINGES</h3><p>Énigmes, logique, 4 images 1 mot, émoji-film… des épreuves de culture à enchaîner, chacun sur son écran. 1 à 12 joueurs.</p><span class="go">Jouer</span></button>
+    <button class="game glass" data-act="mn"><span class="n">06</span><h3>WAJIN MÉNINGES</h3><p>Masculin ou féminin, vraie ou fausse expression, titres détournés, mot mystère… des mini-jeux de mots et de culture. 1 à 12 joueurs.</p><span class="go">Jouer</span></button>
   </div>`;
 }
 function wkHTML() {
@@ -145,7 +145,7 @@ function drHTML() {
   </div>${err ? `<div class="err" style="margin-top:14px">${err}</div>` : ""}`;
 }
 function mnHTML() {
-  return `<div class="ghead"><h2>Wajin Méninges</h2>${rulesBtn("mn")}</div><p class="mut">Un parcours d'épreuves de culture et de réflexion : énigmes et charades, logique, 4 images 1 mot, émoji-film, le bon ordre, plus ou moins, image floue et mémoire. Tout le monde joue en même temps, chacun sur son écran. Plus tu trouves vite, plus tu marques. 1 à 12 joueurs, en ligne.</p>
+  return `<div class="ghead"><h2>Wajin Méninges</h2>${rulesBtn("mn")}</div><p class="mut">Des mini-jeux de mots et de culture générale, pour les grands : masculin ou féminin, vraie ou fausse expression, dico ou pas dico, orthographe, titres détournés, expressions à compléter, mot mystère, mot commun, alphabet à thème… et une finale de A à Z. Tout le monde joue la même série en même temps, chacun à son rythme sur son écran. 1 à 12 joueurs, en ligne.</p>
   <div class="modes">
     <div class="mode"><h3>Créer une partie</h3><label for="pseudo">Ton pseudo</label><input type="text" id="pseudo" maxlength="16" autocomplete="off"><button class="btn" data-act="mncreate">Créer une partie</button></div>
     <div class="mode"><h3>Rejoindre</h3><p class="mut small" style="margin:0">Tape le code donné par l'hôte, ou ouvre directement son lien d'invitation.</p><form data-form="join" class="row"><input type="text" id="joincode" class="grow" maxlength="8" placeholder="Code" autocomplete="off" aria-label="Code de la partie" style="text-transform:uppercase"><button class="btn ghost">Rejoindre</button></form></div>
@@ -193,10 +193,10 @@ function rulesOf(k) {
   <h3>Les points</h3><ul><li>Trouver le mot : de 100 à 300 points selon la vitesse, +50 pour le premier.</li><li>Dessinateur : +50 par joueur qui trouve, +50 de plus si tout le monde a trouvé.</li><li>Le tour s'arrête quand tout le monde a trouvé ou à la fin du chrono. Après la dernière manche, le plus gros total gagne.</li></ul>
   <h3>Mode duel (au choix de l'hôte)</h3><p>Avec un nombre pair de joueurs, 4 au moins. À chaque tour, deux joueurs dessinent <b>le même mot</b> en même temps, chacun sur sa toile, sans voir le dessin de l'autre. Les autres regardent les deux dessins et devinent dans le chat. Dès que tu trouves, tu votes pour <b>le dessin qui t'a fait deviner</b>. Chaque vote vaut 100 points, et le dessin qui a le plus de votes remporte tous les points du duel (en cas d'égalité, les deux se les partagent). Ceux qui trouvent marquent leurs points comme d'habitude. Les duos ne se répètent jamais : tout le monde affronte tout le monde une fois.</p>`;
   const mn = `<h2>RÈGLES DE WAJIN MÉNINGES</h2>
-  <p>De 1 à 12 joueurs, en ligne. L'hôte choisit le nombre d'épreuves (6, 9 ou 12) et les types d'épreuves. Tout le monde reçoit la même épreuve en même temps et répond sur son écran : personne ne voit les réponses des autres.</p>
-  <h3>Les épreuves</h3><ul><li><b>Énigme ou charade du Hibou</b> (60 s) : tape la réponse, essais illimités. Si tu es tout près, le jeu te le dit. Un indice apparaît à 30 s.</li><li><b>Logique</b> (30 s) : suites, grilles et petits casse-têtes, 4 choix et une seule réponse.</li><li><b>4 images, 1 mot</b> (60 s) : les images arrivent une par une, toutes les 8 s. Forme le mot avec les lettres. Des lettres sont offertes à 36 s et 48 s.</li><li><b>Émoji-film</b> (60 s) : un film, une série ou un dessin animé en émojis, qui arrivent un par un.</li><li><b>Le bon ordre</b> (45 s) : range 4 cartes (dates, tailles…) puis valide.</li><li><b>Plus ou moins</b> (30 s) : propose un nombre, le plus proche gagne.</li><li><b>Image floue</b> (45 s) : l'image devient nette petit à petit.</li><li><b>Mémoire</b> : retiens une grille de 12 objets pendant 6 s, puis trouve celui qui a changé.</li></ul>
-  <h3>Les points</h3><ul><li>Bonne réponse : 100 points, plus un bonus de vitesse jusqu'à 100.</li><li>Le bon ordre : 40 points par carte bien placée, 40 de bonus si tout est juste.</li><li>Plus ou moins : 200 points pour le plus proche, puis 150, 120, 100… et 50 de bonus pour le nombre exact.</li><li>La dernière épreuve est la finale : ses points sont doublés.</li></ul>
-  <p class="small mut">Les images sont des émojis Twemoji (licence CC-BY 4.0).</p>`;
+  <p>De 1 à 12 joueurs, en ligne. L'hôte choisit le nombre de manches (de 3 à 15) et les mini-jeux. À chaque manche, tout le monde reçoit la même série de questions et l'enchaîne à son rythme avant la fin du chrono. Personne ne voit les réponses des autres. La dernière manche est toujours la finale de A à Z.</p>
+  <h3>Les mini-jeux à deux choix</h3><ul><li><b>Masculin ou féminin ?</b> : un obélisque ou une obélisque ?</li><li><b>Vraie ou fausse expression</b> : l'expression existe-t-elle, ou est-elle inventée ?</li><li><b>Dico ou pas dico ?</b> : le mot est-il dans le dictionnaire ?</li><li><b>Orthographe</b> : deux écritures, une seule est juste.</li><li><b>Le duo</b> : une question de culture, deux réponses.</li></ul>
+  <h3>Les mini-jeux à taper</h3><ul><li><b>Titres détournés</b> : retrouve le vrai titre d'un film, d'un livre ou d'une chanson.</li><li><b>Expressions à compléter</b> : le mot qui manque.</li><li><b>Mots à démêler</b> : remets les syllabes dans l'ordre.</li><li><b>Mot mystère</b> : un indice toutes les 5 s.</li><li><b>Le mot commun</b> : le mot qui manque dans 5 expressions.</li><li><b>Alphabet à thème</b> : une lettre et une définition sur un thème.</li><li><b>Mot invisible</b> : les lettres s'allument une à une dans le désordre.</li><li><b>Finale de A à Z</b> : une lettre, une définition, le plus de mots possible.</li></ul>
+  <h3>Les points</h3><ul><li>Deux choix : 25 points par bonne réponse, 50 de bonus pour un sans-faute. Une erreur bloque les boutons un court instant.</li><li>À taper : 50 points par mot trouvé. Mot mystère : de 80 points (1 indice) à 30 points (6 indices). « Passer » envoie la question suivante.</li><li>La finale compte double.</li></ul>`;
   return k === "wk" ? wk : k === "bk" ? bk : k === "uno" ? un : k === "dr" ? dr : k === "mn" ? mn : imp;
 }
 let rulesOpen = null;
@@ -620,8 +620,8 @@ const BK = window.BloksUI({ esc, av, state: () => S, paint: () => paint(), send:
 const IMP_SETS = [["PIZZA", "four", "italie", "fromage"], ["CHAT", "moustaches", "croquettes", "ronronne"], ["PLAGE", "sable", "serviette", "vagues"]];
 const WK_CARDS = [["king", "Pari : 2", "+30 pirate capturé", "Pli 3 / 5"], ["sirene2", "+40 Wajin King capturé", "Pari : 1", "Manche 4 / 10"], ["kraken", "Pli détruit !", "Pari : 0", "Pli 2 / 3"]];
 let impSet = 0, wkSet = 0, bkSet = 0, unoSet = 0, drSet = 0, mnSet = 0;
-// Affiche de Wajin Méninges : 4 images qui cachent un mot commun.
-const MN_SETS = [["1f50b", "1fa99", "1f4da", "1f55b", "P I L _", "Une image toutes les 8 s"], ["1f34e", "1f954", "1f6bf", "1f332", "P O _ _ E", "4 images, 1 mot"], ["1f3b5", "1f4dd", "1f4af", "1f9fe", "N _ T E", "Finale ×2 !"]];
+// Affiche de Wajin Méninges : une question à deux choix, la bonne réponse allumée.
+const MN_SETS = [["obélisque", "Masculin", "Féminin", 0, "Masculin ou féminin ?"], ["« Peigner la girafe »", "Vraie", "Inventée", 0, "Vraie ou fausse expression"], ["callipyge", "Dico", "Pas dico", 0, "Dico ou pas dico ?"]];
 // Affiche de Wajin Croquis : petits dessins d'exemple, avec le mot à moitié dévoilé et des réponses.
 const DR_SETS = [["S O _ _ _ _", "une fleur ?", "Trouvé ! +260", "Indice : 6 lettres"], ["M _ _ S _ N", "un château ?", "Presque !", "Trouvé ! +180"], ["P _ _ S S _ N", "un requin ?", "Trouvé ! +300", "+50 premier !"]];
 const DR_DOODLES = [
@@ -681,10 +681,10 @@ const HERO = [
   {
     act: "mn", num: "06", big: "MÉNINGES", btn: "Jouer à Wajin Méninges",
     text: "Énigmes, logique, 4 images 1 mot, émoji-film… un parcours d'épreuves où le plus rapide marque le plus. 1 à 12 joueurs.",
-    side: [["Comment jouer", "Tout le monde reçoit la même épreuve en même temps et répond sur son écran. L'hôte choisit le nombre d'épreuves et leurs types."],
-      ["Les épreuves", "Énigmes et charades du Hibou, logique, 4 images 1 mot, émoji-film, le bon ordre, plus ou moins, image floue, mémoire."],
-      ["Les points", "100 points par bonne réponse, plus un bonus de vitesse jusqu'à 100. La finale compte double."]],
-    stage: () => { const [a, b, c, d, w, t] = MN_SETS[mnSet]; return `<div class="mnhero glass">${[a, b, c, d].map(x => `<span><img src="emoji/${x}.svg" alt=""></span>`).join("")}<b>${w}</b></div><span class="glass bubble float b1">${t}</span><span class="glass bubble float2 b2">Trouvé en 9 s ! +180</span><span class="glass bubble float b3">Étape 4 / 9</span>`; }
+    side: [["Comment jouer", "Tout le monde reçoit la même série de questions et l'enchaîne à son rythme. L'hôte choisit le nombre de manches et les mini-jeux."],
+      ["Les mini-jeux", "Masculin ou féminin, vraie ou fausse expression, dico ou pas dico, orthographe, titres détournés, mot mystère, mot commun, alphabet à thème…"],
+      ["La finale", "Une lettre, une définition, le plus de mots possible : la finale de A à Z compte double."]],
+    stage: () => { const [q, a, b, ok, t] = MN_SETS[mnSet]; return `<div class="mnhero glass"><small>Question 3 / 10</small><b>${esc(q)}</b><div>${[a, b].map((x, i) => `<span class="${i === ok ? "on" : ""}">${esc(x)}</span>`).join("")}</div></div><span class="glass bubble float b1">${esc(t)}</span><span class="glass bubble float2 b2">Sans-faute ! +50</span><span class="glass bubble float b3">Manche 4 / 8</span>`; }
   }
 ];
 let heroIdx = 0, heroTok = 0, heroPaused = false;

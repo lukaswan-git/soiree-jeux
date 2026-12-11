@@ -546,6 +546,9 @@ window.WajinUI = ctx => {
     if (!g || g.phase !== "play" || g.turn !== s.me) tig = null;
     if (!g || g.phase !== "power" || !g.pending || g.pending.type !== "bandit") banditSel = [];
     if (g) maybeDuel(s);
+    // Ordi : le pli suivant commence avant que le pli remporté ait glissé vers son gagnant : il part tout de suite,
+    // depuis la table encore affichée (sinon il disparaîtrait d'un coup).
+    if (g && curFly && curFly.lt && !gathered.has(curFly.k) && document.getElementById("wkpstar") && (!g.lastTrick || g.lastTrick.n !== curFly.lt.n)) flyToWinner(curFly.k, curFly.lt);
   }
 
   // Duel spécial (Sirène / Pirate / Wajin King / Kraken) : courte animation chez tous les joueurs, puis les cartes vont à la défausse.
@@ -592,13 +595,15 @@ window.WajinUI = ctx => {
   });
 
   // Fin de pli : après un court instant, les cartes du pli rejoignent la défausse.
-  const gathered = new Set(); let flyKey = null, flyDone = null;
+  const gathered = new Set(); let flyKey = null, flyDone = null, curFly = null;
   function after() {
     fitP();
     const k = flyKey; flyKey = null;
     if (!k || flyDone === k) return;
     flyDone = k;
+    const s0 = S(); curFly = { k, lt: s0 && s0.game && s0.game.lastTrick };
     Promise.all([new Promise(r => setTimeout(r, 1500)), duelWait]).then(() => {
+      if (gathered.has(k)) return;
       if (document.getElementById("wkpstar")) return flyToWinner(k);
       const pileEl = document.getElementById("wkpile"), slots = document.querySelectorAll(".trick .slot");
       if (!pileEl || !slots.length) { gathered.add(k); ctx.paint(); return; }
@@ -614,9 +619,9 @@ window.WajinUI = ctx => {
   }
   // Ordi : les cartes du pli se resserrent au centre puis glissent ensemble jusqu'au gagnant (sa pile de plis).
   // Pli détruit (Kraken, Baleine ou Raie sans chiffre) : les cartes s'enfoncent dans la table.
-  function flyToWinner(k) {
+  function flyToWinner(k, ltArg) {
     const done = () => { if (!gathered.has(k)) { gathered.add(k); ctx.paint(); } };
-    const s = S(), lt = s && s.game && s.game.lastTrick, star = document.getElementById("wkpstar");
+    const s = S(), lt = ltArg || (s && s.game && s.game.lastTrick), star = document.getElementById("wkpstar");
     const els = star ? [...star.querySelectorAll(".wkpsc:not(.ghost)")] : [];
     if (!lt || !els.length) return done();
     const sr = star.getBoundingClientRect(), gx = sr.left + sr.width / 2, gy = sr.top + sr.height / 2;

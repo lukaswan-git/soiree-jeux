@@ -8,47 +8,39 @@ window.UnoUI = ctx => {
   const COL = { r: ["#E5484D", "Rouge"], y: ["#F0B000", "Jaune"], g: ["#1FA36A", "Vert"], b: ["#2F6FE0", "Bleu"], w: ["#1F1B24", "Joker"] };
   const NAME = { skip: "Passe", rev: "Inversion", d2: "+2", wild: "Joker", d4: "+4", rd4: "+4", d6: "+6", d10: "+10", shield: "Shield" };
   const info = id => { const [c, v, k] = String(id).split("-"); return { c, v, whirl: !!k && k.endsWith("s"), swap: !!k && k.includes("x") }; };
-  // Tourbillon (version Wizz) : spirale dessinée dans un rond blanc.
-  const whirlIcon = (x, y, r, col) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="#fff" stroke="${col}" stroke-width="${r * .14}"/><path d="M0,0 C${r * .3},${-r * .25} ${r * .35},${r * .3} 0,${r * .32} C${-r * .55},${r * .35} ${-r * .55},${-r * .45} 0,${-r * .5} C${r * .7},${-r * .55} ${r * .75},${r * .55} ${r * .05},${r * .68}" fill="none" stroke="${col}" stroke-width="${r * .16}" stroke-linecap="round"/></g>`;
-  // 7 échange : deux flèches opposées dans un rond blanc, en haut à droite.
-  const swapIcon = (x, y, r, col) => `<g transform="translate(${x} ${y})"><circle r="${r}" fill="#fff" stroke="${col}" stroke-width="${r * .14}"/><g fill="none" stroke="${col}" stroke-width="${r * .15}" stroke-linecap="round" stroke-linejoin="round"><path d="M${-r * .55},${-r * .2} L${r * .5},${-r * .2} M${r * .2},${-r * .5} L${r * .52},${-r * .2} L${r * .2},${r * .08}"/><path d="M${r * .55},${r * .28} L${-r * .5},${r * .28} M${-r * .2},${-r * .02} L${-r * .52},${r * .28} L${-r * .2},${r * .58}"/></g></g>`;
+  // Style « Nuit » : faces noires, chiffres et dessins au trait fin de la couleur de la carte.
+  const INK = "#141216", SANS = 'font-family="Plus Jakarta Sans,sans-serif"', FOUR = ["r", "y", "g", "b"];
   const cardName = id => { const { c, v, whirl, swap } = info(id); return c === "w" ? (v === "wild" ? "Joker" : "Joker " + NAME[v]) : `${/^\d$/.test(v) ? v : NAME[v]}${swap ? " échange" : ""} ${COL[c][1].toLowerCase()}${whirl ? " à tourbillon" : ""}`; };
   let uid = 0;
-  // Grand symbole de la carte (chiffre, +2, passe, inversion), dessiné en deux tons comme les cartes de Wajin King.
-  function sym(v, fill) {
-    const F = 'font-family="Archivo Black,Anton,Impact,sans-serif" text-anchor="middle"';
-    if (/^\d$/.test(v)) return `<text x="128" y="318" font-size="300" ${F} fill="${fill}">${v}</text>`;
-    if (v === "d2") return `<text x="122" y="268" font-size="150" letter-spacing="-8" ${F} fill="${fill}">+2</text>`;
-    if (v === "skip") return `<g fill="none" stroke="${fill}" stroke-width="30"><circle cx="120" cy="196" r="70"/><path d="M71,147 L169,245" stroke-linecap="round"/></g>`;
-    if (v === "rev") return `<g fill="none" stroke="${fill}" stroke-width="26" stroke-linecap="round" stroke-linejoin="round"><path d="M64,176 C70,128 112,108 152,120 L178,130"/><path d="M160,100 L182,132 L146,148"/><path d="M176,216 C170,264 128,284 88,272 L62,262"/><path d="M80,292 L58,260 L94,244"/></g>`;
-    return "";
-  }
-  // Joker : quatre quarts de disque aux couleurs du jeu, en rosace.
-  const rosace = (cx, cy, r) => {
-    const q = [["r", -90, 0], ["b", 0, 90], ["g", 90, 180], ["y", 180, 270]];
-    const pt = a => [cx + r * Math.cos(a * Math.PI / 180), cy + r * Math.sin(a * Math.PI / 180)];
-    return q.map(([c, a, b]) => { const [x1, y1] = pt(a), [x2, y2] = pt(b); return `<path d="M${cx},${cy} L${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 0 1 ${x2.toFixed(1)},${y2.toFixed(1)} Z" fill="${COL[c][0]}"/>`; }).join("") + `<circle cx="${cx}" cy="${cy}" r="${r}" fill="none" stroke="#fff" stroke-width="6"/>`;
-  };
+  const spiral = (x, y, r, s, w) => `<path transform="translate(${x} ${y})" d="M0,0 C${r * .3},${-r * .25} ${r * .35},${r * .3} 0,${r * .32} C${-r * .55},${r * .35} ${-r * .55},${-r * .45} 0,${-r * .5} C${r * .7},${-r * .55} ${r * .75},${r * .55} ${r * .05},${r * .68}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round"/>`;
+  const swapIc = (x, y, r, s, w) => `<g transform="translate(${x} ${y})" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round" stroke-linejoin="round"><path d="M${-r},${-r * .35} L${r},${-r * .35} M${r * .5},${-r * .8} L${r},${-r * .35} L${r * .5},${r * .1}"/><path d="M${r},${r * .45} L${-r},${r * .45} M${-r * .5},0 L${-r},${r * .45} L${-r * .5},${r * .9}"/></g>`;
+  const arc = (cx, cy, r, a, b, s, w) => { const p = t => [cx + r * Math.cos(t * Math.PI / 180), cy + r * Math.sin(t * Math.PI / 180)]; const [x1, y1] = p(a), [x2, y2] = p(b); return `<path d="M${x1.toFixed(1)},${y1.toFixed(1)} A${r},${r} 0 0 1 ${x2.toFixed(1)},${y2.toFixed(1)}" fill="none" stroke="${s}" stroke-width="${w}" stroke-linecap="round"/>`; };
+  // Double flèche en diagonale, coins arrondis (inversion, Sens +4).
+  const ARW = "-54,-3 12,-3 12,-19 38,0 12,19 12,3 -54,3";
+  const arrow = (s, w, bg, tr) => `<g transform="${tr}"><polygon points="${ARW}" fill="${bg}" stroke="${s}" stroke-width="${14 + w}" stroke-linejoin="round"/><polygon points="${ARW}" fill="${bg}" stroke="${bg}" stroke-width="${14 - w}" stroke-linejoin="round"/></g>`;
+  const dbl = (s, w, bg, sc, x = 120, y = 180) => `<g transform="translate(${x} ${y}) scale(${sc}) rotate(-45)">${arrow(s, w, bg, "translate(14 -22)")}${arrow(s, w, bg, "rotate(180) translate(14 -22)")}</g>`;
+  // Éventail de n petites cartes au trait, aux quatre couleurs.
+  const fanN = (n, bg) => { const sp = n <= 4 ? 22 : n <= 6 ? 15 : 9.5; return Array.from({ length: n }, (_, i) => `<rect x="99" y="112" width="42" height="60" rx="8" fill="${bg}" stroke="${COL[FOUR[i % 4]][0]}" stroke-width="4" transform="rotate(${((i - (n - 1) / 2) * sp).toFixed(1)} 120 250)"/>`).join(""); };
+  const corners = (t, s, fz) => { const one = `<text x="20" y="${14 + fz}" font-size="${fz}" font-weight="300" fill="${s}" ${SANS}>${t}</text>`; return one + `<g transform="rotate(180 120 180)">${one}</g>`; };
+  const cornersG = g => g + `<g transform="rotate(180 120 180)">${g}</g>`;
   function cardSVG(id, w, chosen) {
-    const { c, v, whirl, swap } = info(id), k = "un" + (++uid), small = w >= 60;
-    const lbl = /^\d$/.test(v) ? v : v === "skip" ? "⊘" : v === "rev" ? "⇄" : NAME[v] && v !== "wild" ? NAME[v] : "★";
-    const corner = v === "shield" ? `<path transform="translate(${small ? 14 : 12} ${small ? 14 : 10}) scale(${small ? .3 : .45}) translate(-56 -92)" d="M120,92 L184,116 C184,190 160,232 120,254 C80,232 56,190 56,116 Z" fill="#fff"/>` : `<text x="18" y="${small ? 44 : 60}" font-size="${small ? 34 : 54}" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif">${lbl}</text>`;
-    if (c === "w") {
-      const ring = chosen ? `<rect x="6" y="6" width="228" height="348" rx="22" fill="none" stroke="${COL[chosen][0]}" stroke-width="12"/>` : "";
-      // Shield : un bouclier aux quatre couleurs du jeu.
-      const big = v === "wild" ? rosace(120, 186, 88) : v === "shield" ? `<defs><clipPath id="${k}s"><path d="M120,92 L184,116 C184,190 160,232 120,254 C80,232 56,190 56,116 Z"/></clipPath></defs><g clip-path="url(#${k}s)">${rosace(120, 172, 110).replace(/<circle[^>]*\/>$/, "")}</g><path d="M120,92 L184,116 C184,190 160,232 120,254 C80,232 56,190 56,116 Z" fill="none" stroke="#fff" stroke-width="8" stroke-linejoin="round"/><path d="M120,112 L120,236 M76,160 L164,160" stroke="#fff" stroke-width="6" opacity=".55"/><text x="120" y="312" font-size="50" text-anchor="middle" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif">SHIELD</text>` : v === "rd4" ? `${rosace(120, 168, 62)}<g fill="none" stroke="#fff" stroke-width="10" stroke-linecap="round" stroke-linejoin="round"><path d="M48,150 A76,76 0 0 1 176,104"/><path d="M160,86 L180,106 L154,116"/><path d="M192,186 A76,76 0 0 1 64,232"/><path d="M80,250 L60,230 L86,220"/></g><text x="120" y="324" font-size="92" text-anchor="middle" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif">+4</text>` : `${rosace(120, 176, 74)}<text x="120" y="318" font-size="${v === "d10" ? 84 : 96}" text-anchor="middle" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif">${NAME[v]}</text>`;
-      return `<svg class="unsvg" viewBox="0 0 240 360" aria-hidden="true"><rect width="240" height="360" fill="${COL.w[0]}"/>${big}${small ? corner : ""}
-        ${small ? `<text x="224" y="344" text-anchor="end" font-size="13" font-weight="800" letter-spacing="2.4" fill="#fff" opacity=".8" font-family="Plus Jakarta Sans,sans-serif">${v === "wild" ? "JOKER" : v === "rd4" ? "SENS +4" : "JOKER " + NAME[v]}</text>` : ""}${ring}</svg>`;
-    }
-    const col = COL[c][0], yl = 236, yr = 150;
-    return `<svg class="unsvg" viewBox="0 0 240 360" aria-hidden="true"><defs><clipPath id="${k}o"><polygon points="0,0 240,0 240,${yr} 0,${yl}"/></clipPath><clipPath id="${k}w"><polygon points="0,${yl} 240,${yr} 240,360 0,360"/></clipPath></defs>
-      <rect width="240" height="360" fill="#fff"/><polygon points="0,0 240,0 240,${yr} 0,${yl}" fill="${col}"/>
-      <g clip-path="url(#${k}o)">${sym(v, "#fff")}</g><g clip-path="url(#${k}w)">${sym(v, col)}</g>${small ? corner : ""}${whirl ? whirlIcon(200, 44, 26, col) : ""}${swap ? swapIcon(whirl ? 200 : 200, whirl ? 104 : 44, 26, col) : ""}
-      ${small ? `<text x="224" y="344" text-anchor="end" font-size="13" font-weight="800" letter-spacing="2.4" fill="${col}" font-family="Plus Jakarta Sans,sans-serif">${(/^\d$/.test(v) ? (swap ? "Échange · " : "") + COL[c][1] : NAME[v] + " · " + COL[c][1]).toUpperCase()}</text>` : ""}</svg>`;
+    const { c, v, whirl, swap } = info(id), k = "un" + (++uid), small = w >= 60, bg = INK, fg = c === "w" ? "#fff" : COL[c][0];
+    let mid = "", cor = "";
+    if (/^\d$/.test(v)) { mid = `<text x="120" y="248" text-anchor="middle" font-size="190" fill="none" stroke="${fg}" stroke-width="3.5" font-family="Anton,Impact,sans-serif">${v}</text>`; cor = corners(v, fg, 32); }
+    else if (v === "d2") { mid = `<g stroke="${fg}" stroke-width="5" stroke-linejoin="round"><rect x="78" y="118" width="54" height="76" rx="11" fill="${bg}"/><rect x="108" y="166" width="54" height="76" rx="11" fill="${bg}"/></g>`; cor = corners("+2", fg, 28); }
+    else if (v === "skip") { mid = `<g fill="none" stroke="${fg}" stroke-width="5" stroke-linecap="round"><circle cx="120" cy="180" r="54"/><path d="M82,218 L158,142"/></g>`; cor = cornersG(`<g fill="none" stroke="${fg}" stroke-width="2.5" stroke-linecap="round"><circle cx="34" cy="38" r="13"/><path d="M25,47 L43,29"/></g>`); }
+    else if (v === "rev") { mid = dbl(fg, 4, bg, 1.25); cor = cornersG(dbl(fg, 9, bg, .3, 36, 44)); }
+    else if (v === "wild") { mid = FOUR.map((q, i) => arc(120, 180, 56, -90 + i * 90 + 10, i * 90 - 10, COL[q][0], 7)).join("") + `<text x="120" y="190" text-anchor="middle" font-size="28" fill="#fff" ${SANS}>★</text>`; cor = corners("★", fg, 24); }
+    else if (v === "rd4") { mid = ["y", "g", "b", "r"].map((q, i) => `<rect x="${60 + i * 30}" y="${100 + i * 28}" width="50" height="70" rx="9" fill="${bg}" stroke="${COL[q][0]}" stroke-width="4" opacity=".75"/>`).join("") + dbl("#fff", 6, bg, 1.15); cor = cornersG(dbl("#fff", 9, bg, .3, 30, 44) + `<text x="50" y="54" font-size="26" font-weight="300" fill="#fff" ${SANS}>+4</text>`); }
+    else if (/^d(4|6|10)$/.test(v)) { const n = +v.slice(1); mid = fanN(n, bg) + `<text x="120" y="262" text-anchor="middle" font-size="64" font-weight="800" fill="#fff" stroke="${bg}" stroke-width="10" paint-order="stroke" ${SANS}>+${n}</text>`; cor = corners("+" + n, fg, n > 9 ? 26 : 28); }
+    else if (v === "shield") { mid = `<defs><linearGradient id="${k}g" x1="0" x2="1" y1="0" y2="1"><stop offset="0" stop-color="${COL.r[0]}"/><stop offset=".35" stop-color="${COL.y[0]}"/><stop offset=".65" stop-color="${COL.g[0]}"/><stop offset="1" stop-color="${COL.b[0]}"/></linearGradient></defs><path d="M120,116 L170,134 C170,190 152,222 120,240 C88,222 70,190 70,134 Z" fill="none" stroke="url(#${k}g)" stroke-width="6" stroke-linejoin="round"/><text x="120" y="300" text-anchor="middle" font-size="16" font-weight="600" letter-spacing="5" fill="#fff" opacity=".85" ${SANS}>SHIELD</text>`; cor = corners("S", fg, 24); }
+    const ring = c === "w" && chosen ? `<rect x="5" y="5" width="230" height="350" rx="22" fill="none" stroke="${COL[chosen][0]}" stroke-width="10"/>` : "";
+    const marks = (whirl ? spiral(198, 48, 30, fg, 4) : "") + (swap ? swapIc(200, whirl ? 100 : 46, 15, fg, 4) : "");
+    return `<svg class="unsvg" viewBox="0 0 240 360" aria-hidden="true"><rect width="240" height="360" fill="${bg}"/>${mid}${small ? cor : ""}${marks}${ring}</svg>`;
   }
   const cardHTML = (id, o = {}) => `<div class="uncard ${o.cls || ""}" style="--w:${o.w || 96}px" role="img" aria-label="${esc(cardName(id))}">${cardSVG(id, o.w || 96, o.chosen)}</div>`;
-  const back = (w, st = "") => `<div class="uncard unback" ${st ? "data-f " : ""}style="--w:${w}px${st}" aria-hidden="true"><svg class="unsvg" viewBox="0 0 240 360"><rect width="240" height="360" fill="#1F1B24"/><rect x="16" y="16" width="208" height="328" rx="18" fill="none" stroke="#F0B000" stroke-width="5" opacity=".9"/>
-    <g transform="rotate(-28 120 180)"><text x="120" y="168" text-anchor="middle" font-size="44" fill="#fff" font-family="Archivo Black,Anton,Impact,sans-serif">WAJIN</text><text x="120" y="232" text-anchor="middle" font-size="68" fill="#F0B000" font-family="Archivo Black,Anton,Impact,sans-serif">UNO</text></g></svg></div>`;
+  // Dos : un « W » fait de quatre traits aux couleurs du jeu.
+  const back = (w, st = "") => `<div class="uncard unback" ${st ? "data-f " : ""}style="--w:${w}px${st}" aria-hidden="true"><svg class="unsvg" viewBox="0 0 240 360"><rect width="240" height="360" fill="${INK}"/>${[["M58,126 L86,234", "r"], ["M86,234 L120,148", "y"], ["M120,148 L154,234", "g"], ["M154,234 L182,126", "b"]].map(([d, q]) => `<path d="${d}" stroke="${COL[q][0]}" stroke-width="8" stroke-linecap="round"/>`).join("")}${w >= 80 ? `<text x="120" y="290" text-anchor="middle" font-size="16" letter-spacing="6" font-weight="600" fill="#fff" opacity=".85" ${SANS}>WAJIN UNO</text>` : ""}</svg></div>`;
 
   // ---------- État local ----------
   let keepSel = []; // cartes choisies à garder (case « tout poser sauf 2 »)

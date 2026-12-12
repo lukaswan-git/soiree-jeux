@@ -139,8 +139,8 @@ window.MotCacheUI = ctx => {
       <div class="drlopt"><b>Nombre de mots</b><div class="thchips">${g.counts.map(c => chip("mccount", c, o.count, c + " mots")).join("")}</div>
         <span class="small mut">Des mots de 6, 7 ou 8 lettres, tirés au hasard. Trouvé à la 1re ligne : 60 points, puis 10 de moins par ligne.</span></div>
       ${teams}</div>` +
-      (g.problem ? `<p class="note">${esc(g.problem)}</p>` : "") +
-      (h ? `<button class="btn" data-act="ostart" ${g.problem ? "disabled" : ""}>Lancer la partie</button>` : `<p class="note">En attente que l'hôte lance la partie…</p>`);
+      ctx.lobbyGo((g.problem ? `<p class="note">${esc(g.problem)}</p>` : "") +
+        (h ? `<button class="btn" data-act="ostart" ${g.problem ? "disabled" : ""}>Lancer la partie</button>` : `<p class="note">En attente que l'hôte lance la partie…</p>`));
   }
 
   function game(s) {

@@ -1460,24 +1460,36 @@ body.ingame .orb{animation-play-state:paused}
   .navpill.short .pre{display:none}
 }
 @media(min-width:761px){.navpill.tight button{padding:10px 10px;font-size:14px}}
-/* Salon PC : bloc plus large, sur deux colonnes (salon à gauche, options + lancer à droite) */
-@media(min-width:1101px){
-  .card:has(.lobgrid){max-width:min(1400px,92vw)}
-  .lobgrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.1fr);column-gap:28px;align-items:start}
-  .lobl>:first-child,.lobr>:first-child{margin-top:0}
-  /* Colonne de gauche : le bouton d'avatar se range à droite des joueurs pour gagner une ligne */
-  .lobl{display:grid;grid-template-columns:minmax(0,1fr) auto;grid-template-areas:"g g" "p p" "c c" "l a" "v v" "x x";column-gap:12px;align-items:start}
-  .lobl>.gpickwrap{grid-area:g}.lobl>p.mut{grid-area:p;margin:0 0 4px;font-size:14.5px}.lobl>.coderow{grid-area:c}.lobl>.row{grid-area:a;margin:10px 0 0!important}
-  .lobl>.pls{grid-area:l;margin-top:10px}.lobl>.avpreview{grid-area:v}.lobl>.avgrid{grid-area:x}.lobl>.linkbox{grid-column:1/-1}
-  /* Jeu du salon plus compact dans la colonne de gauche */
-  .lobl>.gpickwrap{margin:0 0 12px;padding:12px 14px;gap:8px}
-  .lobl .gpick{padding:8px 12px}
-  .lobl .gpick .n{font-size:12px}
-}
-@media(min-width:1101px){
-  .lobr>.btn{display:inline-flex;vertical-align:middle}
-  .lobr>.btn+p{display:inline-block;vertical-align:middle;margin:0 0 0 14px}
-  .scr:has(.lobgrid)>h2,.bkpalwrap:has(.lobgrid)>h2{margin-top:2px!important}
+/* Salon : ligne du jeu choisi (repliée), les tuiles ne s'ouvrent que sur « Changer » (hôte) */
+.gpickwrap.small1{padding:10px 16px;gap:0}
+.gline{display:flex;align-items:baseline;gap:10px;flex-wrap:wrap}
+.gline .glbl{font-size:12px;font-weight:800;letter-spacing:.08em;text-transform:uppercase;color:var(--soft)}
+.gline b{font-size:17px;letter-spacing:-.01em}
+.gline .gchg{margin-left:auto;font-size:14px}
+.lobplh{display:flex;align-items:baseline;gap:10px;margin:18px 0 -6px}
+.lobplh b{font-size:15px}
+/* Salon PC : panneau vertical, étroit et centré, sur toute la hauteur de l'écran.
+   L'en-tête reste en place, le milieu défile, « Lancer » (.lobgo) reste collé en bas. */
+@media(min-width:761px){
+  body:has(.scr.cur .lobv){height:100vh;height:100dvh;display:flex;flex-direction:column}
+  body:has(.scr.cur .lobv)>main{flex:1;min-height:0;display:flex;flex-direction:column;padding-top:12px;padding-bottom:20px}
+  .card:has(>.scr.cur .lobv){flex:1;min-height:0;width:100%;max-width:760px;display:flex;flex-direction:column;overflow:hidden}
+  .card:has(>.scr.cur .lobv)>.scr.cur,.scr.cur:has(.lobv)>*:has(.lobv){flex:1;min-height:0;display:flex;flex-direction:column}
+  .card:has(>.scr.cur .lobv)>.scr.cur{padding:26px 30px 0}
+  .lobv{flex:1;min-height:0;display:flex;flex-direction:column}
+  .lobhead{flex:none;padding-bottom:12px}
+  .lobhead>h2{margin:10px 0 10px!important}
+  .lobmid>.gpickwrap{margin:2px 0 12px}
+  .lobr{display:contents}
+  .lobmid{flex:1;min-height:0;overflow-y:auto;overscroll-behavior:contain;margin:0 -30px;padding:4px 30px 0;scrollbar-width:thin;scrollbar-color:rgba(var(--shadow-rgb),.3) transparent}
+  .lobl>p.mut{margin:4px 0 6px;font-size:14.5px}
+  .lobl>.pls{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
+  .lobl+.opts,.lobmid>.lobl~.opts:first-of-type{margin-top:6px}
+  .lobgo{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:6px -30px 0;padding:14px 30px 20px;background:rgba(255,255,255,.62);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:0 -10px 24px rgba(var(--shadow-rgb),.08);border-top:1px solid var(--glass-border)}
+  :root[data-theme="lagon"] .lobgo{background:rgba(20,40,90,.6)}
+  .lobgo>p{margin:0}
+  .lobgo>.note{flex:1}
+  .scr:has(.lobv) .lobhead>.row:first-child{margin-top:0}
 }
 
 /* Wajin Bloks : roue d'échange quand une couleur est bloquée (au milieu du plateau) */
@@ -1633,3 +1645,5 @@ body.ingame .orb{animation-play-state:paused}
   .mckeys .k{height:38px;width:38px}.mckeys .k.wide{width:76px}
   .mcmsg{margin-top:10px;font-size:16px}
 }
+/* 2026-12-12 : plus de bulle de nav en haut (on choisit les jeux sur l'accueil) : logo à gauche, boutons à droite */
+@media(min-width:761px){.top{display:flex;justify-content:space-between}}

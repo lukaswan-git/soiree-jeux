@@ -172,7 +172,7 @@ window.CroquisUI = ctx => {
       <div class="drlopt"><b>Temps pour dessiner</b><div class="thchips">${chips("time", [60, 80, 100, 120], o.time, v => v + " s")}</div></div>
       <div class="themes"><div class="thhead"><b>Thèmes des mots</b><span class="small mut">${o.cats.length} thème${o.cats.length > 1 ? "s" : ""} · ${words} mots</span></div>
       <div class="thchips">${g.cats.map(c => `<button class="thchip ${on.has(c) ? "on" : ""}" data-act="drcat" data-c="${esc(c)}" aria-pressed="${on.has(c)}" ${h ? "" : "disabled"}>${esc(c)} <small>${g.catCount[c]}</small></button>`).join("")}</div></div></div>` +
-      (h ? `<button class="btn" data-act="ostart" ${bad ? "disabled" : ""}>Lancer la partie</button>${bad ? `<p class="small mut">${bad}</p>` : ""}` : `<p class="note">En attente que l'hôte lance la partie…</p>`);
+      ctx.lobbyGo(h ? `<button class="btn" data-act="ostart" ${bad ? "disabled" : ""}>Lancer la partie</button>${bad ? `<p class="small mut">${bad}</p>` : ""}` : `<p class="note">En attente que l'hôte lance la partie…</p>`);
   }
   // Mode duel : deux toiles côte à côte, le nom des dessinateurs au-dessus, le vote dessous.
   function duelMid(g, s) {

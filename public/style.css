@@ -1661,8 +1661,8 @@ body.ingame .orb{animation-play-state:paused}
   .sidenav .snn{display:none;font-family:Anton,Impact,sans-serif}
   .sidenav button:focus-visible{outline:3px solid var(--ink);outline-offset:3px}
   /* En partie : plein écran, le menu se range */
-  body:has(:is(.wkp,.unot,.board,.rend,.fullgame,.bkwrap,.drgame)){--snw:0px!important}
-  body:has(:is(.wkp,.unot,.board,.rend,.fullgame,.bkwrap,.drgame)) .sidenav{transform:translateX(-130%);opacity:0;pointer-events:none}
+  body:has(:is(.wkp,.unot,.board,.rend,.fullgame,.bkwrap,.drgame,.mcgame,.mngame)){--snw:0px!important}
+  body:has(:is(.wkp,.unot,.board,.rend,.fullgame,.bkwrap,.drgame,.mcgame,.mngame)) .sidenav{transform:translateX(-130%);opacity:0;pointer-events:none}
 
   /* Tiroir : bande pleine hauteur, s'ouvre au survol avec les noms */
   .sidenav{left:0;top:0;bottom:0;width:92px;padding:96px 14px 20px;gap:6px;justify-content:center;background:var(--glass);border-right:1px solid var(--glass-border);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);overflow:hidden;transition:width .45s var(--ease),box-shadow .45s;z-index:25}
@@ -1675,3 +1675,7 @@ body.ingame .orb{animation-play-state:paused}
   .sidenav button.on .snic{background:var(--cream);box-shadow:0 8px 18px rgba(var(--shadow-rgb),.16)}
 
 }
+/* Logo centré en haut (PC) */
+@media(min-width:761px){.top .logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}}
+/* Le bouton Musique (hors mini-lecteur déplacé) se place à droite du tiroir */
+@media(min-width:761px){.mu{left:calc(var(--snw) + 16px)}}

@@ -1517,10 +1517,10 @@ body.ingame .orb{animation-play-state:paused}
 .bkwnote{animation:bkwnote .45s var(--ease) both}@keyframes bkwnote{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translateX(-50%)}}
 /* 2026-12-12 : plus de bulle de nav en haut (on choisit les jeux sur l'accueil) : logo à gauche, boutons à droite */
 @media(min-width:761px){.top{display:flex;justify-content:space-between}}
-/* ===== Menu vertical à gauche (PC) : 5 variantes au choix, html[data-sn="1..5"] ===== */
+/* ===== Menu vertical à gauche (PC) : tiroir pleine hauteur, s'ouvre au survol ===== */
 .sidenav{display:none}
 @media(min-width:761px){
-  :root{--snw:0px}
+  :root{--snw:92px}
   body{padding-left:var(--snw)}
   .sidenav{position:fixed;z-index:40;display:flex;flex-direction:column;gap:4px;transition:transform .45s var(--ease),opacity .3s}
   .sidenav button{position:relative;display:flex;align-items:center;gap:12px;border:0;background:transparent;color:var(--ink);font:inherit;cursor:pointer;text-align:left;transition:background .3s var(--ease),transform .35s var(--ease),color .3s,box-shadow .3s}
@@ -1534,63 +1534,14 @@ body.ingame .orb{animation-play-state:paused}
   body:has(:is(.wkp,.unot,.board,.rend,.fullgame,.bkwrap,.drgame)){--snw:0px!important}
   body:has(:is(.wkp,.unot,.board,.rend,.fullgame,.bkwrap,.drgame)) .sidenav{transform:translateX(-130%);opacity:0;pointer-events:none}
 
-  /* 1 · Pilule en verre : icône + nom, flottante au milieu à gauche */
-  [data-sn="1"]{--snw:250px}
-  [data-sn="1"] .sidenav{left:22px;top:50%;transform:translateY(-50%);padding:10px;border-radius:30px;background:var(--glass);border:1px solid var(--glass-border);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 22px 46px rgba(var(--shadow-rgb),.16);width:206px}
-  [data-sn="1"] .sidenav button{padding:9px 12px 9px 9px;border-radius:20px}
-  [data-sn="1"] .sidenav .snic{width:38px;height:38px;border-radius:50%;background:rgba(255,255,255,.28)}
-  [data-sn="1"] .sidenav button:hover{background:rgba(255,255,255,.22)}
-  [data-sn="1"] .sidenav button.on{background:var(--cream);box-shadow:0 8px 20px rgba(var(--shadow-rgb),.14)}
-  [data-sn="1"] .sidenav button.on .snic{background:var(--ink);color:var(--cream)}
+  /* Tiroir : bande pleine hauteur, s'ouvre au survol avec les noms */
+  .sidenav{left:0;top:0;bottom:0;width:92px;padding:96px 14px 20px;gap:6px;justify-content:center;background:var(--glass);border-right:1px solid var(--glass-border);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);overflow:hidden;transition:width .45s var(--ease),box-shadow .45s;z-index:25}
+  .sidenav:hover,.sidenav:has(:focus-visible){width:270px;box-shadow:24px 0 50px rgba(var(--shadow-rgb),.2)}
+  .sidenav button{padding:7px;border-radius:18px;gap:14px}
+  .sidenav .snic{width:50px;height:50px;border-radius:16px;background:rgba(255,255,255,.25)}
+  .sidenav .snl{opacity:0;transform:translateX(-8px);transition:opacity .3s,transform .4s var(--ease)}
+  .sidenav:hover .snl,.sidenav:has(:focus-visible) .snl{opacity:1;transform:none}
+  .sidenav button:hover{background:rgba(255,255,255,.2)}
+  .sidenav button.on .snic{background:var(--cream);box-shadow:0 8px 18px rgba(var(--shadow-rgb),.16)}
 
-  /* 2 · Rail d'icônes : étroit, le nom apparaît en bulle au survol */
-  [data-sn="2"]{--snw:104px}
-  [data-sn="2"] .sidenav{left:22px;top:50%;transform:translateY(-50%);padding:8px;gap:8px;border-radius:40px;background:var(--glass);border:1px solid var(--glass-border);backdrop-filter:blur(18px) saturate(150%);-webkit-backdrop-filter:blur(18px) saturate(150%);box-shadow:inset 0 1px 0 rgba(255,255,255,.6),0 22px 46px rgba(var(--shadow-rgb),.16)}
-  [data-sn="2"] .sidenav button{width:52px;height:52px;justify-content:center;border-radius:50%;padding:0}
-  [data-sn="2"] .sidenav button:hover{background:rgba(255,255,255,.3);transform:scale(1.06)}
-  [data-sn="2"] .sidenav button.on{background:var(--cream);box-shadow:0 8px 18px rgba(var(--shadow-rgb),.16)}
-  [data-sn="2"] .sidenav .snl{position:absolute;width:max-content;left:calc(100% + 18px);top:50%;transform:translate(-8px,-50%);opacity:0;pointer-events:none;padding:8px 14px;border-radius:16px;background:var(--cream);box-shadow:0 10px 24px rgba(var(--shadow-rgb),.18);transition:opacity .25s,transform .35s var(--ease)}
-  [data-sn="2"] .sidenav button:hover .snl,[data-sn="2"] .sidenav button:focus-visible .snl{opacity:1;transform:translate(0,-50%)}
-
-  /* 3 · Sommaire : sans fond, numéros façon magazine, trait devant le jeu ouvert */
-  [data-sn="3"]{--snw:250px}
-  [data-sn="3"] .sidenav{left:44px;top:50%;transform:translateY(-50%);gap:2px;padding-left:18px;border-left:1.5px solid rgba(var(--ink-rgb),.22)}
-  [data-sn="3"] .sidenav .snic{display:none}
-  [data-sn="3"] .sidenav .snn{display:block;font-size:13px;color:var(--soft);width:22px;letter-spacing:.04em}
-  [data-sn="3"] .sidenav button{padding:8px 0;gap:10px}
-  [data-sn="3"] .sidenav .snl b{font-size:17px;transition:font-size .35s var(--ease)}
-  [data-sn="3"] .sidenav .snl small{max-height:0;opacity:0;overflow:hidden;transition:max-height .35s var(--ease),opacity .3s}
-  [data-sn="3"] .sidenav button:hover{transform:translateX(6px)}
-  [data-sn="3"] .sidenav button::before{content:"";position:absolute;left:-19.5px;top:50%;width:3px;height:0;border-radius:3px;background:var(--ink);transform:translateY(-50%);transition:height .35s var(--ease)}
-  [data-sn="3"] .sidenav button.on::before{height:70%}
-  [data-sn="3"] .sidenav button.on .snn{color:var(--ink)}
-  [data-sn="3"] .sidenav button.on .snl b{font-family:Anton,Impact,sans-serif;font-style:normal;font-weight:400;font-size:28px;letter-spacing:.01em;text-transform:uppercase}
-  [data-sn="3"] .sidenav button.on .snl small,[data-sn="3"] .sidenav button:hover .snl small{max-height:20px;opacity:1}
-
-  /* 4 · Tiroir : bande pleine hauteur, s'ouvre au survol avec les noms */
-  [data-sn="4"]{--snw:92px}
-  [data-sn="4"] .sidenav{left:0;top:0;bottom:0;width:92px;padding:96px 14px 20px;gap:6px;justify-content:center;background:var(--glass);border-right:1px solid var(--glass-border);backdrop-filter:blur(20px) saturate(150%);-webkit-backdrop-filter:blur(20px) saturate(150%);overflow:hidden;transition:width .45s var(--ease),box-shadow .45s;z-index:25}
-  [data-sn="4"] .sidenav:hover,[data-sn="4"] .sidenav:has(:focus-visible){width:270px;box-shadow:24px 0 50px rgba(var(--shadow-rgb),.2)}
-  [data-sn="4"] .sidenav button{padding:7px;border-radius:18px;gap:14px}
-  [data-sn="4"] .sidenav .snic{width:50px;height:50px;border-radius:16px;background:rgba(255,255,255,.25)}
-  [data-sn="4"] .sidenav .snl{opacity:0;transform:translateX(-8px);transition:opacity .3s,transform .4s var(--ease)}
-  [data-sn="4"] .sidenav:hover .snl,[data-sn="4"] .sidenav:has(:focus-visible) .snl{opacity:1;transform:none}
-  [data-sn="4"] .sidenav button:hover{background:rgba(255,255,255,.2)}
-  [data-sn="4"] .sidenav button.on .snic{background:var(--cream);box-shadow:0 8px 18px rgba(var(--shadow-rgb),.16)}
-
-  /* 5 · Tuiles colorées : une couleur par jeu, le jeu ouvert avance */
-  [data-sn="5"]{--snw:244px}
-  [data-sn="5"] .sidenav{left:22px;top:50%;transform:translateY(-50%);gap:8px;width:198px}
-  [data-sn="5"] .sidenav button{--c:#fff;padding:9px 12px 9px 9px;border-radius:18px;background:color-mix(in srgb,var(--c) 26%,rgba(255,255,255,.2));border:1px solid var(--glass-border);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px)}
-  [data-sn="5"] .sidenav .snic{width:38px;height:38px;border-radius:12px;background:var(--c);color:#fff;box-shadow:0 6px 14px color-mix(in srgb,var(--c) 45%,transparent)}
-  [data-sn="5"] .sidenav button[data-k=hub]{--c:#2B1210}
-  [data-sn="5"] .sidenav button[data-k=imp]{--c:#E2475A}
-  [data-sn="5"] .sidenav button[data-k=wk]{--c:#E9A23B}
-  [data-sn="5"] .sidenav button[data-k=bk]{--c:#2FA79A}
-  [data-sn="5"] .sidenav button[data-k=uno]{--c:#3C7DE0}
-  [data-sn="5"] .sidenav button[data-k=dr]{--c:#9457D8}
-  [data-sn="5"] .sidenav button[data-k=mn]{--c:#5BAE4C}
-  [data-sn="5"] .sidenav button:hover{transform:translateX(6px)}
-  [data-sn="5"] .sidenav button.on{transform:translateX(14px);background:var(--cream);border-color:var(--c);box-shadow:0 10px 24px rgba(var(--shadow-rgb),.18),inset 4px 0 0 var(--c)}
 }
-@media(min-width:761px){:root:not([data-sn="4"]) .top{margin-left:calc(-1 * var(--snw))}}

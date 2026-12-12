@@ -483,7 +483,7 @@ const navKey = () => mode === "online" ? (S && ["wk", "bk", "uno", "dr", "mn"].i
 function setNav() {
   const bb = $("#backbtn"); if (bb) { bb.classList.toggle("hide", mode === "hub"); bb.tabIndex = mode === "hub" ? -1 : 0; }
   const nav = navKey();
-  document.querySelectorAll(".navpill [data-nav]").forEach(b => { const on = b.dataset.nav === nav; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
+  document.querySelectorAll(":is(.navpill,.sidenav) [data-nav]").forEach(b => { const on = b.dataset.nav === nav; b.classList.toggle("on", on); if (on) b.setAttribute("aria-current", "page"); else b.removeAttribute("aria-current"); });
   placeNavInd();
 }
 let slideTok = 0;

@@ -260,7 +260,7 @@ io.on("connection", socket => {
     });
   }
   // Wajin Bloks
-  socket.on("bk:opt", hostOnly(d => { if (room.kind === "bk" && !room.bk && d && ["sorbet", "pastel", "soleil", "ocean"].includes(d.pal)) room.bkOpt.pal = d.pal; }));
+  socket.on("bk:opt", hostOnly(d => { if (room.kind !== "bk" || room.bk || !d) return; if (!room.bkOpt) room.bkOpt = { pal: "sorbet" }; if (["sorbet", "pastel", "soleil", "ocean"].includes(d.pal)) room.bkOpt.pal = d.pal; if (typeof d.wheel === "boolean") room.bkOpt.wheel = d.wheel; }));
   socket.on("bk:place", (val, ack) => {
     if (!room || !me || room.kind !== "bk" || !room.bk) return;
     const err = bloks.place(room, me.pid, val);

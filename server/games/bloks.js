@@ -83,7 +83,7 @@ function newGame(room) {
   room.bk = {
     id: Date.now().toString(36), order, owner, board: Array.from({ length: N }, () => Array(N).fill(-1)),
     left: COLORS.map(() => PIECES.map((_, i) => i)), placed: COLORS.map(() => 0), out: COLORS.map(() => false),
-    pal: (room.bkOpt && room.bkOpt.pal) || "sorbet", last: COLORS.map(() => null), lastMove: null, spun: COLORS.map(() => false), wheel: null, wres: null, turn: Math.floor(Math.random() * 4), moveNo: 1, phase: "play", deadline: Date.now() + TURN_MS
+    pal: (room.bkOpt && room.bkOpt.pal) || "sorbet", wheelOn: !(room.bkOpt && room.bkOpt.wheel === false), last: COLORS.map(() => null), lastMove: null, spun: COLORS.map(() => false), wheel: null, wres: null, turn: Math.floor(Math.random() * 4), moveNo: 1, phase: "play", deadline: Date.now() + TURN_MS
   };
   return true;
 }
@@ -95,7 +95,7 @@ function advance(B) {
     if (B.out[c]) continue;
     if (!hasMove(B, c)) {
       // Bloquée : dernière chance avec la roue d'échange (une seule fois par couleur), sinon éliminée.
-      if (!B.spun[c] && B.left[c].length) { B.turn = c; B.moveNo++; B.wheel = { id: Date.now().toString(36) + c, color: c, step: "offer" }; B.deadline = Date.now() + TURN_MS; return; }
+      if (B.wheelOn && !B.spun[c] && B.left[c].length) { B.turn = c; B.moveNo++; B.wheel = { id: Date.now().toString(36) + c, color: c, step: "offer" }; B.deadline = Date.now() + TURN_MS; return; }
       B.out[c] = true; continue;
     }
     B.turn = c; B.moveNo++; B.deadline = Date.now() + TURN_MS;
@@ -178,7 +178,7 @@ function scores(B) {
 
 function view(room, pid) {
   const B = room.bk;
-  if (!B) return { phase: "lobby", pal: (room.bkOpt && room.bkOpt.pal) || "sorbet" };
+  if (!B) return { phase: "lobby", pal: (room.bkOpt && room.bkOpt.pal) || "sorbet", wheelOn: !(room.bkOpt && room.bkOpt.wheel === false) };
   const P = id => room.players.find(p => p.pid === id) || {};
   const sc = scores(B);
   const v = {

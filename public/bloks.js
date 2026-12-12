@@ -120,7 +120,9 @@ window.BloksUI = ctx => {
   function lobby(s) {
     const n = s.players.filter(p => p.on).length, ok = n === 2 || n === 4, cur = s.game.pal || "sorbet";
     const pals = Object.entries(PALS).map(([k, [name, , cols]]) => `<button class="bkpal ${k === cur ? "on" : ""}" data-act="bkpal" data-pal="${k}" ${s.isHost ? "" : "disabled"} aria-pressed="${k === cur}"><span class="row" style="gap:4px">${cols.map(c => `<i style="background:${c}"></i>`).join("")}</span><b>${name}</b></button>`).join("");
-    return ctx.lobbyTop(s, "Wajin Bloks") + `<div class="opts"><b>Couleurs des pièces</b><span class="small mut" style="margin-top:-6px">${s.isHost ? "Choisis la palette de la partie." : "Choisie par l'hôte."}</span><div class="bkpals">${pals}</div></div><div class="opts"><b>2 ou 4 joueurs</b><span class="small mut">À 4, chacun a une couleur. À 2, chacun joue deux couleurs en alternant (la 1ʳᵉ et la 3ᵉ contre la 2ᵉ et la 4ᵉ).</span></div>` +
+    return ctx.lobbyTop(s, "Wajin Bloks") + `<div class="opts"><b>Couleurs des pièces</b><span class="small mut" style="margin-top:-6px">${s.isHost ? "Choisis la palette de la partie." : "Choisie par l'hôte."}</span><div class="bkpals">${pals}</div></div><div class="opts"><b>Règles maison</b>${s.isHost
+      ? `<label class="wopt"><span class="grow"><b>Roue d'échange</b><span class="small mut">Une couleur bloquée peut, une fois dans la partie, donner une pièce et tourner la roue pour en gagner une au hasard parmi les 21.</span></span><input type="checkbox" class="tgl" data-bkwheel ${s.game.wheelOn ? "checked" : ""}></label>`
+      : `<div class="wopt"><span class="grow"><b>Roue d'échange</b><span class="small mut">Une couleur bloquée peut, une fois dans la partie, donner une pièce et tourner la roue pour en gagner une au hasard parmi les 21.</span></span><span class="badge">${s.game.wheelOn ? "Activée" : "Désactivée"}</span></div>`}</div><div class="opts"><b>2 ou 4 joueurs</b><span class="small mut">À 4, chacun a une couleur. À 2, chacun joue deux couleurs en alternant (la 1ʳᵉ et la 3ᵉ contre la 2ᵉ et la 4ᵉ).</span></div>` +
       (s.isHost ? `<button class="btn" data-act="ostart" ${ok ? "" : "disabled"}>Lancer la partie</button>${ok ? "" : `<p class="small mut">Il faut exactement 2 ou 4 joueurs (vous êtes ${n}).</p>`}` : `<p class="note">En attente que l'hôte lance la partie…</p>`);
   }
   function players(s) {
@@ -239,6 +241,7 @@ window.BloksUI = ctx => {
     if (hoverDevice()) { if (!tryPlace(at)) { c.closest("#bkboard").classList.remove("shake"); void c.offsetWidth; c.closest("#bkboard").classList.add("shake"); } }
     else { pinned = at; ctx.paint(); }
   });
+  document.addEventListener("change", e => { if (e.target.dataset && "bkwheel" in e.target.dataset) ctx.send("bk:opt", { wheel: e.target.checked }); });
   function onState(s) {
     const g = s.game;
     if (!g || g.phase !== "play") { sel = null; pinned = null; return; }

@@ -267,6 +267,14 @@ io.on("connection", socket => {
     if (typeof ack === "function") ack({ error: err });
     if (!err) broadcast(room);
   });
+  for (const [ev, fn] of [["bk:spin", (r, p, v) => bloks.spin(r, p, v)], ["bk:refuse", (r, p) => bloks.refuse(r, p)]]) {
+    socket.on(ev, (val, ack) => {
+      if (!room || !me || room.kind !== "bk" || !room.bk) return;
+      const err = fn(room, me.pid, val);
+      if (typeof ack === "function") ack({ error: err });
+      if (!err) broadcast(room);
+    });
+  }
   // Wajin King
   socket.on("wk:opt", hostOnly(d => { if (room.kind === "wk" && !room.wk && d && wajin.EXT.includes(d.key)) room.wkOpt[d.key] = !!d.on; }));
   socket.on("wk:next", hostOnly(() => wajin.next(room)));

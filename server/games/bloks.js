@@ -3,6 +3,8 @@
 
 const N = 20;
 const TURN_MS = 40000;
+// Roue d'échange : durée de l'animation (la roue tourne puis montre la pièce gagnée).
+const SPIN_MS = 5600;
 const COLORS = ["orange", "bleu", "violet", "vertbleu"];
 const CORNERS = [[0, 0], [N - 1, 0], [N - 1, N - 1], [0, N - 1]];
 // Les 21 pièces (1 à 5 carrés).
@@ -81,7 +83,7 @@ function newGame(room) {
   room.bk = {
     id: Date.now().toString(36), order, owner, board: Array.from({ length: N }, () => Array(N).fill(-1)),
     left: COLORS.map(() => PIECES.map((_, i) => i)), placed: COLORS.map(() => 0), out: COLORS.map(() => false),
-    pal: (room.bkOpt && room.bkOpt.pal) || "sorbet", last: COLORS.map(() => null), lastMove: null, turn: Math.floor(Math.random() * 4), moveNo: 1, phase: "play", deadline: Date.now() + TURN_MS
+    pal: (room.bkOpt && room.bkOpt.pal) || "sorbet", last: COLORS.map(() => null), lastMove: null, spun: COLORS.map(() => false), wheel: null, wres: null, turn: Math.floor(Math.random() * 4), moveNo: 1, phase: "play", deadline: Date.now() + TURN_MS
   };
   return true;
 }
@@ -91,7 +93,11 @@ function advance(B) {
   for (let k = 1; k <= 4; k++) {
     const c = (B.turn + k) % 4;
     if (B.out[c]) continue;
-    if (!hasMove(B, c)) { B.out[c] = true; continue; }
+    if (!hasMove(B, c)) {
+      // Bloquée : dernière chance avec la roue d'échange (une seule fois par couleur), sinon éliminée.
+      if (!B.spun[c] && B.left[c].length) { B.turn = c; B.moveNo++; B.wheel = { id: Date.now().toString(36) + c, color: c, step: "offer" }; B.deadline = Date.now() + TURN_MS; return; }
+      B.out[c] = true; continue;
+    }
     B.turn = c; B.moveNo++; B.deadline = Date.now() + TURN_MS;
     return;
   }
@@ -101,23 +107,59 @@ function advance(B) {
 function place(room, pid, d) {
   const B = room.bk;
   if (!B || B.phase !== "play" || B.owner[B.turn] !== pid) return "Ce n'est pas ton tour.";
+  if (B.wheel) return "La roue d'échange est en cours.";
   const pi = Number(d && d.piece), cells = d && Array.isArray(d.cells) ? d.cells.map(c => [Number(c[0]), Number(c[1])]) : null;
   const c = B.turn;
   if (!B.left[c].includes(pi) || !cells || cells.length !== PIECES[pi].length || cells.some(v => !Number.isInteger(v[0]) || !Number.isInteger(v[1]))) return "Pièce invalide.";
   if (!ORIENT_KEYS[pi].has(key(cells))) return "Forme invalide.";
   if (!canPlace(B, c, cells)) return B.placed[c] ? "La pièce doit toucher ta couleur par un coin, jamais par un côté." : "Ta première pièce doit couvrir ton coin de départ.";
   for (const [x, y] of cells) B.board[y][x] = c;
-  B.left[c] = B.left[c].filter(i => i !== pi);
+  B.left[c].splice(B.left[c].indexOf(pi), 1);
   B.placed[c]++; B.last[c] = pi; B.lastMove = { color: c, cells };
   if (!B.left[c].length) B.out[c] = true;
   advance(B);
   return null;
 }
 
+// Roue d'échange : le joueur bloqué donne une de ses pièces (give) et la roue tire une des 21 pièces du jeu.
+function spin(room, pid, d) {
+  const B = room.bk, W = B && B.wheel;
+  if (!W || W.step !== "offer" || B.owner[W.color] !== pid) return "Pas de roue pour toi maintenant.";
+  const give = Number(d && d.give);
+  if (!B.left[W.color].includes(give)) return "Choisis une de tes pièces à échanger.";
+  const win = Math.floor(Math.random() * PIECES.length);
+  B.spun[W.color] = true;
+  Object.assign(W, { step: "spin", give, win });
+  B.deadline = Date.now() + SPIN_MS;
+  return null;
+}
+// « J'arrête là » : la couleur est éliminée comme avant.
+function refuse(room, pid) {
+  const B = room.bk, W = B && B.wheel;
+  if (!W || W.step !== "offer" || B.owner[W.color] !== pid) return "Pas de roue pour toi maintenant.";
+  B.spun[W.color] = true; B.out[W.color] = true; B.wheel = null;
+  advance(B);
+  return null;
+}
+// Fin de l'animation : on échange la pièce, puis on joue dans le même tour si elle peut se poser.
+function settleSpin(B) {
+  const W = B.wheel, c = W.color, L = B.left[c];
+  L.splice(L.indexOf(W.give), 1); L.push(W.win);
+  B.wheel = null;
+  const ok = hasMove(B, c);
+  B.wres = { id: W.id, color: c, give: W.give, win: W.win, ok };
+  if (ok) { B.deadline = Date.now() + TURN_MS; return; }
+  B.out[c] = true;
+  advance(B);
+}
+
 // Temps écoulé : le joueur passe son tour (il pourra rejouer au tour suivant).
+// Roue proposée sans réponse = refus ; roue qui a fini de tourner = échange.
 function timeout(room) {
   const B = room.bk;
   if (!B || B.phase !== "play") return;
+  if (B.wheel && B.wheel.step === "spin") return settleSpin(B);
+  if (B.wheel) { B.spun[B.wheel.color] = true; B.out[B.wheel.color] = true; B.wheel = null; }
   advance(B);
 }
 
@@ -141,12 +183,12 @@ function view(room, pid) {
   const sc = scores(B);
   const v = {
     phase: B.phase, id: B.id, pal: B.pal, board: B.board, turn: B.turn, moveNo: B.moveNo, owner: B.owner, out: B.out, lastMove: B.lastMove,
-    left: B.left, colors: COLORS, corners: CORNERS, two: B.order.length === 2,
+    left: B.left, colors: COLORS, wheel: B.wheel, wres: B.wres, spun: B.spun, corners: CORNERS, two: B.order.length === 2,
     players: B.order.map(p => ({ pid: p, name: P(p).name || "?", av: P(p).av, on: !!P(p).on, score: sc.per[p] })),
     colLeft: sc.col.map(c => c.left), colPts: sc.col.map(c => c.pts),
-    left_ms: B.deadline ? Math.max(0, B.deadline - Date.now()) : 0, total: TURN_MS, mine: B.owner[B.turn] === pid && B.phase === "play"
+    left_ms: B.deadline ? Math.max(0, B.deadline - Date.now()) : 0, total: B.wheel && B.wheel.step === "spin" ? SPIN_MS : TURN_MS, mine: B.owner[B.turn] === pid && B.phase === "play" && !B.wheel
   };
   return v;
 }
 
-module.exports = { newGame, place, timeout, view, PIECES, ORIENTS, canPlace, hasMove, anchors, N, COLORS, TURN_MS, scores };
+module.exports = { newGame, place, spin, refuse, timeout, SPIN_MS, view, PIECES, ORIENTS, canPlace, hasMove, anchors, N, COLORS, TURN_MS, scores };

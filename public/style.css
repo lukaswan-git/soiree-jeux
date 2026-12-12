@@ -1470,3 +1470,27 @@ body.ingame .orb{animation-play-state:paused}
   .lobr>.btn+p{display:inline-block;vertical-align:middle;margin:0 0 0 14px}
   .scr:has(.lobgrid)>h2,.bkpalwrap:has(.lobgrid)>h2{margin-top:2px!important}
 }
+
+/* Wajin Bloks : roue d'échange quand une couleur est bloquée (au milieu du plateau) */
+.bkwheel{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%);z-index:5;width:min(340px,88%);padding:14px 16px 16px;border-radius:24px;border:1px solid var(--glass-border);background:rgba(255,255,255,.55);backdrop-filter:blur(14px);-webkit-backdrop-filter:blur(14px);box-shadow:0 24px 50px rgba(var(--shadow-rgb),.28);text-align:center;display:grid;gap:8px}
+:root[data-theme="lagon"] .bkwheel{background:rgba(20,40,90,.55)}
+.bkwtop{display:grid;gap:2px}.bkwtop b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:24px;letter-spacing:.5px}
+.bkwtop .small{display:flex;align-items:center;justify-content:center;gap:6px}
+.bkwheel p{margin:0;font-size:14px}
+.bkwwrap{position:relative;width:min(230px,70%);aspect-ratio:1;margin:4px auto 0}
+.bkwsvg{width:100%;height:100%;display:block;filter:drop-shadow(0 10px 22px rgba(var(--shadow-rgb),.25))}
+.bkwrot{transform-origin:0 0}
+.bkwrot.go{animation:bkspin 4.2s cubic-bezier(.12,.7,.12,1) both}
+@keyframes bkspin{from{transform:rotate(0)}to{transform:rotate(var(--a1))}}
+.bkwptr{position:absolute;left:50%;top:-6px;transform:translateX(-50%);width:0;height:0;border-left:11px solid transparent;border-right:11px solid transparent;border-top:20px solid var(--ink);z-index:2;filter:drop-shadow(0 2px 3px rgba(0,0,0,.25))}
+.bkwres{display:grid;justify-items:center;gap:6px;min-height:60px;opacity:0;animation:bkreveal .5s var(--ease) both}
+.bkwres span{font-size:11px;font-weight:800;letter-spacing:2px;color:var(--soft);text-transform:uppercase}
+@keyframes bkreveal{from{opacity:0;transform:scale(.6)}to{opacity:1;transform:none}}
+.bkwgive{display:inline-flex;align-items:center;gap:6px;font-size:13px;font-weight:700}
+.bkwnote{position:absolute;left:50%;top:14px;transform:translateX(-50%);z-index:5;display:flex;align-items:center;gap:12px;padding:14px 18px;border-radius:20px;border:1px solid var(--glass-border);background:rgba(255,255,255,.7);backdrop-filter:blur(12px);-webkit-backdrop-filter:blur(12px);box-shadow:0 18px 40px rgba(var(--shadow-rgb),.25);max-width:88%;pointer-events:none}
+:root[data-theme="lagon"] .bkwnote{background:rgba(20,40,90,.6)}
+.bkpiece{position:relative}.bkx{position:absolute;right:3px;bottom:2px;font-style:normal;font-size:10px;font-weight:800;color:var(--ink)}
+.bktray.giving{box-shadow:0 0 0 2px var(--ink)}
+@media (prefers-reduced-motion:reduce){.bkwrot.go{animation-duration:.01s}}
+.bkwheel.in{animation:bkwin .45s var(--ease) both}@keyframes bkwin{from{opacity:0;transform:translate(-50%,-46%) scale(.94)}to{opacity:1;transform:translate(-50%,-50%)}}
+.bkwnote{animation:bkwnote .45s var(--ease) both}@keyframes bkwnote{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translateX(-50%)}}

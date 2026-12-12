@@ -173,7 +173,7 @@ function rulesOf(k) {
   <h3>Poser une pièce</h3><p>La première pièce de chaque couleur doit couvrir son coin de départ. Ensuite, chaque pièce doit toucher au moins une pièce de la même couleur <b>par un coin</b>, et jamais par un côté. Contre les autres couleurs, on peut se coller comme on veut.</p>
   <h3>Tourner et retourner</h3><p>Sur ordinateur : molette ou R pour tourner, clic droit ou F pour le miroir, clic pour poser. Sur téléphone : boutons Tourner et Miroir, puis « Poser la pièce ».</p>
   <h3>Qui commence</h3><p>La couleur qui joue en premier est tirée au hasard, puis on tourne dans l'ordre des couleurs.</p>
-  <h3>Chrono et fin de partie</h3><p>40 secondes par tour, sinon on passe son tour. Une couleur qui ne peut plus rien poser est bloquée jusqu'à la fin. La partie s'arrête quand plus personne ne peut jouer.</p>
+  <h3>Chrono et fin de partie</h3><p>40 secondes par tour, sinon on passe son tour. Une couleur qui ne peut plus rien poser a droit, une seule fois dans la partie, à la roue d'échange : tu donnes une de tes pièces et la roue t'en rend une au hasard parmi les 21 du jeu. Si elle se pose, tu continues ; sinon (ou si tu refuses), ta couleur est bloquée jusqu'à la fin. La partie s'arrête quand plus personne ne peut jouer.</p>
   <h3>Les points</h3><ul><li>−1 par carré qui reste dans ta réserve.</li><li>+15 si tu as posé toutes tes pièces.</li><li>+5 de plus si ta dernière pièce était le carré seul.</li></ul>`;
   const un = `<h2>RÈGLES DE WAJIN UNO</h2>
   <p>De 2 à 10 joueurs, en ligne. 110 cartes : 4 couleurs (rouge, jaune, vert, bleu) avec des chiffres de 0 à 9 et des cartes action, plus les Jokers. Chacun reçoit 7 cartes.</p>

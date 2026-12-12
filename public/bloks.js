@@ -37,7 +37,7 @@ window.BloksUI = ctx => {
   const ghostCells = at => { if (sel == null || !at) return []; const c = shape(sel), [px, py] = pivot(c); return c.map(([x, y]) => [x - px + at[0], y - py + at[1]]); };
   const inB = (x, y) => x >= 0 && y >= 0 && x < N && y < N;
   // Couleur avec laquelle je joue (mon tour) ou je prépare mon coup en « fantôme » (pas mon tour).
-  const myCol = s => { const g = s.game; if (g.mine) return g.turn; const cs = g.owner.map((o, c) => o === s.me ? c : -1).filter(c => c >= 0); return cs.length ? (cs.find(c => !g.out[c]) ?? cs[0]) : null; };
+  const myCol = s => { const g = s.game; if (g.mine) return g.turn; if (g.wheel && g.owner[g.wheel.color] === s.me) return g.wheel.color; const cs = g.owner.map((o, c) => o === s.me ? c : -1).filter(c => c >= 0); return cs.length ? (cs.find(c => !g.out[c]) ?? cs[0]) : null; };
   function valid(g, cells, col = g.turn) {
     const first = g.left[col].length === 21;
     let corner = false;
@@ -60,6 +60,58 @@ window.BloksUI = ctx => {
       if (corner && !side) out.add(x + "," + y);
     }
     return out;
+  }
+
+  // ---------- Roue d'échange (même style que la roulette du menu du site) ----------
+  const WPAL = {
+    sorbet: ["#EE6A1F", "#C2185B", "#F2896A", "#7C4DDB", "#E84A5F", "#D98A1F", "#B14DB8", "#F06A8A", "#B7471A", "#E05A9C", "#9A3FB0", "#F08A3A", "#D23C4E", "#C9739A", "#8E44AD", "#E0782F", "#A8325E", "#F2A04A", "#D4568C", "#6A3FC0", "#CC5A2E"],
+    lagon: ["#2F6FE0", "#0E8C9E", "#1C3F99", "#4FA3F7", "#5B5FE0", "#1E88C7", "#2A4FB8", "#38B6D8", "#3A2FA8", "#5C8FF0", "#0F6E8C", "#7A6FE8", "#1B5BC4", "#2BA3B8", "#24308A", "#4A86E8", "#6F5BD8", "#1679B8", "#3550C8", "#1FA0C9", "#2C2A8F"]
+  };
+  const SEG = 360 / 21, SPIN_S = 4.2;
+  const seen = {}; // moment où l'écran a vu chaque roue tourner / chaque résultat (pour l'animation)
+  function wheelSVG(g, rotTo, delay) {
+    const C = WPAL[document.documentElement.dataset.theme === "lagon" ? "lagon" : "sorbet"], rad = d => (d - 90) * Math.PI / 180, pt = (d, r) => `${(r * Math.cos(rad(d))).toFixed(2)},${(r * Math.sin(rad(d))).toFixed(2)}`;
+    let h = "";
+    PIECES.forEach((p, i) => {
+      const a0 = i * SEG, a1 = a0 + SEG, mid = a0 + SEG / 2;
+      h += `<path d="M0,0 L${pt(a0, 96)} A96,96 0 0 1 ${pt(a1, 96)} Z" fill="${C[i % C.length]}" stroke="#fff" stroke-width="1"/>`;
+      // La pièce, couchée le long du rayon, en blanc.
+      const w = Math.max(...p.map(v => v[0])) + 1, hh = Math.max(...p.map(v => v[1])) + 1, cs = 4.4;
+      h += `<g transform="rotate(${(mid - 90).toFixed(2)}) translate(${(66 - w * cs / 2).toFixed(2)} ${(-hh * cs / 2).toFixed(2)})">${p.map(([x, y]) => `<rect x="${x * cs}" y="${y * cs}" width="${cs - .7}" height="${cs - .7}" rx=".8" fill="#fff"/>`).join("")}</g>`;
+    });
+    const anim = rotTo == null ? "" : `style="--a1:${rotTo}deg;animation-delay:${delay.toFixed(2)}s"`;
+    return `<svg class="bkwsvg" viewBox="-100 -100 200 200" aria-hidden="true"><g class="bkwrot ${rotTo == null ? "" : "go"}" ${anim}>${h}</g><circle r="15" fill="#fff"/><circle r="96" fill="none" stroke="#fff" stroke-width="3"/></svg>`;
+  }
+  function wheelBox(s) {
+    const g = s.game, W = g.wheel;
+    if (!W) return "";
+    const who = (g.players.find(p => p.pid === g.owner[W.color]) || {}), me = who.pid === s.me, name = me ? "Tu es" : esc(who.name || "?") + " est";
+    const col = `<span class="sw c${W.color}"></span> ${NAMES[W.color]}`;
+    if (W.step === "offer") {
+      const body = me
+        ? `<p>Dernière chance : choisis dans ta réserve la pièce à donner, puis tourne la roue. Tu gagnes une des 21 pièces au hasard.</p>
+           <div class="row" style="justify-content:center">${sel != null ? `<span class="bkwgive">Tu donnes ${mini(sel, W.color, 9)}</span>` : ""}<button class="btn" data-act="bkspin" ${sel == null ? "disabled" : ""}>Tourner la roue</button><button class="btn ghost" data-act="bkrefuse">J'arrête là</button></div>`
+        : `<p class="mut">Il peut tenter la roue d'échange pour rester en jeu.</p>`;
+      return `<div class="bkwheel glass in"><div class="bkwtop"><b>${name} bloqué</b><span class="small mut">${col}</span></div><div class="bkwwrap"><span class="bkwptr"></span>${wheelSVG(g, null)}</div>${body}</div>`;
+    }
+    // La roue tourne : même animation chez tout le monde, recalée sur le temps déjà écoulé.
+    if (!seen[W.id]) seen[W.id] = Date.now() - Math.max(0, (g.total - g.left_ms));
+    const el = (Date.now() - seen[W.id]) / 1000;
+    const rotTo = 5 * 360 + (360 - (W.win * SEG + SEG / 2));
+    const reveal = Math.max(0, SPIN_S - el);
+    return `<div class="bkwheel glass"><div class="bkwtop"><b>${me ? "La roue tourne…" : name + " tente la roue"}</b><span class="small mut">${col} · donne ${mini(W.give, W.color, 7)}</span></div>
+      <div class="bkwwrap"><span class="bkwptr"></span>${wheelSVG(g, rotTo, -el)}</div>
+      <div class="bkwres" style="animation-delay:${reveal.toFixed(2)}s"><span>Pièce gagnée</span>${mini(W.win, W.color, 14)}</div></div>`;
+  }
+  // Après la roue : petit message (nouvelle pièce, ou aucune place = éliminé), visible quelques secondes.
+  function wheelNote(s) {
+    const g = s.game, R = g.wres;
+    if (!R) return "";
+    if (!seen["r" + R.id]) { seen["r" + R.id] = Date.now(); setTimeout(() => ctx.paint(), 4100); }
+    if (Date.now() - seen["r" + R.id] > 4000) return "";
+    const who = (g.players.find(p => p.pid === g.owner[R.color]) || {}), me = who.pid === s.me;
+    const txt = R.ok ? (me ? "Nouvelle pièce ! À toi de la poser." : `${esc(who.name || "?")} récupère une nouvelle pièce et continue.`) : (me ? "Aucune place pour cette pièce : éliminé." : `Aucune place pour sa nouvelle pièce : ${esc(who.name || "?")} est éliminé.`);
+    return `<div class="bkwnote glass ${R.ok ? "" : "ko"}">${mini(R.win, R.color, 10)}<b>${txt}</b></div>`;
   }
 
   // ---------- Affichage ----------
@@ -88,7 +140,7 @@ window.BloksUI = ctx => {
       cells += `<div class="bkc ${v >= 0 ? "c" + v : ""} ${last.has(k) ? "last" : ""} ${v < 0 && h.has(k) ? "hint" : ""}" data-x="${x}" data-y="${y}"></div>`;
     }
     const corners = g.corners.map((c, i) => `<span class="bkcorner c${i}" style="${c[0] ? "right" : "left"}:-7px;${c[1] ? "bottom" : "top"}:-7px"></span>`).join("");
-    return `<div class="bkboard ${mine ? "mine" : sel != null ? "fantome" : ""}" id="bkboard">${corners}${cells}</div>`;
+    return `<div class="bkboard ${mine ? "mine" : sel != null ? "fantome" : ""}" id="bkboard">${corners}${cells}${g.phase === "play" ? wheelBox(s) + wheelNote(s) : ""}</div>`;
   }
   function tray(s) {
     const g = s.game;
@@ -96,12 +148,14 @@ window.BloksUI = ctx => {
     const myCols = g.owner.map((o, c) => o === s.me ? c : -1).filter(c => c >= 0);
     if (!myCols.length) return `<div class="bktray"><p class="mut">Tu regardes la partie.</p></div>`;
     const col = myCol(s);
-    const left = new Set(g.left[col]);
-    const pieces = PIECES.map((_, i) => `<button class="bkpiece ${sel === i ? "on" : ""} ${left.has(i) ? "" : "used"}" data-act="bksel" data-i="${i}" ${left.has(i) ? "" : "disabled"} aria-label="Pièce de ${PIECES[i].length} carré${PIECES[i].length > 1 ? "s" : ""}">${mini(i, col, 11, sel === i ? shape(i) : null)}</button>`).join("");
+    const left = new Set(g.left[col]), cnt = i => g.left[col].filter(v => v === i).length;
+    const giving = !!(g.wheel && g.wheel.step === "offer" && g.wheel.color === col);
+    const pieces = PIECES.map((_, i) => `<button class="bkpiece ${sel === i ? "on" : ""} ${left.has(i) ? "" : "used"}" data-act="bksel" data-i="${i}" ${left.has(i) ? "" : "disabled"} aria-label="Pièce de ${PIECES[i].length} carré${PIECES[i].length > 1 ? "s" : ""}">${mini(i, col, 11, sel === i && !giving ? shape(i) : null)}${cnt(i) > 1 ? `<em class="bkx">×${cnt(i)}</em>` : ""}</button>`).join("");
     const touch = !hoverDevice();
     const R = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M20 12a8 8 0 1 1-2.3-5.7M20 4v5h-5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const F = '<svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M12 3v18M8 7l-5 5 5 5M16 7l5 5-5 5" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
     const ghostOk = g.mine && pinned && sel != null && valid(g, ghostCells(pinned));
+    if (giving) return `<div class="bktray giving"><div class="bktrayhead"><b>Choisis la pièce à donner</b></div><div class="bkpieces">${pieces}</div></div>`;
     return `<div class="bktray"><div class="bktrayhead"><b>${g.mine ? `Tes pièces · <span class="sw c${col}"></span> ${NAMES[col]}` : `Tes pièces (${NAMES[col]})`}</b>
       <div class="row"><button class="btn ghost sm" data-act="bkrot" ${sel == null ? "disabled" : ""}>${R} <span class="bklbl2">Tourner</span>${touch ? "" : " <kbd>R</kbd>"}</button><button class="btn ghost sm ${flip ? "on" : ""}" data-act="bkflip" ${sel == null ? "disabled" : ""} aria-pressed="${flip}">${F} <span class="bklbl2">Miroir</span>${touch ? "" : " <kbd>F</kbd>"}</button>
       ${touch ? `<button class="btn ghost sm" data-act="bkcancel" ${pinned ? "" : "disabled"}>Annuler</button><button class="btn sm" data-act="bkput" ${ghostOk ? "" : "disabled"}>Poser la pièce</button>` : ""}</div></div>
@@ -126,7 +180,8 @@ window.BloksUI = ctx => {
     const g = s.game;
     if (g.phase === "lobby") return lobby(s);
     const turnName = (g.players.find(p => p.pid === g.owner[g.turn]) || {}).name || "?";
-    const status = g.phase === "end" ? "Partie terminée" : g.mine ? `À toi de jouer · <span class="sw c${g.turn}"></span> ${NAMES[g.turn]}` : `Au tour de ${esc(turnName)} · <span class="sw c${g.turn}"></span> ${NAMES[g.turn]}`;
+    const wName = g.wheel ? ((g.players.find(p => p.pid === g.owner[g.wheel.color]) || {}).pid === s.me ? "Toi" : esc(turnName)) : "";
+    const status = g.phase === "end" ? "Partie terminée" : g.wheel ? `Roue d'échange · ${wName} · <span class="sw c${g.wheel.color}"></span> ${NAMES[g.wheel.color]}` : g.mine ? `À toi de jouer · <span class="sw c${g.turn}"></span> ${NAMES[g.turn]}` : `Au tour de ${esc(turnName)} · <span class="sw c${g.turn}"></span> ${NAMES[g.turn]}`;
     const head = `<div class="wkhead"><div class="row"><span class="wkt-title">WAJIN BLOKS</span><span class="badge">${g.two ? "2 joueurs" : "4 joueurs"}</span><span class="badge">Coup ${g.moveNo}</span><span class="badge">Partie ${esc(s.code)}</span></div>
       <div class="row">${g.phase === "play" ? ctx.timerHTML() : ""}<b>${status}</b></div></div>`;
     if (g.phase === "end") return head + `<div class="bkwrap"><div class="bkside">${players(s)}</div><div class="bkmain">${board(s)}</div></div>` + end(s);
@@ -164,6 +219,8 @@ window.BloksUI = ctx => {
   });
   function click(act, b) {
     const s = S(), g = s && s.game;
+    if (act === "bkspin") { if (sel != null) { ctx.send("bk:spin", { give: sel }); sel = null; } return true; }
+    if (act === "bkrefuse") { ctx.send("bk:refuse"); sel = null; return true; }
     if (act === "bkpal") { ctx.send("bk:opt", { pal: b.dataset.pal }); return true; }
     if (act === "bksel") { const i = +b.dataset.i; sel = sel === i ? null : i; rot = 0; flip = false; ctx.paint(); return true; }
     if (act === "bkrot") { rot = (rot + 1) % 4; ctx.paint(); return true; }

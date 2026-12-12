@@ -603,7 +603,9 @@ function pushSlide(back) {
 }
 function render() {
   if (!fromPop && mode !== lastMode && lastMode !== "") { try { history.pushState({ mode }, ""); } catch (e) {} }
-  const key = screenKey(), changed = key !== lastKey && lastKey !== "";
+  // Changement de jeu dans le salon (salon → salon) : pas de glissement, la page se met à jour sur place.
+  const isLob = k => /^online:(?:[a-z]+:)?lobby(?::|$)/.test(k);
+  const key = screenKey(), changed = key !== lastKey && lastKey !== "" && !(isLob(key) && isLob(lastKey));
   // Onglet différent : glissement de toute la page selon l'ordre du menu ; même onglet : glissement iOS dans la carte.
   const a = NAVI[lastNav], b = NAVI[navKey()];
   const tab = changed && a !== undefined && a !== b;

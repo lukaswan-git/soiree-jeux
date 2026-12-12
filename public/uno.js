@@ -95,7 +95,7 @@ window.UnoUI = ctx => {
       : `<div class="wopt"><span class="grow"><b>${n}</b><span class="small mut">${d}</span></span><span class="badge">${s.unoOpt[k] ? "Activée" : "Désactivée"}</span></div>`).join("");
     return ctx.lobbyTop(s, "Wajin Uno") +
       `<div class="opts"><b>Règles maison</b><span class="small mut" style="margin-top:-6px">${s.isHost ? "Coche les règles à utiliser pour cette partie." : "Choisies par l'hôte."} 7 manches, le total de points le plus haut gagne.</span>${rows}</div>` +
-      (s.isHost ? `<button class="btn" data-act="ostart" ${onN < 2 ? "disabled" : ""}>Lancer la partie</button>${onN < 2 ? '<p class="small mut">Il faut au moins 2 joueurs.</p>' : ""}` : `<p class="note">En attente que l'hôte lance la partie…</p>`);
+      ctx.lobbyGo(s.isHost ? `<button class="btn" data-act="ostart" ${onN < 2 ? "disabled" : ""}>Lancer la partie</button>${onN < 2 ? '<p class="small mut">Il faut au moins 2 joueurs.</p>' : ""}` : `<p class="note">En attente que l'hôte lance la partie…</p>`);
   }
 
   // ---------- Table ----------

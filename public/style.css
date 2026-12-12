@@ -1503,3 +1503,5 @@ body.ingame .orb{animation-play-state:paused}
 @media (prefers-reduced-motion:reduce){.bkwrot.go{animation-duration:.01s}}
 .bkwheel.in{animation:bkwin .45s var(--ease) both}@keyframes bkwin{from{opacity:0;transform:translate(-50%,-46%) scale(.94)}to{opacity:1;transform:translate(-50%,-50%)}}
 .bkwnote{animation:bkwnote .45s var(--ease) both}@keyframes bkwnote{from{opacity:0;transform:translate(-50%,-10px)}to{opacity:1;transform:translateX(-50%)}}
+/* 2026-12-12 : plus de bulle de nav en haut (on choisit les jeux sur l'accueil) : logo à gauche, boutons à droite */
+@media(min-width:761px){.top{display:flex;justify-content:space-between}}

@@ -296,7 +296,7 @@ window.WajinUI = ctx => {
       : `<div class="wopt"><span class="wmini">${cardHTML(k === "butin" ? "butin1" : k, { w: 34 })}</span><span class="grow"><b>${n}</b><span class="small mut">${d}</span></span><span class="badge">${s.wkOpt[k] ? "Activée" : "Désactivée"}</span></div>`).join("");
     return ctx.lobbyTop(s, "Wajin King") +
       `<div class="opts"><b>Extensions</b><span class="small mut" style="margin-top:-6px">Les cartes de base et les pouvoirs des pirates sont toujours en jeu.</span>${opts}<b style="margin-top:6px">Variante</b>${asRow}</div>` +
-      (s.isHost ? `<button class="btn" data-act="ostart" ${onN < 2 ? "disabled" : ""}>Lancer la partie</button>${onN < 2 ? '<p class="small mut">Il faut au moins 2 joueurs.</p>' : ""}` : `<p class="note">En attente que l'hôte lance la partie…</p>`);
+      ctx.lobbyGo(s.isHost ? `<button class="btn" data-act="ostart" ${onN < 2 ? "disabled" : ""}>Lancer la partie</button>${onN < 2 ? '<p class="small mut">Il faut au moins 2 joueurs.</p>' : ""}` : `<p class="note">En attente que l'hôte lance la partie…</p>`);
   }
 
   // ---------- Table ----------

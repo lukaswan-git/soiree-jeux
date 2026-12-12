@@ -134,7 +134,7 @@ window.MeningesUI = ctx => {
         <span class="small mut">${esc({ facile: "Plus de temps, et la première lettre est donnée.", moyen: "Le jeu normal.", difficile: "Moins de temps, sans le nombre de lettres.", extreme: "Très peu de temps, et chaque erreur fait perdre des points." }[o.level])}</span></div>
       <div class="themes"><div class="thhead"><b>Mini-jeux</b><span class="small mut">${o.types.length} sur ${g.types.length}, qui s'enchaînent en alternant</span></div>
       <div class="thchips">${g.types.map(k => `<button class="thchip mnchip ${on.has(k) ? "on" : ""}" data-act="mntype" data-k="${k}" aria-pressed="${on.has(k)}" title="${esc(T[k][2])}" ${h ? "" : "disabled"}>${em(T[k][0])}${esc(g.labels[k])}</button>`).join("")}</div></div></div>` +
-      (h ? `<button class="btn" data-act="ostart">Lancer la partie</button>` : `<p class="note">En attente que l'hôte lance la partie…</p>`);
+      ctx.lobbyGo(h ? `<button class="btn" data-act="ostart">Lancer la partie</button>` : `<p class="note">En attente que l'hôte lance la partie…</p>`);
   }
 
   function game(s) {

@@ -1155,6 +1155,15 @@ body.ingame .orb{animation-play-state:paused}
   .drcanvas{width:min(100%,calc((100dvh - 132px) * 4 / 3))}
   .drmid{gap:8px}
 }
+/* Fluidité du dessin : pendant une partie, pas de flou d'arrière-plan (backdrop-filter). Sinon le navigateur recalcule
+   le flou de tout l'écran à chaque trait, ce qui fait ramer le dessin chez le dessinateur comme chez ceux qui regardent.
+   Le fond derrière est déjà doux : on garde le même rendu avec un voile un peu plus marqué, et les bulles de fond s'arrêtent. */
+@media(min-width:821px){
+  .card:has(.drgame),.card:has(.drgame) *{backdrop-filter:none!important;-webkit-backdrop-filter:none!important}
+  .card:has(.drgame){background:rgba(255,255,255,.08)}
+  :root[data-theme="lagon"] .card:has(.drgame){background:rgba(255,255,255,.06)}
+  body:has(.drgame) :is(.orb,.float,.float2){animation-play-state:paused}
+}
 .drfull{margin-left:2px}
 /* Wajin Croquis, mode duel : deux toiles côte à côte. */
 .drduel{position:relative;width:100%;display:grid;grid-template-columns:1fr 1fr;gap:14px;align-items:start}

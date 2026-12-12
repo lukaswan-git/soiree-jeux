@@ -48,14 +48,14 @@ window.CroquisUI = ctx => {
   }
   function redraw(i = 0) {
     const el = cv(i); if (!el) return;
-    const c = el.getContext("2d", { willReadFrequently: true }), ops = L[i];
+    const c = el.getContext("2d", { willReadFrequently: false }), ops = L[i];
     c.fillStyle = "#fff"; c.fillRect(0, 0, W, H);
     for (const o of ops) o.t === "f" ? flood(c, o.p[0], o.p[1], o.c) : strokeSeg(c, o, 0);
     el._tid = tid; el._n = ops.length;
   }
   // Applique une opération (reçue ou faite par moi) au dessin local, sur la toile o.s (0 par défaut).
   function apply(o) {
-    const i = o.s ? 1 : 0, ops = L[i], el = cv(i), c = el && el.getContext("2d", { willReadFrequently: true });
+    const i = o.s ? 1 : 0, ops = L[i], el = cv(i), c = el && el.getContext("2d", { willReadFrequently: false });
     if (o.t === "b") { const s = { t: "s", c: o.c, w: o.w, p: o.p.slice() }; ops.push(s); if (c) strokeSeg(c, s, 0); }
     else if (o.t === "m") { const s = ops[ops.length - 1]; if (!s || s.t !== "s") return; const from = s.p.length; s.p.push(...o.p); if (c) strokeSeg(c, s, from); }
     else if (o.t === "f") { ops.push({ t: "f", c: o.c, p: o.p }); if (c) flood(c, o.p[0], o.p[1], o.c); }
@@ -85,7 +85,7 @@ window.CroquisUI = ctx => {
     if (Math.hypot(p[0] - lx, p[1] - ly) < 2) return;
     apply({ t: "m", p, s: mySide() });
     buf.push(p[0], p[1]);
-    if (!flushT) flushT = setTimeout(flush, 40);
+    if (!flushT) flushT = setTimeout(flush, 25);
   });
   const stop = () => { if (!drawing) return; drawing = false; flush(); };
   document.addEventListener("pointerup", stop);

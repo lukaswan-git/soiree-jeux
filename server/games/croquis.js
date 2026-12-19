@@ -4,6 +4,7 @@
 // Mode duel (nombre pair de joueurs, 4 au moins) : deux joueurs dessinent le même mot en même temps ; qui trouve
 // vote pour le dessin qui l'a fait deviner, et le dessin qui a le plus de votes remporte les points du duel.
 // Les duos ne se répètent jamais : tout le monde affronte tout le monde une fois.
+// Pendant un duel, personne ne sait qui dessine (ni les autres, ni l'adversaire) : les noms sont dévoilés à la fin du duel.
 const WORDS = require("../dessins");
 
 const MIN_PLAYERS = 2;
@@ -11,8 +12,8 @@ const CHOOSE_MS = 15000;   // temps pour choisir le mot
 const REVEAL_MS = 6000;    // affichage du mot et des points entre deux tours
 const W = 800, H = 600;    // taille de la toile (les coordonnées envoyées sont dans ce repère)
 const ROUNDS = [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], TIMES = [60, 80, 100, 120];
-const MAX_POINTS = 60000;
-const VOTE_PTS = 100;      // mode duel : chaque vote vaut 100 points pour le dessin gagnant  // points de tracé gardés par dessin, au-delà on ignore
+const MAX_POINTS = 60000;  // points de tracé gardés par dessin, au-delà on ignore
+const VOTE_PTS = 100;      // mode duel : chaque vote vaut 100 points pour le dessin gagnant
 
 const norm = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/œ/g, "oe").toLowerCase().replace(/[^a-z0-9]/g, "");
 // Distance d'édition (nombre de lettres à changer) pour repérer les réponses « presque » justes.
@@ -120,7 +121,7 @@ function nextTurn(room) {
   D.found = {}; D.gained = {}; D.hints = []; D.endAt = 0;
   D.deadline = Date.now() + CHOOSE_MS;
   const nm = id => (room.players.find(p => p.pid === id) || {}).name || "?";
-  if (D.duel) say(D, { k: "sys", t: `Manche ${D.round}/${D.rounds} : duel ${nm(D.drawers[0])} contre ${nm(D.drawers[1])}. ${nm(D.drawer)} choisit le mot.` });
+  if (D.duel) say(D, { k: "sys", t: `Manche ${D.round}/${D.rounds} : nouveau duel, deux joueurs mystères vont dessiner.` });
   else say(D, { k: "sys", t: `Manche ${D.round}/${D.rounds} : ${nm(D.drawer)} choisit un mot.` });
 }
 
@@ -141,7 +142,7 @@ function startDraw(room, w) {
   D.hintAt = Array.from({ length: n }, (_, k) => D.start + D.total * (0.5 + 0.4 * k / Math.max(1, n)));
   D.deadline = D.hintAt.length ? D.hintAt[0] : D.endAt;
   const nm = id => (room.players.find(p => p.pid === id) || {}).name || "?";
-  say(D, { k: "sys", t: D.duel ? `${nm(D.drawers[0])} et ${nm(D.drawers[1])} dessinent le même mot !` : `${nm(D.drawer)} dessine !` });
+  say(D, { k: "sys", t: D.duel ? "Les deux dessinateurs mystères dessinent le même mot !" : `${nm(D.drawer)} dessine !` });
 }
 
 function endTurn(room, why) {
@@ -231,7 +232,8 @@ function guess(room, pid, text) {
   if (!t) return null;
   const P = room.players.find(p => p.pid === pid) || {};
   // Pendant le dessin, le dessinateur et ceux qui ont trouvé discutent entre eux (les autres ne voient pas).
-  if (D.phase === "draw" && (isDrawer(D, pid) || D.found[pid] != null)) { say(D, { k: "msg", pid, name: P.name, t, sec: true }); return null; }
+  // En duel, un message d'un dessinateur reste anonyme jusqu'à la fin du duel.
+  if (D.phase === "draw" && (isDrawer(D, pid) || D.found[pid] != null)) { say(D, { k: "msg", pid, name: P.name, t, sec: true, anon: D.duel && isDrawer(D, pid) ? D.tid : null }); return null; }
   if (D.phase === "draw") {
     const a = norm(t), b = norm(D.word);
     if (a === b) {
@@ -298,17 +300,19 @@ function view(room, pid) {
   const knows = isDrawer(D, pid) || D.found[pid] != null || D.phase === "reveal" || D.phase === "end";
   const w = D.word || "";
   const mask = D.word ? [...w].map((c, i) => (/[\s'-]/.test(c) ? c : knows || D.hints.includes(i) ? c : "_")) : [];
+  // Duel en cours (choix du mot ou dessin) : on n'envoie pas qui dessine, sauf à soi-même.
+  const secret = D.duel && (D.phase === "choose" || D.phase === "draw");
   const chat = D.chat.filter(e => (!e.to || e.to === pid) && (!e.sec || knows || e.pid === pid)).slice(-60)
-    .map(e => ({ n: e.n, k: e.k, name: e.name, t: e.t, mine: e.pid === pid, sec: !!e.sec }));
+    .map(e => ({ n: e.n, k: e.k, name: secret && e.anon === D.tid && e.pid !== pid ? "Dessinateur mystère" : e.name, t: e.t, mine: e.pid === pid, sec: !!e.sec }));
   return {
-    phase: D.phase, id: D.id, tid: D.tid, round: D.round, rounds: D.rounds, drawer: D.drawer, mine: isDrawer(D, pid), chooser: D.drawer === pid,
-    duel: D.duel, drawers: D.drawers, side: D.drawers.indexOf(pid), voted: D.votes[pid] ?? null, nVotes: Object.keys(D.votes).length,
+    phase: D.phase, id: D.id, tid: D.tid, round: D.round, rounds: D.rounds, drawer: secret && D.drawer !== pid ? null : D.drawer, mine: isDrawer(D, pid), chooser: D.drawer === pid,
+    duel: D.duel, drawers: secret ? D.drawers.map(p => (p === pid ? p : null)) : D.drawers, side: D.drawers.indexOf(pid), voted: D.votes[pid] ?? null, nVotes: Object.keys(D.votes).length,
     result: D.phase === "reveal" || D.phase === "end" ? D.result : null,
     word: knows ? D.word : null, mask, nLetters: letters(w).length, choices: D.phase === "choose" && D.drawer === pid ? D.choices : [],
     left: D.phase === "draw" ? Math.max(0, D.endAt - Date.now()) : D.deadline ? Math.max(0, D.deadline - Date.now()) : 0,
     total: D.phase === "draw" ? D.total : D.phase === "choose" ? CHOOSE_MS : REVEAL_MS,
     found: D.found[pid] != null,
-    players: D.order.map(p => ({ pid: p, name: P(p).name || "?", av: P(p).av, on: !!P(p).on, score: D.sc[p] || 0, found: D.found[p] != null, gained: D.gained[p] || 0, dr: isDrawer(D, p), voted: D.votes[p] != null })),
+    players: D.order.map(p => ({ pid: p, name: P(p).name || "?", av: P(p).av, on: !!P(p).on, score: D.sc[p] || 0, found: D.found[p] != null, gained: D.gained[p] || 0, dr: isDrawer(D, p) && (!secret || p === pid), voted: D.votes[p] != null })),
     chat
   };
 }

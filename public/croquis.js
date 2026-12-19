@@ -114,8 +114,8 @@ window.CroquisUI = ctx => {
       <button class="drtb" data-act="drundo" title="Annuler (Ctrl+Z)" aria-label="Annuler le dernier trait">${svg("undo")}</button><button class="drtb" data-act="drclear" title="Tout effacer" aria-label="Tout effacer">${svg("clear")}</button></div>`;
   }
   function wordBlock(g, s) {
-    const dn = (g.players.find(p => p.pid === g.drawer) || {}).name || "?";
-    if (g.phase === "choose") return `<div class="drword"><span class="lbl">${g.mine ? (g.duel ? "TON DUEL" : "À TOI DE DESSINER") : g.duel ? "NOUVEAU DUEL" : "NOUVEAU TOUR"}</span><span class="w">${g.chooser ? "Choisis ton mot" : esc(dn) + " choisit…"}</span></div>`;
+    const dn = (g.players.find(p => p.pid === g.drawer) || {}).name || (g.duel ? "Le mot" : "?");
+    if (g.phase === "choose") return `<div class="drword"><span class="lbl">${g.mine ? (g.duel ? "TON DUEL" : "À TOI DE DESSINER") : g.duel ? "NOUVEAU DUEL" : "NOUVEAU TOUR"}</span><span class="w">${g.chooser ? "Choisis ton mot" : g.duel && !g.drawer ? "Choix du mot…" : esc(dn) + " choisit…"}</span></div>`;
     if (g.phase === "end") return `<div class="drword"><span class="lbl">PARTIE TERMINÉE</span><span class="w">Classement</span></div>`;
     if (g.mine && g.phase === "draw") return `<div class="drword"><span class="lbl">${g.duel ? "TU DESSINES (MÊME MOT QUE TON ADVERSAIRE)" : "TU DESSINES"}</span><span class="w">${esc(g.word)}</span></div>`;
     const lbl = g.phase === "reveal" ? "LE MOT ÉTAIT" : g.found ? "TROUVÉ !" : `DEVINE LE MOT · ${g.nLetters} LETTRES`;
@@ -131,11 +131,14 @@ window.CroquisUI = ctx => {
   function overlay(g, s) {
     const dp = g.players.find(p => p.pid === g.drawer) || {};
     if (g.phase === "choose" && g.duel) {
-      const [a, b] = g.drawers.map(id => g.players.find(p => p.pid === id) || {});
-      const vs = `<div class="drvs">${av(a.av, 72)}<b>VS</b>${av(b.av, 72)}</div><h3>${esc(a.name || "?")} contre ${esc(b.name || "?")}</h3>`;
+      // Duel secret : on ne voit que soi-même, l'autre (ou les deux) est un joueur mystère.
+      const [a, b] = g.drawers.map(id => (id && g.players.find(p => p.pid === id)) || null);
+      const face = p => (p ? av(p.av, 72) : mystery(72)), nm = p => (p ? (p.pid === s.me ? "Toi" : esc(p.name)) : "?");
+      const vs = `<div class="drvs">${face(a)}<b>VS</b>${face(b)}</div><h3>${g.mine ? `${nm(a)} contre ${nm(b)}` : "Duel mystère"}</h3>`;
+      const sub = g.mine ? "Ton adversaire reste secret jusqu'à la fin du duel." : "Deux joueurs dessinent en secret. Devine le mot, puis vote pour le meilleur dessin !";
       return g.chooser
-        ? `<div class="drover">${vs}<p class="mut">Choisis le mot que vous allez dessiner tous les deux :</p><div class="row" style="justify-content:center">${g.choices.map((w, i) => `<button class="btn" data-act="drpick" data-i="${i}">${esc(w)}</button>`).join("")}</div></div>`
-        : `<div class="drover">${vs}<span class="mut small">${esc(dp.name || "?")} choisit le mot…${g.mine ? "" : " Prépare-toi à deviner et à voter !"}</span></div>`;
+        ? `<div class="drover">${vs}<p class="mut">Choisis le mot que vous allez dessiner tous les deux :</p><div class="row" style="justify-content:center">${g.choices.map((w, i) => `<button class="btn" data-act="drpick" data-i="${i}">${esc(w)}</button>`).join("")}</div><span class="mut small">${sub}</span></div>`
+        : `<div class="drover">${vs}<span class="mut small">Choix du mot en cours… ${sub}</span></div>`;
     }
     if (g.phase === "choose") return g.mine
       ? `<div class="drover"><h3>Choisis le mot à dessiner</h3><div class="row" style="justify-content:center">${g.choices.map((w, i) => `<button class="btn" data-act="drpick" data-i="${i}">${esc(w)}</button>`).join("")}</div><span class="mut small">Sinon un mot est choisi au hasard à la fin du chrono.</span></div>`
@@ -178,17 +181,19 @@ window.CroquisUI = ctx => {
   function duelMid(g, s) {
     const P = id => g.players.find(p => p.pid === id) || {}, r = g.result, showRes = r && g.phase === "reveal";
     const col = i => {
-      const p = P(g.drawers[i]), me = g.side === i, hid = g.mine && !me && g.phase === "draw";
-      const head = `<div class="drdn ${showRes && r.win === i ? "win" : ""}">${av(p.av, 30)}<b>${esc(p.name || "?")}${me ? " <small>(toi)</small>" : ""}</b>${showRes ? `<span class="tag">${r.v[i]} vote${r.v[i] > 1 ? "s" : ""}</span>${p.gained ? `<span class="tag g">+${p.gained}</span>` : ""}${r.win === i ? '<span class="crown" title="Gagne le duel">👑</span>' : ""}` : ""}</div>`;
+      // Tant que le duel n'est pas fini, le dessin d'un joueur mystère s'appelle « Dessin A » ou « Dessin B ».
+      const known = !!g.drawers[i], p = known ? P(g.drawers[i]) : {}, me = g.side === i, hid = g.mine && !me && g.phase === "draw";
+      const head = `<div class="drdn ${showRes && r.win === i ? "win" : ""}">${known ? av(p.av, 30) : mystery(30)}<b>${known ? esc(p.name || "?") : "Dessin " + "AB"[i]}${me ? " <small>(toi)</small>" : ""}</b>${showRes ? `<span class="tag">${r.v[i]} vote${r.v[i] > 1 ? "s" : ""}</span>${p.gained ? `<span class="tag g">+${p.gained}</span>` : ""}${r.win === i ? '<span class="crown" title="Gagne le duel">👑</span>' : ""}` : ""}</div>`;
       let foot = "";
       if (g.phase === "draw" && !g.mine && g.found) foot = g.voted == null
         ? `<button class="btn drvote" data-act="drvote" data-s="${i}">C'est lui qui m'a fait deviner</button>`
         : g.voted === i ? `<span class="drvoted">Ton vote ✓</span>` : `<span class="drvoted off">&nbsp;</span>`;
-      return `<div class="drcol ${g.voted === i ? "voted" : ""}">${head}<div class="drcanvas ${me && g.phase === "draw" ? "can t-" + tool : ""}"><canvas id="${i ? "drcv2" : "drcv"}" width="${W}" height="${H}"></canvas>${hid ? `<div class="drover hid">${av(p.av, 56)}<h3>Dessin caché</h3><span class="mut small">Tu verras le dessin de ${esc(p.name || "?")} à la fin du duel.</span></div>` : ""}</div>${foot}</div>`;
+      return `<div class="drcol ${g.voted === i ? "voted" : ""}">${head}<div class="drcanvas ${me && g.phase === "draw" ? "can t-" + tool : ""}"><canvas id="${i ? "drcv2" : "drcv"}" width="${W}" height="${H}"></canvas>${hid ? `<div class="drover hid">${mystery(56)}<h3>Dessin caché</h3><span class="mut small">Tu verras le dessin et le nom de ton adversaire à la fin du duel.</span></div>` : ""}</div>${foot}</div>`;
     };
     const ov = g.phase === "choose" || g.phase === "end" ? `<div class="drduelov">${overlay(g, s)}</div>` : "";
     return `<div class="drduel">${col(0)}${col(1)}${ov}</div>`;
   }
+  const mystery = n => `<span class="drq" style="width:${n}px;height:${n}px;font-size:${Math.round(n * .55)}px" aria-label="Joueur mystère">?</span>`;
   function duelHelp(g) {
     if (g.phase === "draw") {
       if (g.mine) return "";

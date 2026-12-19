@@ -240,7 +240,8 @@ io.on("connection", socket => {
   });
   socket.on("dr:vote", (side, ack) => {
     if (!room || !me || room.kind !== "dr" || !room.dr) return;
-    const err = croquis.vote(room, me.pid, +side);
+    const v = side && typeof side === "object" ? side : { s: side };
+    const err = croquis.vote(room, me.pid, +v.s, v.k === "beau" ? "beau" : "guess");
     if (typeof ack === "function") ack({ error: err });
     if (!err) broadcast(room);
   });

@@ -319,7 +319,17 @@ function lobbyTop(s, gameName) {
   // .lobr reste ouverte : les options du jeu puis « Lancer la partie » (dans .lobgo, via lobbyGo) ajoutés après lobbyTop s'y rangent.
 }
 // Bas du salon : bouton « Lancer » (ou l'attente des invités), collé en bas du panneau sur PC.
-function lobbyGo(html) { return `<div class="lobgo">${html}</div>`; }
+// Ferme .lobr et .lobmid (ouvertes par lobbyTop) : « Lancer » sort de la zone qui défile et ne recouvre plus rien.
+function lobbyGo(html) { return `</div></div><div class="lobgo">${html}</div>`; }
+// Pendant le défilement du salon, la barre du bas devient plus transparente.
+let lobScrollT = 0;
+document.addEventListener("scroll", e => {
+  if (!e.target.classList || !e.target.classList.contains("lobmid")) return;
+  const bar = e.target.parentElement && e.target.parentElement.querySelector(":scope > .lobgo");
+  if (!bar) return;
+  bar.classList.add("scrolling"); clearTimeout(lobScrollT);
+  lobScrollT = setTimeout(() => bar.classList.remove("scrolling"), 700);
+}, true);
 // Le salon garde ses joueurs et son code : l'hôte choisit ici le jeu, puis un autre après la partie.
 const LOBBY_GAMES = [["imp", "Imposteur", "3 à 10", 10], ["wk", "King", "2 à 8", 8], ["bk", "Bloks", "2 ou 4", 4], ["uno", "Uno", "2 à 10", 10], ["dr", "Croquis", "2 à 12", 12], ["mn", "Méninges", "1 à 12", 12], ["mc", "Mot Caché", "1 à 12", 12]];
 const LOBBY_KINDS = ["wk", "bk", "uno", "dr", "mn", "mc"];

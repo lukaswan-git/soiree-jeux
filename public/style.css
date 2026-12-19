@@ -1485,8 +1485,11 @@ body.ingame .orb{animation-play-state:paused}
   .lobl>p.mut{margin:4px 0 6px;font-size:14.5px}
   .lobl>.pls{grid-template-columns:repeat(auto-fill,minmax(112px,1fr))}
   .lobl+.opts,.lobmid>.lobl~.opts:first-of-type{margin-top:6px}
-  .lobgo{position:sticky;bottom:0;z-index:2;display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:6px -30px 0;padding:14px 30px 20px;background:rgba(255,255,255,.62);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:0 -10px 24px rgba(var(--shadow-rgb),.08);border-top:1px solid var(--glass-border)}
-  :root[data-theme="lagon"] .lobgo{background:rgba(20,40,90,.6)}
+  .lobgo{position:relative;flex:none;z-index:2;display:flex;align-items:center;gap:14px;flex-wrap:wrap;margin:0 -30px;padding:14px 30px 20px;background:rgba(255,255,255,.4);transition:background .35s var(--ease);backdrop-filter:blur(18px) saturate(140%);-webkit-backdrop-filter:blur(18px) saturate(140%);box-shadow:0 -10px 24px rgba(var(--shadow-rgb),.08);border-top:1px solid var(--glass-border)}
+  :root[data-theme="lagon"] .lobgo{background:rgba(20,40,90,.45)}
+  .lobgo.scrolling{background:rgba(255,255,255,.22)}
+  :root[data-theme="lagon"] .lobgo.scrolling{background:rgba(20,40,90,.25)}
+  .lobmid{padding-bottom:14px!important}
   .lobgo>p{margin:0}
   .lobgo>.note{flex:1}
   .scr:has(.lobv) .lobhead>.row:first-child{margin-top:0}

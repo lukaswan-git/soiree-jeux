@@ -11,7 +11,7 @@ const MOTS = require("../motcache-mots");
 const DICO = new Set(fs.readFileSync(path.join(__dirname, "..", "motcache-dico.txt"), "utf8").split("\n").map(s => s.trim()).filter(Boolean));
 for (const k in MOTS) for (const w of MOTS[k]) DICO.add(w.toUpperCase());
 
-const LINES = 6, TYPE_MS = 10000, INTRO_MS = 2600, FAULT_MS = 2600, WON_MS = 5500, LOST_MS = 5500, LETTER_MS = 260;
+const LINES = 6, TYPE_MS = 20000, INTRO_MS = 2600, FAULT_MS = 2600, WON_MS = 5500, LOST_MS = 5500, LETTER_MS = 260;
 const COUNTS = [5, 10, 15];
 const MIN_TEAMS_PLAYERS = 4;
 

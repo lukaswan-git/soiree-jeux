@@ -4,6 +4,8 @@
 // Un mot valide mais faux n'est pas une faute : on continue sur la ligne suivante.
 // Faute (mot inconnu, mauvaise longueur, mauvaise première lettre, temps écoulé) : la main passe à la suivante,
 // qui reçoit une lettre bonus. 6 lignes au plus par mot. Trouvé à la 1re ligne = 60 points, puis 10 de moins par ligne.
+// Chacun pour soi : tout le monde joue en même temps sur sa propre grille (même mot), le premier qui trouve marque.
+// Là, une faute coûte seulement la ligne, sans lettre bonus. Le temps pour taper une ligne est réglé dans le salon.
 const fs = require("fs");
 const path = require("path");
 const MOTS = require("../motcache-mots");
@@ -11,8 +13,8 @@ const MOTS = require("../motcache-mots");
 const DICO = new Set(fs.readFileSync(path.join(__dirname, "..", "motcache-dico.txt"), "utf8").split("\n").map(s => s.trim()).filter(Boolean));
 for (const k in MOTS) for (const w of MOTS[k]) DICO.add(w.toUpperCase());
 
-const LINES = 6, TYPE_MS = 20000, INTRO_MS = 2600, FAULT_MS = 2600, WON_MS = 5500, LOST_MS = 5500, LETTER_MS = 260;
-const COUNTS = [5, 10, 15];
+const LINES = 6, INTRO_MS = 2600, FAULT_MS = 2600, WON_MS = 5500, LOST_MS = 5500, LETTER_MS = 260;
+const COUNTS = [5, 10, 15], TIMES = [10, 20, 30, 45, 60];
 const MIN_TEAMS_PLAYERS = 4;
 
 const up = s => String(s ?? "").normalize("NFD").replace(/[̀-ͯ]/g, "").replace(/œ/gi, "oe").replace(/æ/gi, "ae").toUpperCase().replace(/[^A-Z]/g, "");
@@ -23,9 +25,10 @@ const isOn = (room, id) => !!(room.players.find(p => p.pid === id) || {}).on;
 
 // ---------- Salon : mode, nombre de mots, teams ----------
 function defaults(room) {
-  room.mcOpt = room.mcOpt || { mode: "solo", count: 10 };
+  room.mcOpt = room.mcOpt || { mode: "solo", count: 10, time: 20 };
   if (!["solo", "teams"].includes(room.mcOpt.mode)) room.mcOpt.mode = "solo";
   if (!COUNTS.includes(room.mcOpt.count)) room.mcOpt.count = 10;
+  if (!TIMES.includes(room.mcOpt.time)) room.mcOpt.time = 20;
   room.mcTeam = room.mcTeam || {};
   return room.mcOpt;
 }
@@ -33,6 +36,7 @@ function setOpt(room, d) {
   const o = defaults(room);
   if (["solo", "teams"].includes(d.mode)) o.mode = d.mode;
   if (COUNTS.includes(+d.count)) o.count = +d.count;
+  if (TIMES.includes(+d.time)) o.time = +d.time;
 }
 // Une team de 2 pour chaque paire de joueurs du salon (4 joueurs = 2 teams, 6 = 3…), au moins 2 teams.
 const teamCount = n => Math.max(2, Math.ceil(n / 2));
@@ -87,7 +91,7 @@ function newGame(room) {
     const T = teamCount(on.length);
     units = Array.from({ length: T }, (_, t) => ({ id: "t" + t, team: t, members: shuffle(on.filter(p => room.mcTeam[p.pid] === t).map(p => p.pid)), k: 0 }));
   } else units = shuffle(on.map(p => ({ id: p.pid, members: [p.pid], k: 0 })));
-  room.mc = { id: Date.now().toString(36), mode: o.mode, units, sc: Object.fromEntries(units.map(u => [u.id, 0])), words: drawWords(room, o.count), w: -1, start0: Math.floor(Math.random() * units.length) };
+  room.mc = { id: Date.now().toString(36), mode: o.mode, typeMs: o.time * 1000, units, sc: Object.fromEntries(units.map(u => [u.id, 0])), words: drawWords(room, o.count), w: -1, start0: Math.floor(Math.random() * units.length) };
   nextWord(room);
   return null;
 }
@@ -99,7 +103,7 @@ function nextWord(room) {
   D.secret = D.words[D.w];
   D.rows = []; D.known = Array.from(D.secret, (c, i) => i === 0);
   D.hand = (D.start0 + D.w) % D.units.length;   // la main de départ tourne à chaque mot
-  D.won = null; D.bonus = null; D.fault = null; D.draft = ""; D.player = null;
+  D.won = null; D.bonus = null; D.fault = null; D.draft = ""; D.player = null; D.race = null; D.winner = null;
   D.phase = "intro"; D.deadline = Date.now() + INTRO_MS;
 }
 
@@ -109,7 +113,56 @@ function startTurn(room) {
   let p = u.members[u.k % n];
   if (!isOn(room, p)) { const alt = u.members.find(x => isOn(room, x)); if (alt) p = alt; }
   D.player = p; D.draft = ""; D.bonus = null; D.fault = null;
-  D.phase = "type"; D.turn = (D.turn || 0) + 1; D.deadline = Date.now() + TYPE_MS;
+  D.phase = "type"; D.turn = (D.turn || 0) + 1; D.deadline = Date.now() + D.typeMs;
+}
+
+// ---------- Chacun pour soi : tout le monde en même temps ----------
+const racer = () => ({ rows: [], known: null, draft: "", deadline: 0 });
+function startRace(room) {
+  const D = room.mc, now = Date.now();
+  D.race = D.race || {};
+  for (const u of D.units) {
+    const R = D.race[u.id] = D.race[u.id] || racer();
+    R.known = R.known || Array.from(D.secret, (c, i) => i === 0);
+    R.deadline = now + D.typeMs;
+  }
+  D.phase = "type"; D.player = null; D.turn = (D.turn || 0) + 1;
+  raceDeadline(room);
+}
+const raceActive = (room, id) => { const R = room.mc.race[id]; return R && R.rows.length < LINES && isOn(room, id); };
+// La minuterie de la partie se réveille à l'échéance la plus proche ; plus personne ne joue = mot perdu.
+function raceDeadline(room) {
+  const D = room.mc;
+  const act = D.units.filter(u => raceActive(room, u.id));
+  if (!act.length) { D.phase = "lost"; D.deadline = Date.now() + LOST_MS; return; }
+  D.deadline = Math.min(...act.map(u => D.race[u.id].deadline));
+}
+function raceRow(room, pid, row) {
+  const D = room.mc, R = D.race[pid];
+  R.rows.push(row); R.draft = ""; R.deadline = Date.now() + D.typeMs;
+}
+function raceGuess(room, pid, text) {
+  const D = room.mc, R = D.race[pid];
+  if (!R || R.rows.length >= LINES) return "Tu n'as plus d'essai pour ce mot.";
+  const t = up(text).slice(0, 12), L = D.secret.length;
+  const bad = t.length !== L ? `Il faut un mot de ${L} lettres` : t[0] !== D.secret[0] ? `Le mot doit commencer par ${D.secret[0]}` : !DICO.has(t) ? "Mot inconnu du dictionnaire" : null;
+  if (bad) { raceRow(room, pid, { w: t.slice(0, L), fault: bad, by: pid }); raceDeadline(room); return null; }
+  const res = score(t, D.secret);
+  raceRow(room, pid, { w: t, res, by: pid });
+  res.forEach((r, i) => { if (r === 2) R.known[i] = true; });
+  if (t === D.secret) {
+    // Premier arrivé : on laisse sa ligne se dévoiler, puis le mot est à lui.
+    D.winner = pid; D.after = "won";
+    D.phase = "reveal"; D.deadline = Date.now() + L * LETTER_MS + 700;
+    return null;
+  }
+  raceDeadline(room);
+  return null;
+}
+function raceTimeout(room) {
+  const D = room.mc, now = Date.now();
+  for (const u of D.units) if (raceActive(room, u.id) && D.race[u.id].deadline <= now + 50) raceRow(room, u.id, { w: D.race[u.id].draft, fault: "Temps écoulé", by: u.id });
+  raceDeadline(room);
 }
 
 // Résultat d'une ligne : 2 = bien placée, 1 = présente ailleurs, 0 = absente (les doublons sont comptés juste).
@@ -126,6 +179,7 @@ function score(guess, secret) {
 function guess(room, pid, text) {
   const D = room.mc;
   if (!D || D.phase !== "type") return "Ce n'est pas le moment de proposer.";
+  if (D.race) return raceGuess(room, pid, text);
   if (pid !== D.player) return "Ce n'est pas à toi de proposer.";
   const t = up(text).slice(0, 12), L = D.secret.length;
   if (t.length !== L) return fault(room, `Il faut un mot de ${L} lettres`, t);
@@ -162,13 +216,16 @@ function fault(room, why, t) {
 function timeout(room) {
   const D = room.mc;
   if (!D) return;
+  if (D.phase === "intro" && D.mode === "solo") return startRace(room);
   if (D.phase === "intro" || D.phase === "fault") return startTurn(room);
+  if (D.phase === "type" && D.race) return raceTimeout(room);
   if (D.phase === "type") return fault(room, "Temps écoulé", D.draft);
   if (D.phase === "reveal") {
     if (D.after === "won") {
-      const pts = Math.max(10, 60 - 10 * (D.rows.length - 1)), u = D.units[D.hand];
+      const rows = D.race ? D.race[D.winner].rows : D.rows, ui = D.race ? D.units.findIndex(u => u.id === D.winner) : D.hand;
+      const pts = Math.max(10, 60 - 10 * (rows.length - 1)), u = D.units[ui];
       D.sc[u.id] = (D.sc[u.id] || 0) + pts;
-      D.won = { u: D.hand, pts, by: D.rows[D.rows.length - 1].by, line: D.rows.length };
+      D.won = { u: ui, pts, by: rows[rows.length - 1].by, line: rows.length };
       D.phase = "won"; D.deadline = Date.now() + WON_MS; D.player = null;
       return;
     }
@@ -183,11 +240,16 @@ function check(room) {
   const D = room.mc;
   if (!D || D.mode !== "solo" || D.phase === "end") return;
   for (const p of room.players) if (p.on && !D.units.some(u => u.members.includes(p.pid))) { D.units.push({ id: p.pid, members: [p.pid], k: 0 }); D.sc[p.pid] = 0; }
+  if (D.race && D.phase === "type") {
+    for (const u of D.units) if (!D.race[u.id]) D.race[u.id] = Object.assign(racer(), { known: Array.from(D.secret, (c, i) => i === 0), deadline: Date.now() + D.typeMs });
+    raceDeadline(room);   // un joueur parti ne bloque pas la fin du mot
+  }
 }
 
 // Lettres tapées en direct par le joueur qui a la main (relayées aux autres sans renvoyer tout l'état).
 function draft(room, pid, t) {
   const D = room.mc;
+  if (D && D.race && D.phase === "type" && D.race[pid]) { D.race[pid].draft = up(t).slice(0, D.secret.length); return null; }   // brouillon gardé pour soi
   if (!D || D.phase !== "type" || pid !== D.player) return null;
   D.draft = up(t).slice(0, D.secret.length);
   return { turn: D.turn, t: D.draft };
@@ -203,7 +265,7 @@ function view(room, pid) {
   if (!D) {
     const on = online(room), T = cleanTeams(room);
     return {
-      phase: "lobby", opt: o, counts: COUNTS, n: on.length,
+      phase: "lobby", opt: o, counts: COUNTS, times: TIMES, n: on.length,
       teams: Array.from({ length: T }, (_, t) => on.filter(p => room.mcTeam[p.pid] === t).map(p => pv(p.pid))),
       problem: o.mode === "teams" ? teamsProblem(room) : null
     };
@@ -217,12 +279,29 @@ function view(room, pid) {
     bonus: D.phase === "fault" ? D.bonus : null, fault: D.fault, won: D.won,
     secret: shown && D.secret ? D.secret : null,
     left: D.deadline ? Math.max(0, D.deadline - Date.now()) : 0,
-    total: { type: TYPE_MS, intro: INTRO_MS, fault: FAULT_MS, won: WON_MS, lost: LOST_MS, reveal: D.secret ? D.secret.length * LETTER_MS + 700 : 0 }[D.phase] || 0,
+    total: { type: D.typeMs, intro: INTRO_MS, fault: FAULT_MS, won: WON_MS, lost: LOST_MS, reveal: D.secret ? D.secret.length * LETTER_MS + 700 : 0 }[D.phase] || 0,
     units: D.units.map(u => ({ id: u.id, team: u.team, members: u.members.map(pv), score: D.sc[u.id] || 0 })),
     myUnit: D.units.findIndex(u => u.members.includes(pid))
   };
+  if (D.race) raceView(room, pid, out);
   if (process.env.MC_TEST && D.secret) out.test = D.secret;
   return out;
+}
+
+// Chacun pour soi : je vois ma grille ; des autres, seulement les couleurs de leurs lignes (pas les lettres).
+// Quand quelqu'un trouve, tout le monde voit sa grille.
+function raceView(room, pid, out) {
+  const D = room.mc, me = D.race[pid], shownId = (D.phase === "reveal" || D.phase === "won") && D.winner ? D.winner : pid, R = D.race[shownId] || me;
+  out.race = true;
+  out.myUnit = D.units.findIndex(u => u.id === pid);
+  out.hand = D.units.findIndex(u => u.id === shownId);
+  out.player = null; out.draft = "";
+  out.rows = R ? R.rows : [];
+  if (R && R.known) out.known = R.known.map((k, i) => k ? D.secret[i] : null);
+  out.active = D.phase === "type" && !!me && me.rows.length < LINES;
+  out.turn = D.w + ":" + (me ? me.rows.length : 0);
+  if (D.phase === "type") out.left = out.active ? Math.max(0, me.deadline - Date.now()) : 0;
+  out.progress = D.units.map(u => { const X = D.race[u.id]; return X ? X.rows.map(r => r.fault ? "x" : r.res.join("")) : []; });
 }
 
 module.exports = { newGame, timeout, check, guess, draft, view, setOpt, joinTeam, defaults, inGame, score, MAX_PLAYERS: 12 };

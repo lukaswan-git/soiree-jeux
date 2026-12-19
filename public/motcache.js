@@ -7,7 +7,7 @@ window.MotCacheUI = ctx => {
   const KEYS = ["AZERTYUIOP", "QSDFGHJKLM", "<WXCVBN>"];
 
   // Ce que je tape quand c'est à moi (première lettre comprise), envoyé aux autres en direct.
-  let buf = "", bufTurn = -1, typedOnce = false, note = "", noteT = 0, actx = null, seenRows = -1, seenKey = "", lastPhase = "";
+  let rvUntil = 0, buf = "", bufTurn = -1, typedOnce = false, note = "", noteT = 0, actx = null, seenRows = -1, seenKey = "", lastPhase = "";
 
   // ---------- Sons (coupés si le son du site est coupé) ----------
   function audio() {
@@ -30,7 +30,8 @@ window.MotCacheUI = ctx => {
   const unitName = (g, i) => { const u = g.units[i]; return !u ? "?" : u.team != null ? "Team " + (u.team + 1) : u.members[0].name; };
   const unitColor = (g, i) => { const u = g.units[i]; return COLORS[(u && u.team != null ? u.team : i) % COLORS.length]; };
   const nameOf = (g, pid) => { for (const u of g.units) for (const m of u.members) if (m.pid === pid) return m.name; return "?"; };
-  const mine = (g, s) => g.phase === "type" && g.player === s.me;
+  // Chacun pour soi : tout le monde tape en même temps (g.race), sinon seul celui qui a la main.
+  const mine = (g, s) => g.phase === "type" && (g.race ? !!g.active : g.player === s.me);
 
   // État de chaque lettre sur le clavier : la meilleure info connue (2 bien placée, 1 mal placée, 0 absente).
   function keyStates(g) {
@@ -54,7 +55,7 @@ window.MotCacheUI = ctx => {
   function board(g, s) {
     const rows = [], n = g.rows.length, last = n - 1;
     g.rows.forEach((r, ri) => {
-      const anim = ri === last && g.phase === "reveal";
+      const anim = ri === last && (g.phase === "reveal" || (g.race && Date.now() < rvUntil));
       if (r.fault) {
         rows.push(`<div class="mcrow fault" title="${esc(r.fault)}">${Array.from({ length: g.len }, (_, i) => `<i class="c"><b>${esc(r.w[i] || "")}</b></i>`).join("")}<span class="mcx">${esc(r.fault)}</span></div>`);
       } else {
@@ -63,7 +64,7 @@ window.MotCacheUI = ctx => {
     });
     const solved = n && !g.rows[last].fault && g.rows[last].res.every(x => x === 2);
     if (n < g.lines && !solved) {
-      if (g.phase === "type") rows.push(`<div class="mcrow live" style="--uc:${unitColor(g, g.hand)}">${liveRow(g, s)}</div>`);
+      if (g.phase === "type" && (!g.race || g.active)) rows.push(`<div class="mcrow live" style="--uc:${unitColor(g, g.hand)}">${liveRow(g, s)}</div>`);
       else if (g.phase === "intro" || g.phase === "fault") rows.push(`<div class="mcrow wait">${hintRow(g)}</div>`);
     }
     while (rows.length < g.lines) rows.push(`<div class="mcrow empty">${"<i class=\"c\"></i>".repeat(g.len)}</div>`);
@@ -89,6 +90,12 @@ window.MotCacheUI = ctx => {
   function message(g, s) {
     const who = unitName(g, g.hand), solo = g.mode === "solo";
     if (g.phase === "intro") return `<div class="mcmsg"><b>Mot ${g.w + 1} / ${g.n}</b> · ${g.len} lettres, commence par <b class="mcl">${esc(g.first)}</b> · ${g.myUnit === g.hand ? (solo ? "Tu commences !" : "Ta team commence !") : esc(who) + " commence"}</div>`;
+    if (g.race && g.phase === "intro") return `<div class="mcmsg"><b>Mot ${g.w + 1} / ${g.n}</b> · ${g.len} lettres, commence par <b class="mcl">${esc(g.first)}</b> · Tout le monde joue en même temps, le premier qui trouve marque !</div>`;
+    if (g.race && g.phase === "type") {
+      if (mine(g, s)) return `<div class="mcmsg me"><b>À toi !</b> Tape ton mot de ${g.len} lettres, puis Entrée. Le premier qui trouve marque.${note ? ` <span class="mcnote">${esc(note)}</span>` : ""}</div>`;
+      return `<div class="mcmsg">Tu n'as plus d'essai pour ce mot. Les autres cherchent encore…</div>`;
+    }
+    if (g.race && g.phase === "reveal") return `<div class="mcmsg">${g.myUnit === g.hand ? "Ta proposition…" : `<b>${esc(unitName(g, g.hand))}</b> a peut-être trouvé…`}</div>`;
     if (g.phase === "type") {
       if (mine(g, s)) return `<div class="mcmsg me"><b>À toi !</b> Tape ton mot de ${g.len} lettres au clavier, puis Entrée.${note ? ` <span class="mcnote">${esc(note)}</span>` : ""}</div>`;
       return `<div class="mcmsg"><b>${esc(nameOf(g, g.player))}</b>${solo ? "" : ` (${esc(who)})`} propose un mot…</div>`;
@@ -103,12 +110,18 @@ window.MotCacheUI = ctx => {
     const st = keyStates(g), on = mine(g, s);
     return `<div class="mckeys ${on ? "on" : ""}">${KEYS.map(r => `<div>${Array.from(r, c => c === "<" ? `<button class="k wide" data-act="mckey" data-k="back" ${on ? "" : "disabled"} aria-label="Effacer">⌫</button>` : c === ">" ? `<button class="k wide go" data-act="mckey" data-k="enter" ${on ? "" : "disabled"}>Entrée</button>` : `<button class="k ${st[c] != null ? "s" + st[c] : ""}" data-act="mckey" data-k="${c}" ${on ? "" : "disabled"}>${c}</button>`).join("")}</div>`).join("")}</div>`;
   }
+  // Chacun pour soi : les lignes des autres en miniature, juste les couleurs.
+  function mini(g, i) {
+    const p = g.progress && g.progress[i];
+    if (!p || g.phase === "end") return "";
+    return `<span class="mcmini" style="--n:${g.len}">${Array.from({ length: g.lines }, (_, k) => p[k] === "x" ? `<i class="x"></i>` : p[k] ? `<i>${Array.from(p[k], c => `<b class="p${c}"></b>`).join("")}</i>` : `<i class="e"></i>`).join("")}</span>`;
+  }
   function side(g, s) {
-    return `<div class="mcside">${g.units.map((u, i) => `<div class="mcunit ${g.hand === i && g.phase !== "end" ? "hand" : ""} ${i === g.myUnit ? "me" : ""}" style="--uc:${unitColor(g, i)}">
+    return `<div class="mcside">${g.units.map((u, i) => `<div class="mcunit ${!g.race && g.hand === i && g.phase !== "end" ? "hand" : ""} ${i === g.myUnit ? "me" : ""}" style="--uc:${unitColor(g, i)}">
         <span class="avs">${u.members.map(m => av(m.av, 40)).join("")}</span>
-        <span class="who"><b>${esc(unitName(g, i))}</b>${u.team != null ? `<span>${u.members.map(m => esc(m.name)).join(" & ")}</span>` : ""}</span>
+        <span class="who"><b>${esc(unitName(g, i))}</b>${u.team != null ? `<span>${u.members.map(m => esc(m.name)).join(" & ")}</span>` : ""}${g.race ? mini(g, i) : ""}</span>
         <span class="pts">${u.score}</span></div>`).join("")}
-      <p class="mut small mcsidehelp">Case pleine : lettre bien placée. Rond : lettre présente mais mal placée. Une faute fait passer la main.</p></div>`;
+      <p class="mut small mcsidehelp">Case pleine : lettre bien placée. Rond : lettre présente mais mal placée. ${g.mode === "solo" ? "Chacun sa grille, le premier qui trouve marque." : "Une faute fait passer la main."}</p></div>`;
   }
   function wordDots(g) {
     return `<div class="mcwords">${Array.from({ length: g.n }, (_, i) => `<i class="${i < g.w || g.phase === "end" ? "done" : i === g.w ? "cur" : ""}">${i + 1}</i>`).join("")}</div>`;
@@ -135,7 +148,9 @@ window.MotCacheUI = ctx => {
     }
     return ctx.lobbyTop(s, "Wajin Mot Caché") + `<div class="opts">
       <div class="drlopt"><b>Mode de jeu</b><div class="thchips">${chip("mcmode", "solo", o.mode, "Chacun pour soi")}${chip("mcmode", "teams", o.mode, "Teams de 2")}</div>
-        <span class="small mut">${o.mode === "teams" ? "Les deux coéquipiers proposent chacun leur tour. À la moindre faute, la main passe à la team suivante." : "Chacun son tour. À la moindre faute, la main passe au joueur suivant."}</span></div>
+        <span class="small mut">${o.mode === "teams" ? "Les deux coéquipiers proposent chacun leur tour. À la moindre faute, la main passe à la team suivante." : "Tout le monde joue en même temps, chacun sur sa grille. Le premier qui trouve le mot gagne les points."}</span></div>
+      <div class="drlopt"><b>Temps pour jouer</b><div class="thchips">${g.times.map(t => chip("mctime", t, o.time, t + " s")).join("")}</div>
+        <span class="small mut">Le temps pour taper chaque ligne. Temps écoulé : la ligne est perdue.</span></div>
       <div class="drlopt"><b>Nombre de mots</b><div class="thchips">${g.counts.map(c => chip("mccount", c, o.count, c + " mots")).join("")}</div>
         <span class="small mut">Des mots de 6, 7 ou 8 lettres, tirés au hasard. Trouvé à la 1re ligne : 60 points, puis 10 de moins par ligne.</span></div>
       ${teams}</div>` +
@@ -150,7 +165,7 @@ window.MotCacheUI = ctx => {
     const mid = g.phase === "end" ? end(g, s)
       : `<div class="mcstage">${crew(g, s)}<div class="mcdesk" style="--uc:${unitColor(g, g.phase === "won" && g.won ? g.won.u : g.hand)}">${plates(g, s)}${board(g, s)}${plaques(g)}</div></div>${message(g, s)}${keyboard(g, s)}`;
     return `<div class="mcgame ${g.phase}"><div class="mntop"><div class="row"><span class="wkt-title">WAJIN MOT CACHÉ</span><span class="badge">${g.phase === "end" ? "Partie terminée" : `Mot ${g.w + 1} / ${g.n}`}</span><span class="badge">${g.mode === "teams" ? "Teams de 2" : "Chacun pour soi"}</span></div>${wordDots(g)}
-      <div class="row" style="justify-content:flex-end"><span class="badge">Partie ${esc(s.code)}</span><button class="drtb drfull" data-act="mcfull" title="${full ? "Quitter le plein écran" : "Plein écran"}" aria-label="Plein écran"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${full ? '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>' : '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'}</svg></button>${g.phase === "type" ? ctx.timerHTML() : ""}</div></div>
+      <div class="row" style="justify-content:flex-end"><span class="badge">Partie ${esc(s.code)}</span><button class="drtb drfull" data-act="mcfull" title="${full ? "Quitter le plein écran" : "Plein écran"}" aria-label="Plein écran"><svg width="20" height="20" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">${full ? '<path d="M9 4v5H4M20 9h-5V4M15 20v-5h5M4 15h5v5"/>' : '<path d="M4 9V4h5M15 4h5v5M20 15v5h-5M9 20H4v-5"/>'}</svg></button>${mine(g, s) ? ctx.timerHTML() : ""}</div></div>
       <div class="mcgrid">${side(g, s)}<div class="mcmid">${mid}</div></div></div>`;
   }
 
@@ -185,6 +200,7 @@ window.MotCacheUI = ctx => {
     if (!act || !/^mc./.test(act) || act === "mccreate") return false;
     if (act === "mcfull") { try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) {} return true; }
     if (act === "mcmode") { ctx.send("mc:opt", { mode: b.dataset.v }); return true; }
+    if (act === "mctime") { ctx.send("mc:opt", { time: +b.dataset.v }); return true; }
     if (act === "mccount") { ctx.send("mc:opt", { count: +b.dataset.v }); return true; }
     if (act === "mcteam") { ctx.send("mc:team", +b.dataset.t); return true; }
     if (act === "mckey") { type(b.dataset.k); return true; }
@@ -196,12 +212,16 @@ window.MotCacheUI = ctx => {
     const g = s.game;
     if (!g || g.phase === "lobby") { seenRows = -1; seenKey = ""; return; }
     // Nouveau tour pour moi : on repart de la première lettre.
-    if (g.phase === "type" && g.player === s.me && g.turn !== bufTurn) { bufTurn = g.turn; buf = g.first; typedOnce = false; note = ""; }
+    if (mine(g, s) && g.turn !== bufTurn) { bufTurn = g.turn; buf = g.first; typedOnce = false; note = ""; }
     const key = g.id + ":" + g.w;
     if (key !== seenKey) { seenKey = key; seenRows = g.rows.length; }
     if (g.rows.length > seenRows) {
       const r = g.rows[g.rows.length - 1];
       if (r.fault) faultSound(); else revealSound(r.res, g.letterMs);
+      if (g.race && g.phase === "type") {
+        if (r.fault) { note = r.fault; clearTimeout(noteT); noteT = setTimeout(() => { note = ""; ctx.paint(); }, 2200); }
+        else { rvUntil = Date.now() + g.len * g.letterMs + 600; setTimeout(() => ctx.paint(), g.len * g.letterMs + 650); }
+      }
       seenRows = g.rows.length;
     }
     if (g.phase === "won" && lastPhase !== "won") winSound();

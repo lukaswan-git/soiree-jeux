@@ -1534,6 +1534,9 @@ body.ingame .orb{animation-play-state:paused}
 .mcunit.hand{background:rgba(255,255,255,.55);transform:translateX(4px);box-shadow:0 8px 20px rgba(var(--shadow-rgb),.14)}
 .mcunit.me .who b::after{content:" · toi";font-weight:600;color:var(--soft)}
 .mcunit.me.team .who b::after{content:""}
+.mcmini{display:grid;gap:2px;margin-top:4px;width:max-content}.mcmini i{display:grid;grid-template-columns:repeat(var(--n),7px);gap:2px;height:7px}
+.mcmini i b{border-radius:2px;background:var(--mccell)}.mcmini i b.p2{background:var(--mcred)}.mcmini i b.p1{background:var(--mcyel)}
+.mcmini i.e{width:calc(var(--n) * 9px - 2px);border-radius:2px;background:rgba(0,0,0,.07)}.mcmini i.x{width:calc(var(--n) * 9px - 2px);border-radius:2px;background:repeating-linear-gradient(135deg,rgba(0,0,0,.25) 0 3px,transparent 3px 6px)}
 .mcsidehelp{margin:6px 4px 0}
 .mcmid{display:flex;flex-direction:column;align-items:center;justify-content:center;gap:12px;min-height:0}
 .mcstage{--cs:clamp(34px,calc((100dvh - 480px) / 6),78px);display:flex;flex-direction:column;align-items:center}

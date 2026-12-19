@@ -1179,6 +1179,8 @@ body.ingame .orb{animation-play-state:paused}
 .drres{font-size:17px;color:var(--ink);padding:8px 18px;border-radius:999px;background:var(--cream);box-shadow:0 6px 18px rgba(var(--shadow-rgb),.15)}
 :root[data-theme="lagon"] .drres{background:rgba(255,255,255,.2)}
 .drvote{font-size:14px;padding:10px 18px}
+.drvotes{display:flex;gap:8px;justify-content:center;flex-wrap:wrap;min-height:40px;align-items:center}
+.drvotes .drvote{padding:9px 14px;font-size:13.5px}
 .drvoted{font-weight:800;color:var(--ok);min-height:40px;display:grid;place-items:center}
 .drover.hid{background:rgba(var(--cream-rgb),.94)}
 .drover.hid h3{font-size:26px}

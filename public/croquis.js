@@ -179,16 +179,20 @@ window.CroquisUI = ctx => {
   }
   // Mode duel : deux toiles côte à côte, le nom des dessinateurs au-dessus, le vote dessous.
   function duelMid(g, s) {
-    const P = id => g.players.find(p => p.pid === id) || {}, r = g.result, showRes = r && g.phase === "reveal";
+    const P = id => g.players.find(p => p.pid === id) || {}, r = g.result, showRes = r && r.guess && g.phase === "reveal";
     const col = i => {
       // Tant que le duel n'est pas fini, le dessin d'un joueur mystère s'appelle « Dessin A » ou « Dessin B ».
       const known = !!g.drawers[i], p = known ? P(g.drawers[i]) : {}, me = g.side === i, hid = g.mine && !me && g.phase === "draw";
-      const head = `<div class="drdn ${showRes && r.win === i ? "win" : ""}">${known ? av(p.av, 30) : mystery(30)}<b>${known ? esc(p.name || "?") : "Dessin " + "AB"[i]}${me ? " <small>(toi)</small>" : ""}</b>${showRes ? `<span class="tag">${r.v[i]} vote${r.v[i] > 1 ? "s" : ""}</span>${p.gained ? `<span class="tag g">+${p.gained}</span>` : ""}${r.win === i ? '<span class="crown" title="Gagne le duel">👑</span>' : ""}` : ""}</div>`;
+      const won = showRes && (r.guess.win === i || r.beau.win === i);
+      const res = showRes ? `<span class="tag" title="M'a fait deviner">🎯 ${r.guess.v[i]}</span><span class="tag" title="Le plus beau">✨ ${r.beau.v[i]}</span>${p.gained ? `<span class="tag g">+${p.gained}</span>` : ""}${won ? '<span class="crown" title="Gagne un vote">👑</span>' : ""}` : "";
+      const head = `<div class="drdn ${won ? "win" : ""}">${known ? av(p.av, 30) : mystery(30)}<b>${known ? esc(p.name || "?") : "Dessin " + "AB"[i]}${me ? " <small>(toi)</small>" : ""}</b>${res}</div>`;
+      // Deux votes après avoir trouvé : « m'a fait deviner » et « le plus beau », chacun sur le dessin de son choix.
       let foot = "";
-      if (g.phase === "draw" && !g.mine && g.found) foot = g.voted == null
-        ? `<button class="btn drvote" data-act="drvote" data-s="${i}">C'est lui qui m'a fait deviner</button>`
-        : g.voted === i ? `<span class="drvoted">Ton vote ✓</span>` : `<span class="drvoted off">&nbsp;</span>`;
-      return `<div class="drcol ${g.voted === i ? "voted" : ""}">${head}<div class="drcanvas ${me && g.phase === "draw" ? "can t-" + tool : ""}"><canvas id="${i ? "drcv2" : "drcv"}" width="${W}" height="${H}"></canvas>${hid ? `<div class="drover hid">${mystery(56)}<h3>Dessin caché</h3><span class="mut small">Tu verras le dessin et le nom de ton adversaire à la fin du duel.</span></div>` : ""}</div>${foot}</div>`;
+      if (g.phase === "draw" && !g.mine && g.found) {
+        const one = (k, cur, txt, done) => cur == null ? `<button class="btn drvote ${k}" data-act="drvote" data-k="${k}" data-s="${i}">${txt}</button>` : cur === i ? `<span class="drvoted">${done} ✓</span>` : "";
+        foot = `<div class="drvotes">${one("guess", g.voted, "🎯 M'a fait deviner", "🎯 M'a fait deviner")}${one("beau", g.votedB, "✨ Le plus beau", "✨ Le plus beau")}</div>`;
+      }
+      return `<div class="drcol ${g.voted === i || g.votedB === i ? "voted" : ""}">${head}<div class="drcanvas ${me && g.phase === "draw" ? "can t-" + tool : ""}"><canvas id="${i ? "drcv2" : "drcv"}" width="${W}" height="${H}"></canvas>${hid ? `<div class="drover hid">${mystery(56)}<h3>Dessin caché</h3><span class="mut small">Tu verras le dessin et le nom de ton adversaire à la fin du duel.</span></div>` : ""}</div>${foot}</div>`;
     };
     const ov = g.phase === "choose" || g.phase === "end" ? `<div class="drduelov">${overlay(g, s)}</div>` : "";
     return `<div class="drduel">${col(0)}${col(1)}${ov}</div>`;
@@ -197,13 +201,17 @@ window.CroquisUI = ctx => {
   function duelHelp(g) {
     if (g.phase === "draw") {
       if (g.mine) return "";
-      if (!g.found) return "Tape ta réponse dans le chat. Dès que tu trouves, vote pour le dessin qui t'a fait deviner.";
-      return g.voted == null ? "Bravo ! Clique sous le dessin qui t'a fait deviner." : `Vote enregistré (${g.nVotes} vote${g.nVotes > 1 ? "s" : ""} pour l'instant). Les résultats arrivent à la fin du duel.`;
+      if (!g.found) return "Tape ta réponse dans le chat. Dès que tu trouves, tu votes : le dessin qui t'a fait deviner, et le plus beau.";
+      if (g.voted == null && g.votedB == null) return "Bravo ! Vote deux fois : le dessin qui t'a fait deviner, et le plus beau.";
+      if (g.voted == null) return "Encore un vote : quel dessin t'a fait deviner ?";
+      if (g.votedB == null) return "Encore un vote : quel est le plus beau dessin ?";
+      return `Votes enregistrés (${g.nVotes} joueur${g.nVotes > 1 ? "s ont" : " a"} voté). Les résultats arrivent à la fin du duel.`;
     }
     if (g.phase === "reveal" && g.result) {
       const r = g.result, P = id => (g.players.find(p => p.pid === id) || {}).name || "?";
-      if (!r.pot) return "Aucun vote : personne ne gagne ce duel.";
-      return r.win >= 0 ? `<b>${esc(P(g.drawers[r.win]))}</b> gagne le duel ${r.v[r.win]} à ${r.v[1 - r.win]} et remporte ${r.pot} points !` : `Égalité ${r.v[0]} partout : les deux dessinateurs se partagent les ${r.pot} points.`;
+      if (!r.guess.pot && !r.beau.pot) return "Aucun vote : personne ne gagne ce duel.";
+      const line = (x, lbl) => !x.pot ? "" : x.win >= 0 ? `${lbl} <b>${esc(P(g.drawers[x.win]))}</b> (${x.v[x.win]} à ${x.v[1 - x.win]}, +${x.pot})` : `${lbl} égalité (+${Math.round(x.pot / 20) * 10} chacun)`;
+      return [line(r.guess, "🎯 A fait deviner :"), line(r.beau, "✨ Le plus beau :")].filter(Boolean).join(" · ");
     }
     return "&nbsp;";
   }
@@ -215,7 +223,7 @@ window.CroquisUI = ctx => {
       return `<div class="drgame duel"><div class="drtop"><div class="row"><span class="wkt-title">WAJIN CROQUIS</span><span class="badge">Duel · manche ${Math.min(g.round, g.rounds)} / ${g.rounds}</span></div>${wordBlock(g, s)}
         <div class="row" style="justify-content:flex-end"><span class="badge">Partie ${esc(s.code)}</span><button class="drtb drfull" data-act="drfull" title="${document.fullscreenElement ? "Quitter le plein écran" : "Plein écran"}" aria-label="Plein écran">${svg(document.fullscreenElement ? "unfull" : "full")}</button>${g.phase === "draw" || g.phase === "choose" ? ctx.timerHTML() : ""}</div></div>
         <div class="drgrid"><div class="drside">${players(g, s)}</div>
-        <div class="drmid">${duelMid(g, s)}${g.phase === "draw" && g.mine ? toolbar() : `<p class="mut small drhelp ${g.phase === "reveal" && g.result && g.result.pot ? "drres" : ""}">${help}</p>`}</div>
+        <div class="drmid">${duelMid(g, s)}${g.phase === "draw" && g.mine ? toolbar() : `<p class="mut small drhelp ${g.phase === "reveal" && g.result && g.result.guess && (g.result.guess.pot || g.result.beau.pot) ? "drres" : ""}">${help}</p>`}</div>
         ${chat(g)}</div></div>`;
     }
     const tools = g.phase === "draw" && g.mine ? toolbar() : `<p class="mut small drhelp">${g.phase === "draw" ? (g.found ? "Bien joué ! Attends que les autres trouvent." : "Tape ta réponse dans le chat à droite. Plus tu trouves vite, plus tu marques de points.") : "&nbsp;"}</p>`;
@@ -269,7 +277,7 @@ window.CroquisUI = ctx => {
     if (act === "drtool") { tool = b.dataset.k; ctx.paint(); return true; }
     if (act === "drundo") { if (canDraw() && L[mySide()].length) local({ t: "u" }); return true; }
     if (act === "drclear") { if (canDraw() && L[mySide()].length) local({ t: "x" }); return true; }
-    if (act === "drvote") { ctx.send("dr:vote", +b.dataset.s); return true; }
+    if (act === "drvote") { ctx.send("dr:vote", { s: +b.dataset.s, k: b.dataset.k }); return true; }
     if (act === "drfull") {
       // Vrai plein écran du navigateur (barres et onglets cachés). Échap pour en sortir.
       try { if (document.fullscreenElement) document.exitFullscreen(); else document.documentElement.requestFullscreen(); } catch (e) {}

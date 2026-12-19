@@ -283,7 +283,7 @@ function view(room, pid) {
     units: D.units.map(u => ({ id: u.id, team: u.team, members: u.members.map(pv), score: D.sc[u.id] || 0 })),
     myUnit: D.units.findIndex(u => u.members.includes(pid))
   };
-  if (D.race) raceView(room, pid, out);
+  if (D.mode === "solo" && D.phase !== "end") raceView(room, pid, out);   // aussi pendant l'annonce du mot : pas de « tour » en chacun pour soi
   if (process.env.MC_TEST && D.secret) out.test = D.secret;
   return out;
 }
@@ -291,7 +291,7 @@ function view(room, pid) {
 // Chacun pour soi : je vois ma grille ; des autres, seulement les couleurs de leurs lignes (pas les lettres).
 // Quand quelqu'un trouve, tout le monde voit sa grille.
 function raceView(room, pid, out) {
-  const D = room.mc, me = D.race[pid], shownId = (D.phase === "reveal" || D.phase === "won") && D.winner ? D.winner : pid, R = D.race[shownId] || me;
+  const D = room.mc, RC = D.race || {}, me = RC[pid], shownId = (D.phase === "reveal" || D.phase === "won") && D.winner ? D.winner : pid, R = RC[shownId] || me;
   out.race = true;
   out.myUnit = D.units.findIndex(u => u.id === pid);
   out.hand = D.units.findIndex(u => u.id === shownId);
@@ -301,7 +301,7 @@ function raceView(room, pid, out) {
   out.active = D.phase === "type" && !!me && me.rows.length < LINES;
   out.turn = D.w + ":" + (me ? me.rows.length : 0);
   if (D.phase === "type") out.left = out.active ? Math.max(0, me.deadline - Date.now()) : 0;
-  out.progress = D.units.map(u => { const X = D.race[u.id]; return X ? X.rows.map(r => r.fault ? "x" : r.res.join("")) : []; });
+  out.progress = D.units.map(u => { const X = RC[u.id]; return X ? X.rows.map(r => r.fault ? "x" : r.res.join("")) : []; });
 }
 
 module.exports = { newGame, timeout, check, guess, draft, view, setOpt, joinTeam, defaults, inGame, score, MAX_PLAYERS: 12 };

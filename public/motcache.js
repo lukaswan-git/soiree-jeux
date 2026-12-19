@@ -89,7 +89,7 @@ window.MotCacheUI = ctx => {
   }
   function message(g, s) {
     const who = unitName(g, g.hand), solo = g.mode === "solo";
-    if (g.phase === "intro") return `<div class="mcmsg"><b>Mot ${g.w + 1} / ${g.n}</b> · ${g.len} lettres, commence par <b class="mcl">${esc(g.first)}</b> · ${g.myUnit === g.hand ? (solo ? "Tu commences !" : "Ta team commence !") : esc(who) + " commence"}</div>`;
+    if (g.phase === "intro" && !g.race) return `<div class="mcmsg"><b>Mot ${g.w + 1} / ${g.n}</b> · ${g.len} lettres, commence par <b class="mcl">${esc(g.first)}</b> · ${g.myUnit === g.hand ? (solo ? "Tu commences !" : "Ta team commence !") : esc(who) + " commence"}</div>`;
     if (g.race && g.phase === "intro") return `<div class="mcmsg"><b>Mot ${g.w + 1} / ${g.n}</b> · ${g.len} lettres, commence par <b class="mcl">${esc(g.first)}</b> · Tout le monde joue en même temps, le premier qui trouve marque !</div>`;
     if (g.race && g.phase === "type") {
       if (mine(g, s)) return `<div class="mcmsg me"><b>À toi !</b> Tape ton mot de ${g.len} lettres, puis Entrée. Le premier qui trouve marque.${note ? ` <span class="mcnote">${esc(note)}</span>` : ""}</div>`;

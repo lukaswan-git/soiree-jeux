@@ -71,6 +71,7 @@ if (socket) {
     else if (st.kind === "dr") { DR.onState(st); if (st.game && st.game.left) startTimer(st.game.left, st.game.total); }
     else if (st.kind === "mn") { MN.onState(st); if (st.game && st.game.left) startTimer(st.game.left, st.game.total); }
     else if (st.kind === "mc") { MC.onState(st); if (st.game && st.game.left) startTimer(st.game.left, st.game.total); }
+    else if (st.kind === "q4") { Q4.onState(st); if (st.game && st.game.left) startTimer(st.game.left, st.game.total); }
     else if (st.game && st.game.phase === "clues") startTimer(st.game.left, st.game.turnMs);
     if (mode === "online") render();
     if (mode === "online" || peek) turnAlert(st);
@@ -106,7 +107,7 @@ function leaveOnline() { if (code) setRoomUrl(""); if (socket && (mode === "onli
 
 // ---------- Morceaux d'écran ----------
 function hubHTML() {
-  return `<div class="dotsrow"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><span>01 / 07 · LES JEUX</span></div>
+  return `<div class="dotsrow"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span>01 / 08 · LES JEUX</span></div>
   <h2>TOUS LES JEUX</h2>
   <div class="games">
     <button class="game glass" data-act="imp"><span class="n">01</span><h3>L'IMPOSTEUR</h3><p>3 à 10 joueurs · en ligne ou sur un seul téléphone</p><span class="go">Jouer</span></button>
@@ -116,6 +117,7 @@ function hubHTML() {
     <button class="game glass" data-act="dr"><span class="n">05</span><h3>WAJIN CROQUIS</h3><p>Un joueur dessine un mot secret, les autres devinent le plus vite possible dans le chat. 2 à 12 joueurs.</p><span class="go">Jouer</span></button>
     <button class="game glass" data-act="mn"><span class="n">06</span><h3>WAJIN MÉNINGES</h3><p>Masculin ou féminin, vraie ou fausse expression, titres détournés, mot mystère… des mini-jeux de mots et de culture. 1 à 12 joueurs.</p><span class="go">Jouer</span></button>
     <button class="game glass" data-act="mc"><span class="n">07</span><h3>WAJIN MOT CACHÉ</h3><p>Trouve le mot lettre par lettre, chacun pour soi ou en teams de 2. À la moindre faute, la main passe. 1 à 12 joueurs.</p><span class="go">Jouer</span></button>
+    <button class="game glass" data-act="q4"><span class="n">08</span><h3>WAJIN QUATRO</h3><p>Fais tomber tes pions dans la grille et sois le premier à en aligner 4. Plus on est nombreux, plus la grille est grande. 2 à 6 joueurs.</p><span class="go">Jouer</span></button>
   </div>`;
 }
 function wkHTML() {
@@ -158,6 +160,13 @@ function mcHTML() {
   return `<div class="ghead"><h2>Wajin Mot Caché</h2>${rulesBtn("mc")}</div><p class="mut">Un mot de 6, 7 ou 8 lettres à trouver, dont on connaît la première. À chaque essai, les lettres bien placées et mal placées s'allument. Chacun pour soi ou en teams de 2 : tant que tu ne fais pas de faute, tu gardes la main. 1 à 12 joueurs, en ligne.</p>
   <div class="modes">
     <div class="mode"><h3>Créer une partie</h3><label for="pseudo">Ton pseudo</label><input type="text" id="pseudo" maxlength="16" autocomplete="off"><button class="btn" data-act="mccreate">Créer une partie</button></div>
+    <div class="mode"><h3>Rejoindre</h3><p class="mut small" style="margin:0">Tape le code donné par l'hôte, ou ouvre directement son lien d'invitation.</p><form data-form="join" class="row"><input type="text" id="joincode" class="grow" maxlength="8" placeholder="Code" autocomplete="off" aria-label="Code de la partie" style="text-transform:uppercase"><button class="btn ghost">Rejoindre</button></form></div>
+  </div>${err ? `<div class="err" style="margin-top:14px">${err}</div>` : ""}`;
+}
+function q4HTML() {
+  return `<div class="ghead"><h2>Wajin Quatro</h2>${rulesBtn("q4")}</div><p class="mut">Chacun son tour, fais tomber un pion dans une colonne. Le premier qui aligne 4 pions de sa couleur, en ligne, en colonne ou en diagonale, gagne la partie. 2 à 6 joueurs, en ligne : plus vous êtes nombreux, plus la grille est grande.</p>
+  <div class="modes">
+    <div class="mode"><h3>Créer une partie</h3><label for="pseudo">Ton pseudo</label><input type="text" id="pseudo" maxlength="16" autocomplete="off"><button class="btn" data-act="q4create">Créer une partie</button></div>
     <div class="mode"><h3>Rejoindre</h3><p class="mut small" style="margin:0">Tape le code donné par l'hôte, ou ouvre directement son lien d'invitation.</p><form data-form="join" class="row"><input type="text" id="joincode" class="grow" maxlength="8" placeholder="Code" autocomplete="off" aria-label="Code de la partie" style="text-transform:uppercase"><button class="btn ghost">Rejoindre</button></form></div>
   </div>${err ? `<div class="err" style="margin-top:14px">${err}</div>` : ""}`;
 }
@@ -215,7 +224,13 @@ function rulesOf(k) {
   <h3>Chacun pour soi</h3><p>Tout le monde joue en même temps sur le même mot, chacun sur sa grille. On voit seulement les couleurs des lignes des autres, pas leurs lettres. Une faute fait juste perdre la ligne. Le premier qui trouve le mot gagne les points ; si personne ne trouve en 6 lignes, le mot est révélé.</p>
   <h3>Les teams</h3><p>Des teams de 2 : 4 joueurs = 2 teams, 6 joueurs = 3 teams, et ainsi de suite. Chacun clique sur sa team dans le salon. Il faut un nombre pair de joueurs.</p>
   <h3>Les points</h3><ul><li>Mot trouvé à la 1re ligne : 60 points, puis 10 de moins par ligne (10 points à la 6e).</li><li>À chaque mot, ce n'est pas la même team qui commence.</li><li>Après le dernier mot, le plus gros total gagne.</li></ul>`;
-  return k === "wk" ? wk : k === "bk" ? bk : k === "uno" ? un : k === "dr" ? dr : k === "mn" ? mn : k === "mc" ? mc : imp;
+  const q4 = `<h2>RÈGLES DE WAJIN QUATRO</h2>
+  <p>De 2 à 6 joueurs, en ligne. Chacun a sa couleur de pions. La grille grandit avec le nombre de joueurs : 7 × 6 à 2, 9 × 7 à 3, 11 × 8 à 4, 13 × 9 à 5 et 15 × 10 à 6.</p>
+  <h3>Jouer</h3><p>Chacun son tour, clique sur une colonne : ton pion tombe tout en bas, sur le dernier pion posé. Une colonne pleine ne peut plus être jouée.</p>
+  <h3>Gagner</h3><p>Le premier qui aligne <b>4 pions</b> de sa couleur, en ligne, en colonne ou en diagonale, gagne la partie tout de suite. Si la grille est pleine sans alignement, c'est une égalité.</p>
+  <h3>Chrono</h3><p>15 secondes par tour. Si le temps est écoulé, ton pion tombe dans une colonne au hasard.</p>
+  <h3>La bombe (règle maison, au choix de l'hôte)</h3><p>Une fois dans la partie, à ton tour, tu peux utiliser ta bombe à la place de jouer : clique sur un pion adverse, il explose et les pions du dessus retombent d'une case. Si ça forme un alignement, il compte : pour toi en priorité, sinon pour le joueur concerné.</p>`;
+  return k === "wk" ? wk : k === "bk" ? bk : k === "uno" ? un : k === "dr" ? dr : k === "mn" ? mn : k === "mc" ? mc : k === "q4" ? q4 : imp;
 }
 let rulesOpen = null;
 function rulesBtn(k) { return `<button class="btn ghost rulesbtn" data-act="rulesopen" data-g="${k}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 4h9a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z M5 16a4 4 0 0 1 4-4h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Règles du jeu</button>`; }
@@ -331,8 +346,8 @@ document.addEventListener("scroll", e => {
   lobScrollT = setTimeout(() => bar.classList.remove("scrolling"), 700);
 }, true);
 // Le salon garde ses joueurs et son code : l'hôte choisit ici le jeu, puis un autre après la partie.
-const LOBBY_GAMES = [["imp", "Imposteur", "3 à 10", 10], ["wk", "King", "2 à 8", 8], ["bk", "Bloks", "2 ou 4", 4], ["uno", "Uno", "2 à 10", 10], ["dr", "Croquis", "2 à 12", 12], ["mn", "Méninges", "1 à 12", 12], ["mc", "Mot Caché", "1 à 12", 12]];
-const LOBBY_KINDS = ["wk", "bk", "uno", "dr", "mn", "mc"];
+const LOBBY_GAMES = [["imp", "Imposteur", "3 à 10", 10], ["wk", "King", "2 à 8", 8], ["bk", "Bloks", "2 ou 4", 4], ["uno", "Uno", "2 à 10", 10], ["dr", "Croquis", "2 à 12", 12], ["mn", "Méninges", "1 à 12", 12], ["mc", "Mot Caché", "1 à 12", 12], ["q4", "Quatro", "2 à 6", 6]];
+const LOBBY_KINDS = ["wk", "bk", "uno", "dr", "mn", "mc", "q4"];
 let gpOpen = false; // tuiles des jeux dépliées (hôte, après « Changer »)
 function gamePicker(s) {
   const n = s.players.filter(p => p.on).length, cur = LOBBY_KINDS.includes(s.kind) ? s.kind : "imp";
@@ -383,6 +398,7 @@ function onlineHTML() {
   if (S && S.kind === "uno") return UN.game(S) + (err ? `<div class="err" style="margin-top:12px">${err}</div>` : "");
   if (S && S.kind === "dr") return DR.game(S) + (err ? `<div class="err" style="margin-top:12px">${err}</div>` : "");
   if (S && S.kind === "mn") return MN.game(S) + (err ? `<div class="err" style="margin-top:12px">${err}</div>` : "");
+  if (S && S.kind === "q4") return Q4.game(S) + (err ? `<div class="err" style="margin-top:12px">${err}</div>` : "");
   if (S && S.kind === "mc") return MC.game(S) + (err ? `<div class="err" style="margin-top:12px">${err}</div>` : "");
   if (!S) return `<p class="mut">Connexion à la partie…</p>`;
   const g = S.game, ps = S.players, name = id => (ps.find(p => p.pid === id) || {}).name || "?";
@@ -507,8 +523,8 @@ window.addEventListener("popstate", e => {
   if (target === "local" && !L) target = "imp";
   leaveOnline(); fromPop = true; mode = target; render(); fromPop = false;
 });
-const NAVI = { hub: 0, imp: 1, local: 1, wk: 2, bk: 3, uno: 4, dr: 5, mn: 6, mc: 7 };
-const navKey = () => mode === "online" ? (S && ["wk", "bk", "uno", "dr", "mn", "mc"].includes(S.kind) ? S.kind : "imp") : mode === "local" ? "imp" : mode;
+const NAVI = { hub: 0, imp: 1, local: 1, wk: 2, bk: 3, uno: 4, dr: 5, mn: 6, mc: 7, q4: 8 };
+const navKey = () => mode === "online" ? (S && ["wk", "bk", "uno", "dr", "mn", "mc", "q4"].includes(S.kind) ? S.kind : "imp") : mode === "local" ? "imp" : mode;
 function setNav() {
   const bb = $("#backbtn"); if (bb) { bb.classList.toggle("hide", mode === "hub"); bb.tabIndex = mode === "hub" ? -1 : 0; }
   const nav = navKey();
@@ -545,6 +561,7 @@ function screenKey() {
   if (mode === "online" && S && S.kind === "bk") return "online:bk:" + S.game.phase;
   if (mode === "online" && S && S.kind === "dr") return "online:dr:" + (S.game.phase === "lobby" ? "lobby" : "game");
   if (mode === "online" && S && S.kind === "mn") return "online:mn:" + (S.game.phase === "lobby" ? "lobby" : "game");
+  if (mode === "online" && S && S.kind === "q4") return "online:q4:" + (S.game.phase === "lobby" ? "lobby" : "game");
   if (mode === "online" && S && S.kind === "mc") return "online:mc:" + (S.game.phase === "lobby" ? "lobby" : "game");
   if (mode === "online" && S && S.kind === "uno") { const p = S.game.phase; return "online:uno:" + (p === "play" ? "play" : p) + ":" + (S.game.round || 0); }
   if (mode === "online") return "online:" + (S ? S.game.phase : "wait");
@@ -588,10 +605,10 @@ function paint() {
   // Le contenu vit dans un « écran » (.scr) : pendant un glissement, l'ancien écran reste affiché à côté.
   let cur = card.querySelector(".scr.cur");
   if (!cur) { card.innerHTML = ""; cur = document.createElement("div"); cur.className = "scr cur"; card.appendChild(cur); }
-  morph(cur, mode === "hub" ? hubHTML() : mode === "rules" ? hubHTML() : mode === "wk" ? wkHTML() : mode === "bk" ? bkHTML() : mode === "uno" ? unoHTML() : mode === "dr" ? drHTML() : mode === "mn" ? mnHTML() : mode === "mc" ? mcHTML() : mode === "imp" ? impHTML() : mode === "local" ? localHTML() : onlineHTML());
+  morph(cur, mode === "hub" ? hubHTML() : mode === "rules" ? hubHTML() : mode === "wk" ? wkHTML() : mode === "bk" ? bkHTML() : mode === "uno" ? unoHTML() : mode === "dr" ? drHTML() : mode === "mn" ? mnHTML() : mode === "mc" ? mcHTML() : mode === "q4" ? q4HTML() : mode === "imp" ? impHTML() : mode === "local" ? localHTML() : onlineHTML());
   card.classList.toggle("bare", mode === "hub");
   document.body.classList.toggle("ingame", mode === "online");
-  card.classList.toggle("wide", !!cur.querySelector(".board,.wkt,.rend,.bkwrap,.drgame,.mngame,.mcgame"));
+  card.classList.toggle("wide", !!cur.querySelector(".board,.wkt,.rend,.bkwrap,.drgame,.mngame,.mcgame,.q4game"));
   setNav();
   if (MU) MU.show((mode === "online" || peek) && !!S);
   cur.querySelectorAll("input[type=text]").forEach(i => { if (drafts[i.id] != null) i.value = drafts[i.id]; });
@@ -602,6 +619,7 @@ function paint() {
   if (mode === "online" && S && S.kind === "dr") DR.after();
   if (mode === "online" && S && S.kind === "mn") MN.after();
   if (mode === "online" && S && S.kind === "mc") MC.after();
+  if (mode === "online" && S && S.kind === "q4") Q4.after();
   if (fid) { const i = cur.querySelector("#" + CSS.escape(fid)); if (i) { i.focus({ preventScroll: true }); const l = i.value.length; try { i.setSelectionRange(l, l); } catch (e) {} } }
 }
 let goBack = false, pushTok = 0;
@@ -673,13 +691,14 @@ const UN = window.UnoUI({ esc, av, state: () => S, paint: () => paint(), send: (
 const DR = window.CroquisUI({ esc, av, state: () => S, paint: () => paint(), send: (ev, v) => ev === "dr:op" ? socket && socket.emit(ev, v) : send(ev, v), timerHTML: () => timerHTML(), lobbyTop: (s, n) => lobbyTop(s, n), lobbyGo });
 const MN = window.MeningesUI({ esc, av, state: () => S, paint: () => paint(), send: (ev, v) => send(ev, v), timerHTML: () => timerHTML(), lobbyTop: (s, n) => lobbyTop(s, n), lobbyGo, clearDraft: id => { drafts[id] = ""; } });
 const MC = window.MotCacheUI({ esc, av, state: () => S, paint: () => paint(), send: (ev, v) => send(ev, v), emit: (ev, v) => socket && socket.emit(ev, v), timerHTML: () => timerHTML(), lobbyTop: (s, n) => lobbyTop(s, n), lobbyGo });
+const Q4 = window.QuatroUI({ esc, av, state: () => S, paint: () => paint(), send: (ev, v) => send(ev, v), timerHTML: () => timerHTML(), lobbyTop: (s, n) => lobbyTop(s, n), lobbyGo });
 const BK = window.BloksUI({ esc, av, state: () => S, paint: () => paint(), send: (ev, v) => send(ev, v), timerHTML: () => timerHTML(), lobbyTop: (s, n) => lobbyTop(s, n), lobbyGo });
 
 // ---------- Affiche de l'accueil : alterne entre les jeux ----------
 // Pour ajouter un jeu : ajoute une entrée dans HERO (numéro, grand mot, résumés à gauche, illustration au centre, texte et bouton).
 const IMP_SETS = [["PIZZA", "four", "italie", "fromage"], ["CHAT", "moustaches", "croquettes", "ronronne"], ["PLAGE", "sable", "serviette", "vagues"]];
 const WK_CARDS = [["king", "Pari : 2", "+30 pirate capturé", "Pli 3 / 5"], ["sirene2", "+40 Wajin King capturé", "Pari : 1", "Manche 4 / 10"], ["kraken", "Pli détruit !", "Pari : 0", "Pli 2 / 3"]];
-let impSet = 0, wkSet = 0, bkSet = 0, unoSet = 0, drSet = 0, mnSet = 0, mcSet = 0;
+let impSet = 0, wkSet = 0, bkSet = 0, unoSet = 0, drSet = 0, mnSet = 0, mcSet = 0, q4Set = 0;
 // Affiche de Wajin Mot Caché : une petite grille avec trois essais, le dernier est le bon.
 const MC_SETS = [["JARDIN", "JAMBON", "JARGON", "+40 points", "Team 2 a la main"], ["CHAPEAU", "CHAMEAU", "CHATEAU", "Mot inconnu !", "Lettre bonus"], ["PAPILLON", "PANTALON", "PAVILLON", "+40 points", "Trouvé en 3 lignes"]];
 function mcRes(g, w) {
@@ -703,6 +722,12 @@ const BK_DEMO = [
   [[0, 0, 0], [1, 0, 0], [1, 1, 0], [2, 1, 0], [3, 2, 0], [3, 3, 0], [4, 3, 0], [7, 0, 1], [6, 0, 1], [6, 1, 1], [5, 2, 1], [5, 3, 1], [7, 7, 2], [6, 7, 2], [6, 6, 2], [5, 5, 2], [0, 7, 3], [0, 6, 3], [1, 6, 3], [2, 5, 3], [2, 4, 3]],
   [[0, 0, 0], [0, 1, 0], [1, 2, 0], [2, 2, 0], [2, 3, 0], [7, 0, 1], [7, 1, 1], [7, 2, 1], [6, 3, 1], [7, 7, 2], [7, 6, 2], [6, 5, 2], [5, 5, 2], [4, 4, 2], [0, 7, 3], [1, 7, 3], [2, 6, 3], [3, 6, 3], [3, 5, 3]],
   [[0, 0, 0], [1, 0, 0], [2, 0, 0], [3, 1, 0], [3, 2, 0], [4, 3, 0], [7, 0, 1], [7, 1, 1], [6, 2, 1], [6, 3, 1], [5, 4, 1], [7, 7, 2], [6, 7, 2], [5, 6, 2], [4, 5, 2], [0, 7, 3], [0, 6, 3], [0, 5, 3], [1, 4, 3], [2, 4, 3], [2, 3, 3]]
+];
+// Petites grilles d'exemple pour l'affiche de Wajin Quatro (7 × 6) : chiffres = couleur du pion, « * » = pion de la ligne gagnante.
+const Q4_DEMO = [
+  [[".......", ".......", "...*...", "..*1...", ".*21...", "*1012.2"], 0],
+  [[".......", "...0...", "...*...", "..0*1..", "..10*..", ".02101*"], 2],
+  [[".......", ".......", "....0..", ".2..0..", ".12.02.", "1****21"], 0]
 ];
 const HERO = [
   {
@@ -761,6 +786,16 @@ const HERO = [
       ["Garder la main", "Tant que tu proposes des mots qui existent, tu gardes la main. Mot inconnu ou trop lent : la main passe, avec une lettre bonus."],
       ["Les points", "60 points si tu trouves à la 1re ligne, puis 10 de moins par ligne. En teams de 2, les coéquipiers proposent chacun leur tour."]],
     stage: () => { const [w, a, b, t1, t2] = MC_SETS[mcSet]; return `<div class="mchero glass" style="--n:${w.length}">${[a, b, w].map(g => `<div>${Array.from(g, (c, i) => `<i class="p${mcRes(g, w)[i]}"><b>${c}</b></i>`).join("")}</div>`).join("")}</div><span class="glass bubble float b1">${esc(t1)}</span><span class="glass bubble float2 b2">${esc(t2)}</span><span class="glass bubble float b3">Mot ${mcSet + 3} / 10</span>`; }
+  },
+  {
+    act: "q4", num: "08", big: "QUATRO", btn: "Jouer à Wajin Quatro",
+    text: "Fais tomber tes pions et sois le premier à en aligner 4. Plus on est nombreux, plus la grille est grande. 2 à 6 joueurs.",
+    side: [["Comment jouer", "Chacun son tour, choisis une colonne : ton pion tombe tout en bas. 4 pions alignés, en ligne, en colonne ou en diagonale, et tu gagnes."],
+      ["2 à 6 joueurs", "La grille grandit avec vous : 7 × 6 à deux, jusqu'à 15 × 10 à six. 15 secondes par tour."],
+      ["La bombe", "Règle maison : une fois dans la partie, fais exploser un pion adverse. Ceux du dessus retombent."]],
+    stage: () => { const [rows, wc] = Q4_DEMO[q4Set]; let g = "";
+      for (const ch of rows.join("")) g += ch === "." ? "<i></i>" : `<i><b class="q${ch === "*" ? wc : ch}${ch === "*" ? " w" : ""}"></b></i>`;
+      return `<div class="q4hero">${g}</div><span class="glass bubble float b1">4 alignés !</span><span class="glass bubble float2 b2">Grille 15 × 10 à 6</span><span class="glass bubble float b3">Bombe : boum !</span>`; }
   }
 ];
 let heroIdx = 0, heroTok = 0, heroPaused = false;
@@ -782,6 +817,7 @@ function heroShow(i, dir) {
   if (i === 4) drSet = (drSet + 1) % DR_SETS.length;
   if (i === 5) mnSet = (mnSet + 1) % MN_SETS.length;
   if (i === 6) mcSet = (mcSet + 1) % MC_SETS.length;
+  if (i === 7) q4Set = (q4Set + 1) % Q4_DEMO.length;
   const swap = () => { if (tok !== heroTok) return; heroIdx = i; box.innerHTML = heroHTML(i); heroDots(); if (!reduced()) { box.classList.remove("out-next", "out-prev"); void box.offsetWidth; box.classList.add("slide-" + dir); } };
   if (reduced() || $("#hero").hidden) return swap();
   box.classList.remove("slide-next", "slide-prev"); void box.offsetWidth; box.classList.add("out-" + dir);
@@ -839,13 +875,13 @@ document.addEventListener("click", e => {
   if (act === "rulesopen") { openRules(b.dataset.g); return; }
   if (act === "rulesclose") { closeRules(); return; }
   if (act === "rules") {
-    if (mode === "online" && S) { peek = true; rulesGame = ["wk", "bk", "uno", "dr", "mn", "mc"].includes(S.kind) ? S.kind : "imp"; mode = "rules"; render(); }
+    if (mode === "online" && S) { peek = true; rulesGame = ["wk", "bk", "uno", "dr", "mn", "mc", "q4"].includes(S.kind) ? S.kind : "imp"; mode = "rules"; render(); }
     else if (!(mode === "rules" && peek)) { leaveOnline(); mode = "rules"; render(); }
   }
   if (act === "backroom") { peek = false; mode = "online"; render(); }
   if (act === "imp") { leaveOnline(); mode = "imp"; render(); }
   if (act === "create") enter(null);
-  if (act === "leave") { const k = S && S.kind; leaveOnline(); mode = ["wk", "bk", "uno", "dr", "mn", "mc"].includes(k) ? k : "imp"; render(); }
+  if (act === "leave") { const k = S && S.kind; leaveOnline(); mode = ["wk", "bk", "uno", "dr", "mn", "mc", "q4"].includes(k) ? k : "imp"; render(); }
   if (act === "ostart") send("start");
   if (act === "olobby") send("lobby");
   if (act === "okind") { err = ""; gpOpen = false; send("kind", b.dataset.k); }
@@ -853,13 +889,15 @@ document.addEventListener("click", e => {
   if (act === "ovote") { const id = b.dataset.id; vsel.imp = vsel.imp === id ? null : id; if (vsel.white === id) vsel.white = null; err = ""; render(); }
   if (act === "ovotew") { const id = b.dataset.id; vsel.white = vsel.white === id ? null : id; if (vsel.imp === id) vsel.imp = null; err = ""; render(); }
   if (act === "ovalid") socket.emit("voteall", { imp: vsel.imp, white: vsel.white }, r => { err = r && r.error ? esc(r.error) : ""; render(); });
-  if (WK.click(act, b) || BK.click(act, b) || UN.click(act, b) || DR.click(act, b) || MN.click(act, b) || MC.click(act, b)) return;
+  if (WK.click(act, b) || BK.click(act, b) || UN.click(act, b) || DR.click(act, b) || MN.click(act, b) || MC.click(act, b) || Q4.click(act, b)) return;
   if (act === "dr") { leaveOnline(); mode = "dr"; render(); }
   if (act === "drcreate") enter(null, "dr");
   if (act === "mn") { leaveOnline(); mode = "mn"; render(); }
   if (act === "mncreate") enter(null, "mn");
   if (act === "mc") { leaveOnline(); mode = "mc"; render(); }
   if (act === "mccreate") enter(null, "mc");
+  if (act === "q4") { leaveOnline(); mode = "q4"; render(); }
+  if (act === "q4create") enter(null, "q4");
   if (act === "uno") { leaveOnline(); mode = "uno"; render(); }
   if (act === "unocreate") enter(null, "uno");
   if (act === "bk") { leaveOnline(); mode = "bk"; render(); }
@@ -870,7 +908,7 @@ document.addEventListener("click", e => {
   if (act === "rulesgame") {
     // Changement de jeu dans les règles : glissement latéral, comme entre les onglets du menu.
     if (rulesGame === b.dataset.g) return;
-    const ORD = ["imp", "wk", "bk", "uno", "dr", "mn", "mc"], dir = ORD.indexOf(b.dataset.g) > ORD.indexOf(rulesGame) ? "next" : "prev", body = document.querySelector(".rulesbody");
+    const ORD = ["imp", "wk", "bk", "uno", "dr", "mn", "mc", "q4"], dir = ORD.indexOf(b.dataset.g) > ORD.indexOf(rulesGame) ? "next" : "prev", body = document.querySelector(".rulesbody");
     rulesGame = b.dataset.g;
     const ind = document.querySelector(".segind"); if (ind) ind.style.transform = `translateX(${ORD.indexOf(rulesGame) * 100}%)`;
     document.querySelectorAll(".seg2 button").forEach(x => { const on = x.dataset.g === rulesGame; x.classList.toggle("on", on); x.setAttribute("aria-selected", on); });
@@ -977,6 +1015,7 @@ function turnKey(st) {
   }
   if (st.kind === "bk") return g.mine ? "bk" + g.id + "-" + g.moveNo : null;
   if (st.kind === "dr") return g.phase === "choose" && g.chooser ? "dr" + g.tid : null;
+  if (st.kind === "q4") return g.mine ? "q4" + g.id + "-" + g.moveNo : null;
   if (st.kind === "mc") return g.phase === "type" && g.player === me ? "mc" + g.id + "-" + g.turn : null;
   if (st.kind === "uno") return g.phase === "play" && g.turn === me ? "un" + g.id + g.round + "-" + g.deck + "-" + g.top + "-" + g.stack : null;
   if (g.phase === "clues" && g.cur === me) return "im" + g.round + "-" + me;

@@ -1,0 +1,46 @@
+<!DOCTYPE html>
+<html lang="fr"><head><meta charset="utf-8"><title>Pour toi</title>
+<meta name="robots" content="noindex">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<style>
+:root{color-scheme:dark}*{box-sizing:border-box}
+html,body{height:100%}
+body{margin:0;background:#110e30;color:#f5e7c4;font:18px/1.4 Georgia,serif;overflow:hidden}
+main{height:100dvh;display:grid;place-items:center;align-content:center;gap:26px;text-align:center}
+#sky{position:fixed;inset:0;width:100%;height:100%}
+#sky path{animation:t 3s ease-in-out infinite alternate;transform-box:fill-box;transform-origin:center}
+@keyframes t{from{transform:scale(.35)}to{transform:scale(1.15)}}
+button{font:inherit;color:inherit;background:none;border:0;cursor:pointer}
+#go{position:relative;width:min(58vw,240px);aspect-ratio:1;padding:0;border-radius:50%}
+#go svg{width:100%;display:block}#go:not(:disabled) .s{animation:r 14s linear infinite;transform-origin:center}
+#go:focus-visible,#re:focus-visible{outline:3px solid #f5e7c4;outline-offset:6px}
+@keyframes r{to{transform:rotate(360deg)}}
+#m{position:relative;font-size:26px;margin:0;min-height:36px}
+video{position:fixed;inset:0;width:100%;height:100dvh;object-fit:contain;background:#110e30}
+#re{position:fixed;left:50%;bottom:22px;translate:-50% 0;background:#e3ac3f;color:#110e30;border-radius:99px;padding:13px 30px;min-height:48px;font-weight:700}
+[hidden]{display:none!important}
+@media(prefers-reduced-motion:reduce){*{animation:none!important}}
+</style></head><body>
+<svg id="sky" aria-hidden="true"></svg>
+<main id="home"><button id="go" disabled aria-label="Ouvrir">
+<svg viewBox="-100 -100 200 200"><circle r="98" fill="#e3ac3f"/><circle r="86" fill="#110e30"/><circle id="p" r="92" fill="none" stroke="#f5e7c4" stroke-width="12" stroke-dasharray="0 999" transform="rotate(-90)"/><path class="s" fill="#e3ac3f" d="M0-74Q9-9 74 0Q9 9 0 74Q-9 9-74 0Q-9-9 0-74Z"/><circle r="13" fill="#f5e7c4"/></svg></button>
+<p id="m" aria-live="polite">Un instant…</p></main>
+<video id="v" hidden playsinline preload="none"></video>
+<button id="re" hidden>Revoir</button>
+<script>{
+const $=i=>document.getElementById(i),go=$('go'),m=$('m'),v=$('v'),re=$('re'),sky=$('sky');
+const w=innerWidth,h=innerHeight;let s='';
+for(let i=0;i<60;i++){const x=Math.random()*w,y=Math.random()*h,r=3+Math.random()*6;
+s+=`<path style="animation-delay:-${(Math.random()*6).toFixed(1)}s" fill="${['#f5e7c4','#c6b2f2','#e3ac3f'][i%3]}" d="M${x} ${y-r}Q${x} ${y} ${x+r} ${y}Q${x} ${y} ${x} ${y+r}Q${x} ${y} ${x-r} ${y}Q${x} ${y} ${x} ${y-r}Z"/>`}
+sky.innerHTML=s;
+const ready=()=>{go.disabled=false;m.textContent='Touche l’étoile';$('p').setAttribute('stroke-dasharray','999 0')};
+const load=async()=>{const r=await fetch('v.mp4');if(!r.ok)throw 0;
+const T=10368087,rd=r.body.getReader(),c=[];let n=0;
+for(;;){const{done,value}=await rd.read();if(done)break;c.push(value);n+=value.length;$('p').setAttribute('stroke-dasharray',`${Math.min(1,n/T)*578} 999`)}
+v.src=URL.createObjectURL(new Blob(c,{type:'video/mp4'}));ready()};
+load().catch(()=>{v.src='v.mp4';ready()});
+const play=()=>{v.hidden=false;$('home').hidden=true;re.hidden=true;v.muted=false;v.volume=1;v.currentTime=0;
+v.play().catch(()=>{v.controls=true})};
+go.addEventListener('click',play);re.addEventListener('click',play);
+v.addEventListener('ended',()=>{re.hidden=false});
+}</script></body></html>

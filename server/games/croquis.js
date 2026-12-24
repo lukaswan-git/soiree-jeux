@@ -48,11 +48,12 @@ function say(D, e) { D.chat.push(Object.assign({ n: ++D.msgN }, e)); if (D.chat.
 const shuffle = a => { for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
 // Tournoi « chacun contre chacun » (méthode du cercle) : n-1 manches, chaque joueur dessine une fois par manche
 // et ne retrouve jamais le même adversaire.
+// Nombre impair : on ajoute une place vide, celui qui tombe dessus ne dessine pas cette manche (il devine).
 function roundRobin(ps) {
-  const a = ps.slice(), n = a.length, out = [];
+  const a = ps.length % 2 ? [...ps, null] : ps.slice(), n = a.length, out = [];
   for (let r = 0; r < n - 1; r++) {
     const pairs = [];
-    for (let i = 0; i < n / 2; i++) pairs.push(r % 2 ? [a[n - 1 - i], a[i]] : [a[i], a[n - 1 - i]]);
+    for (let i = 0; i < n / 2; i++) if (a[i] != null && a[n - 1 - i] != null) pairs.push(r % 2 ? [a[n - 1 - i], a[i]] : [a[i], a[n - 1 - i]]);
     out.push(shuffle(pairs));
     a.splice(1, 0, a.pop());
   }
@@ -62,8 +63,7 @@ function roundRobin(ps) {
 function canStart(room) {
   const n = room.players.filter(p => p.on).length, o = defaults(room);
   if (o.mode === "duel") {
-    if (n < 4) return "Le mode duel demande au moins 4 joueurs.";
-    if (n % 2) return "Le mode duel demande un nombre pair de joueurs.";
+    if (n < 3) return "Le mode duel demande au moins 3 joueurs.";
     return null;
   }
   return n < MIN_PLAYERS ? `Il faut au moins ${MIN_PLAYERS} joueurs.` : null;
@@ -75,7 +75,7 @@ function newGame(room) {
   const o = defaults(room), duel = o.mode === "duel";
   const order = shuffle(room.players.filter(p => p.on).map(p => p.pid));
   room.dr = {
-    id: Date.now().toString(36), order, rounds: duel ? order.length - 1 : o.rounds, time: o.time, cats: o.cats.slice(), round: 1, turn: -1,
+    id: Date.now().toString(36), order, rounds: duel ? order.length - 1 + (order.length % 2) : o.rounds, time: o.time, cats: o.cats.slice(), round: 1, turn: -1,
     sc: Object.fromEntries(order.map(p => [p, 0])), used: new Set(), chat: [], msgN: 0, phase: "choose", tidN: 0,
     duel, sched: duel ? roundRobin(order) : null, drawers: [], cv: [], votes: {}
   };

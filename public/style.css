@@ -1748,3 +1748,10 @@ body.ingame .orb{animation-play-state:paused}
 :root[data-theme="lagon"] .tat .tapanel .bidbox{background:rgba(14,32,84,.94)}
 :root[data-theme="lagon"] :is(.tabid,.tacalc>div:not(.tadogs)){background:rgba(255,255,255,.12)}
 .tacontract i{margin-left:3px}
+/* Atouts blancs : le contour des cartes jouables et le grisé des interdites doivent rester visibles sur du blanc. */
+.wcard.tacard.atout{background:#fff}
+@media(min-width:821px){
+  .tahand .hc .wcard.atout{box-shadow:-2px 2px 8px rgba(0,0,0,.4),inset 0 0 0 1px rgba(20,18,22,.28)}
+  .tahand .hc.can:not(.sel) .wcard.atout{box-shadow:0 0 0 3px #141216,0 8px 18px rgba(0,0,0,.3)}
+  .tahand .hc.dim .wcard.atout{filter:brightness(.58)}
+}

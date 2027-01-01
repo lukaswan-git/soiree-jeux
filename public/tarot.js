@@ -6,12 +6,13 @@ window.TarotUI = ctx => {
 
   // ---------- Les cartes (style « Nuit », comme Wajin Uno) ----------
   const INK = "#141216", SANS = 'font-family="Plus Jakarta Sans,sans-serif"', ANTON = 'font-family="Anton,Impact,sans-serif"';
-  const TRUMP = "#C3B1FF", GOLD = "#FFD27A";
+  const TRUMP = "#FFFFFF", GOLD = "#FFD27A";
   const SUIT = { s: ["#5B93FF", "pique", "♠"], h: ["#F2575F", "cœur", "♥"], c: ["#2DBD7E", "trèfle", "♣"], d: ["#F5B916", "carreau", "♦"] };
   const FACE = { 11: ["V", "Valet"], 12: ["C", "Cavalier"], 13: ["D", "Dame"], 14: ["R", "Roi"] };
   const suit = c => c === "ex" ? "ex" : c[0], num = c => c === "ex" ? 0 : +c.slice(1);
   const isTrump = c => suit(c) === "a", isBout = c => c === "ex" || c === "a1" || c === "a21";
-  const colOf = c => isBout(c) ? GOLD : isTrump(c) ? TRUMP : SUIT[suit(c)][0];
+  // Atouts : carte blanche, écriture noire. Les couleurs et l'Excuse restent sur fond noir.
+  const colOf = c => isTrump(c) ? INK : c === "ex" ? GOLD : SUIT[suit(c)][0];
   function cardName(c) {
     if (c === "ex") return "l'Excuse";
     const n = num(c);
@@ -49,10 +50,10 @@ window.TarotUI = ctx => {
     // Coin : valeur et couleur bien lisibles, car les cartes de la main se chevauchent.
     const one = `<text x="38" y="58" text-anchor="middle" font-size="${String(t).length > 1 ? 43 : 48}" font-weight="700" fill="${col}" letter-spacing="-2" ${SANS}>${t}</text>` +
       (SUIT[s] ? sign(s, 38, 92, .42, col, 3, col) : s === "a" ? `<path d="M38,76 L43,88 L55,93 L43,98 L38,110 L33,98 L21,93 L33,88 Z" fill="${col}"/>` : "");
-    const edge = isBout(c) ? `<rect x="5" y="5" width="230" height="350" rx="22" fill="none" stroke="${GOLD}" stroke-width="5" opacity=".85"/>` : "";
-    return `<svg class="unsvg" viewBox="0 0 240 360" aria-hidden="true"><rect width="240" height="360" fill="${INK}"/>${mid}${one}<g transform="rotate(180 120 180)">${one}</g>${edge}</svg>`;
+    const edge = isBout(c) ? `<rect x="5" y="5" width="230" height="350" rx="22" fill="none" stroke="${s === "a" ? "#E3A72B" : GOLD}" stroke-width="${s === "a" ? 8 : 5}" opacity=".9"/>` : "";
+    return `<svg class="unsvg" viewBox="0 0 240 360" aria-hidden="true"><rect width="240" height="360" fill="${s === "a" ? "#fff" : INK}"/>${mid}${one}<g transform="rotate(180 120 180)">${one}</g>${edge}</svg>`;
   }
-  const cardHTML = (c, o = {}) => `<div class="wcard wnum tacard ${o.cls || ""}" style="--w:${o.w || 96}px" role="img" aria-label="${esc(cardName(c))}">${cardSVG(c, o.w || 96)}</div>`;
+  const cardHTML = (c, o = {}) => `<div class="wcard wnum tacard ${isTrump(c) ? "atout" : ""} ${o.cls || ""}" style="--w:${o.w || 96}px" role="img" aria-label="${esc(cardName(c))}">${cardSVG(c, o.w || 96)}</div>`;
   // Dos : le « W » en quatre traits, comme Wajin Uno.
   const backSVG = w => `<svg class="unsvg" viewBox="0 0 240 360" aria-hidden="true"><rect width="240" height="360" fill="${INK}"/>${[["M58,126 L86,234", "h"], ["M86,234 L120,148", "d"], ["M120,148 L154,234", "c"], ["M154,234 L182,126", "s"]].map(([d, q]) => `<path d="${d}" stroke="${SUIT[q][0]}" stroke-width="9" stroke-linecap="round"/>`).join("")}${w >= 74 ? `<text x="120" y="290" text-anchor="middle" font-size="15" letter-spacing="4" font-weight="600" fill="#fff" opacity=".85" ${SANS}>WAJIN TAROT</text>` : ""}</svg>`;
   const back = (w, st = "") => `<div class="wback taback" style="--w:${w}px${st}" aria-hidden="true">${backSVG(w)}</div>`;

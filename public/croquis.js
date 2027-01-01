@@ -164,11 +164,11 @@ window.CroquisUI = ctx => {
     const g = s.game, o = g.opt, n = s.players.filter(p => p.on).length, h = s.isHost;
     const chips = (k, list, cur, f) => list.map(v => `<button class="thchip ${v === cur ? "on" : ""}" data-act="dropt" data-k="${k}" data-v="${v}" aria-pressed="${v === cur}" ${h ? "" : "disabled"}>${f(v)}</button>`).join("");
     const on = new Set(o.cats), words = o.cats.reduce((t, c) => t + (g.catCount[c] || 0), 0);
-    const duel = o.mode === "duel", duelErr = n < 4 ? "Le mode duel demande au moins 4 joueurs." : n % 2 ? "Le mode duel demande un nombre pair de joueurs." : "";
+    const duel = o.mode === "duel", duelErr = n < 3 ? "Le mode duel demande au moins 3 joueurs." : "";
     const modeRow = `<div class="drlopt"><b>Mode de jeu</b><div class="thchips">${[["classic", "Classique"], ["duel", "Duel"]].map(([v, t]) => `<button class="thchip ${o.mode === v ? "on" : ""}" data-act="drmode" data-v="${v}" aria-pressed="${o.mode === v}" ${h ? "" : "disabled"}>${t}</button>`).join("")}</div>
-      <span class="small mut">${duel ? "Deux joueurs dessinent le même mot en même temps. Ceux qui trouvent votent pour le dessin qui les a fait deviner : le gagnant du duel remporte les points. Nombre pair de joueurs, 4 au moins." : "Un joueur dessine, les autres devinent."}</span></div>`;
+      <span class="small mut">${duel ? "Deux joueurs dessinent le même mot en même temps. Ceux qui trouvent votent deux fois : le dessin qui les a fait deviner, et le plus beau. 3 joueurs au moins, pair ou impair." : "Un joueur dessine, les autres devinent."}</span></div>`;
     const rounds = duel
-      ? `<div class="drlopt"><b>Duels</b><span class="small mut">Tout le monde affronte tout le monde une fois${n >= 4 && !(n % 2) ? ` : avec ${n} joueurs, ${n - 1} manches de ${n / 2} duels, soit ${n * (n - 1) / 2} duels en tout.` : "."}</span></div>`
+      ? `<div class="drlopt"><b>Duels</b><span class="small mut">Tout le monde affronte tout le monde une fois${n >= 3 ? ` : avec ${n} joueurs, ${n % 2 ? n : n - 1} manches de ${Math.floor(n / 2)} duel${n >= 4 ? "s" : ""}, soit ${n * (n - 1) / 2} duels en tout.${n % 2 ? " Nombre impair : à chaque manche, un joueur différent ne dessine pas et devine." : ""}` : "."}</span></div>`
       : `<div class="drlopt"><b>Manches</b><div class="thchips">${chips("rounds", [1, 2, 3, 4, 5, 6, 7, 8, 9, 10], o.rounds, v => v)}</div><span class="small mut">Chacun dessine une fois par manche : ${o.rounds} manche${o.rounds > 1 ? "s" : ""} = ${o.rounds} dessin${o.rounds > 1 ? "s" : ""} par joueur.</span></div>`;
     const bad = duel ? duelErr : n < 2 ? "Il faut au moins 2 joueurs." : "";
     return ctx.lobbyTop(s, "Wajin Croquis") + `<div class="opts">${modeRow}${rounds}

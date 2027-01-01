@@ -37,14 +37,13 @@ window.TarotUI = ctx => {
     14: `<path d="M62,212 L48,134 L86,164 L120,112 L154,164 L192,134 L178,212 Z"/><path d="M62,230 H178"/><path d="M120,104 V78 M109,89 H131"/><path d="M120,166 L131,182 L120,198 L109,182 Z"/>${dots([[48, 124], [192, 124]], 7)}`,
     ex: `<path d="M76,212 C78,176 70,146 50,146 C38,146 32,156 32,170 C18,132 40,102 72,110 C88,114 98,128 102,146 C102,122 108,104 120,90 C132,104 138,122 138,146 C142,128 152,114 168,110 C200,102 222,132 208,170 C208,156 202,146 190,146 C170,146 162,176 164,212 Z"/><path d="M74,230 H166"/><path d="M102,146 C106,170 106,192 104,212 M138,146 C134,170 134,192 136,212"/>${dots([[32, 181], [120, 79], [208, 181]], 10)}`
   };
-  const rays = (n, col) => Array.from({ length: n }, (_, i) => { const a = (i / n * 360 - 90) * Math.PI / 180, p = r => `${(120 + r * Math.cos(a)).toFixed(1)},${(180 + r * Math.sin(a)).toFixed(1)}`; return `<path d="M${p(84)} L${p(99)}" stroke="${col}" stroke-width="5" stroke-linecap="round"/>`; }).join("");
   function cardSVG(c, w) {
     const col = colOf(c), n = num(c), s = suit(c), t = c === "ex" ? "★" : FACE[n] && !isTrump(c) ? FACE[n][0] : n;
     const label = (x, sp = 5) => w >= 74 ? `<text x="120" y="296" text-anchor="middle" font-size="17" font-weight="600" letter-spacing="${sp}" fill="${col}" ${SANS}>${x}</text>` : "";
     const big = (y, fz) => `<text x="120" y="${y}" text-anchor="middle" font-size="${fz}" fill="none" stroke="${col}" stroke-width="3.5" ${ANTON}>${n}</text>`;
     let mid;
     if (c === "ex") mid = `<g fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${ART.ex}</g>${label("EXCUSE")}`;
-    else if (s === "a") mid = rays(n, col) + `<text x="120" y="222" text-anchor="middle" font-size="112" fill="none" stroke="${col}" stroke-width="3.5" ${ANTON}>${n}</text>`;
+    else if (s === "a") mid = big(240, n > 9 ? 150 : 170);
     else if (FACE[n]) mid = `<g fill="none" stroke="${col}" stroke-width="5" stroke-linecap="round" stroke-linejoin="round">${ART[n]}</g>${label(FACE[n][1].toUpperCase())}`;
     else mid = big(218, 150) + sign(s, 120, 266, .46, col, 3.5);
     // Coin : valeur et couleur bien lisibles, car les cartes de la main se chevauchent.

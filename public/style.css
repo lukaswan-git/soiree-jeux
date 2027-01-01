@@ -1688,3 +1688,63 @@ body.ingame .orb{animation-play-state:paused}
 @media(min-width:761px){.top .logo{position:absolute;left:50%;top:50%;transform:translate(-50%,-50%)}}
 /* Le bouton Musique (hors mini-lecteur déplacé) se place à droite du tiroir */
 @media(min-width:761px){.mu{left:calc(var(--snw) + 16px)}}
+
+/* ---------- Wajin Tarot : cartes « Nuit » comme Wajin Uno, table en perspective partagée avec Wajin King (.wkp) ---------- */
+.wcard.tacard{background:#141216}
+.wback.taback{border:0;padding:0;overflow:hidden;background:#141216;border-radius:calc(var(--w)*.11)}
+.tahero>div{position:absolute;left:50%;top:50%}
+.tarow{display:flex;flex-wrap:wrap;justify-content:center;gap:8px}
+.tacall{border:0;background:none;padding:0;border-radius:12px;cursor:pointer;transition:transform .25s var(--ease)}
+.tacall:focus-visible{outline:3px solid var(--ink);outline-offset:4px}
+@media(hover:hover){.tacall:hover{transform:translateY(-6px)}}
+.taslot{border-color:rgba(var(--ink-rgb),.35);background:rgba(var(--ink-rgb),.05)}
+.tabids{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));gap:10px}
+.tabid{display:grid;gap:2px;text-align:left;padding:12px 16px;border-radius:18px;border:1.5px solid var(--glass-border);background:rgba(255,255,255,.6);color:var(--ink);cursor:pointer;transition:box-shadow .2s,transform .2s}
+.tabid b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:20px;letter-spacing:.4px}
+.tabid small{font-size:12.5px;font-weight:600;color:var(--soft);line-height:1.3}
+.tabid:hover:not(:disabled),.tabid:focus-visible{box-shadow:0 0 0 2.5px var(--ink);outline:none}
+.tabid:disabled{opacity:.4;cursor:default}
+.tanote{margin:0;padding:8px 14px;border-radius:14px;background:rgba(var(--ink-rgb),.08);font-weight:700;font-size:13.5px}
+.taslam{display:flex;align-items:center;gap:12px;text-align:left;justify-self:center;cursor:pointer}
+.taslam span{display:grid}.taslam small{font-size:12px}
+.tarole{display:inline-block;font-style:normal;font-size:10.5px;font-weight:800;padding:1px 7px;margin-right:6px;border-radius:999px;background:rgba(31,27,36,.1);color:#1F1B24}
+.tarole.taker{background:#1F1B24;color:#FFD27A}.tarole.partner{background:#1F1B24;color:#C3B1FF}
+.turn .tarole.def{background:rgba(255,255,255,.3);color:#fff}
+.tacontract i{font-style:normal;display:inline-block;padding:0 5px;border-radius:6px;background:#141216}
+.tahfb{cursor:pointer;color:inherit;font-family:inherit}
+.tahfp{position:absolute;left:50%;top:12px;transform:translateX(-50%);z-index:20;display:grid;gap:8px;justify-items:center;text-align:center;padding:12px 18px;border-radius:22px;background:rgba(var(--cream-rgb),.95);border:1px solid var(--glass-border);box-shadow:0 20px 50px rgba(var(--ink-rgb),.25);max-width:min(92%,760px);width:max-content}
+.tahfp .tarow{gap:5px;margin-top:6px}
+.tagrid{display:grid;grid-template-columns:minmax(0,1fr) minmax(0,1.15fr);gap:28px;align-items:start}
+.tacalc{display:grid;gap:8px}.tacalc p{margin:0 0 4px}
+.tacalc>div:not(.tadogs){display:flex;justify-content:space-between;align-items:center;gap:12px;padding:8px 14px;border-radius:14px;background:rgba(255,255,255,.28)}
+.tacalc span small{display:block;font-size:12px;color:var(--soft)}
+.tacalc .tot{background:var(--cream)!important}.tacalc .tot b{font-family:Anton,Impact,sans-serif;font-weight:400;font-size:24px}
+.tadogs{display:flex;flex-wrap:wrap;gap:16px}.tadogs small{display:block;margin-bottom:4px;font-weight:700;color:var(--soft)}.tadogs .tarow{gap:4px;justify-content:flex-start}
+@media(max-width:820px){.tagrid{grid-template-columns:1fr}.tahfp{position:static;transform:none;width:auto}.tabids{grid-template-columns:1fr}}
+@media(min-width:821px){
+  /* La main reste ouverte en permanence : 15 à 30 cartes, le coin de chacune doit toujours se lire. */
+  .wkphand.tahand{--drop:12%;--s:1}
+  .tahand .hc .wcard{box-shadow:-2px 2px 8px rgba(0,0,0,.35),inset 0 0 0 1px rgba(255,255,255,.16)}
+  .tahand .hc:hover .wcard{transform:translateY(-30px) scale(1.06)}
+  .tahand .hc.dim:hover .wcard{transform:translateY(-10px)}
+  .tahand .hc:hover{z-index:50!important}
+  .tahand .hc.new::after{top:-10px;left:0;right:auto;width:20px;height:20px;font-size:11px}
+  .tat .wkpme{bottom:calc(var(--mb,190px))}
+  .tat .actbar{bottom:190px}
+  .tat .tapanel{width:min(600px,60%)}
+  .tat .tapanel .bidbox{gap:10px;padding:16px 22px;justify-items:center}
+  .tat .tapanel .tabids{justify-self:stretch}
+  .tat .tahf{margin-top:8px}.tat .tahf .btn{padding:8px 14px;font-size:13px}
+  .card:has(.tat) .wkhead .spills{min-width:0}
+}
+.tapanel .btn:not(.ghost),.bidcenter .btn[data-act="taecart"]{background:var(--ink);color:var(--cream)}
+.tapanel .btn.ghost{background:rgba(var(--ink-rgb),.07);border:1.5px solid rgba(var(--ink-rgb),.25)}
+.tapanel .tgl:not(:checked){background:rgba(var(--ink-rgb),.22)}
+.tahand .hc.sel.new::after{display:none}
+@media(min-width:821px){
+  :root .tat .tapanel .bidbox{background:rgba(var(--cream-rgb),.94)}
+  .tahand .hc.sel .wcard,.tahand .hc.sel.can .wcard{box-shadow:0 0 0 3.5px #FFD27A,0 10px 20px rgba(0,0,0,.35)}
+}
+:root[data-theme="lagon"] .tat .tapanel .bidbox{background:rgba(14,32,84,.94)}
+:root[data-theme="lagon"] :is(.tabid,.tacalc>div:not(.tadogs)){background:rgba(255,255,255,.12)}
+.tacontract i{margin-left:3px}

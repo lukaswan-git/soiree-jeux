@@ -583,7 +583,21 @@ function morphAttrs(a, b) {
   for (const { name, value } of b.attributes) if (a.getAttribute(name) !== value) a.setAttribute(name, value);
   if (a.tagName === "INPUT" && (a.type === "checkbox" || a.type === "radio")) a.checked = b.hasAttribute("checked");
 }
+// Cartes (data-mk) : chaque carte garde son propre élément. Sans ça, une carte jouée décalait les suivantes sur la place
+// de leur voisine, et elles revenaient avant de repartir.
+function morphKeyed(a, b) {
+  const old = new Map(), want = new Set([...b.children].map(y => y.dataset.mk));
+  for (const x of [...a.childNodes]) { if (x.nodeType === 1 && want.has(x.dataset.mk) && !old.has(x.dataset.mk)) old.set(x.dataset.mk, x); else x.remove(); }
+  let at = a.firstChild;
+  for (const y of [...b.children]) {
+    const x = old.get(y.dataset.mk);
+    if (!x) { a.insertBefore(y, at); continue; }
+    if (x === at) at = at.nextSibling; else a.insertBefore(x, at);
+    morphAttrs(x, y); morphKids(x, y);
+  }
+}
 function morphKids(a, b) {
+  if (b.firstElementChild && b.firstElementChild.dataset.mk) return morphKeyed(a, b);
   const na = [...a.childNodes], nb = [...b.childNodes];
   for (let i = 0; i < nb.length; i++) {
     const x = na[i], y = nb[i];
@@ -599,7 +613,7 @@ function morph(el, html) {
   tpl.innerHTML = html;
   // Une animation JS est en cours dans l'écran (cartes qui volent vers la défausse…) : on reconstruit comme avant.
   let busy = false;
-  try { busy = document.getAnimations().some(an => !(window.CSSAnimation && an instanceof CSSAnimation) && !(window.CSSTransition && an instanceof CSSTransition) && an.effect && an.effect.target && el.contains(an.effect.target)); } catch (e) {}
+  try { busy = document.getAnimations().some(an => !(window.CSSAnimation && an instanceof CSSAnimation) && !(window.CSSTransition && an instanceof CSSTransition) && an.effect && an.effect.target && an.id !== "deco" && el.contains(an.effect.target)); } catch (e) {}
   if (busy) { el.innerHTML = html; return; }
   morphKids(el, tpl.content);
 }

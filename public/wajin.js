@@ -384,14 +384,14 @@ window.WajinUI = ctx => {
   function starHTML(s) {
     const g = s.game, { cards, win } = trickState(s, true), N = g.players.length;
     const CW = Math.round(Math.max(56, Math.min(innerHeight * .2, innerWidth * .56 / (N + (N - 1) * .1)))), step = CW * 1.1;
-    const at = (pid, i, cls, inner, tip, label) => {
+    const at = (key, pid, i, cls, inner, tip, label) => {
       const phi = phiOf(s, pid), a = phi * Math.PI / 180, x = (i - (N - 1) / 2) * step;
-      return `<div class="wkpsc ${cls}" data-pid="${esc(pid)}" style="--x:${x.toFixed(1)}px;--y:0px;--fx:${(Math.cos(a) * innerWidth * .3).toFixed(0)}px;--fy:${(Math.sin(a) * innerHeight * .3).toFixed(0)}px;z-index:${i + 1}"><div class="wkprot">${inner}</div>${tip || ""}<span class="wkpname">${label}</span></div>`;
+      return `<div class="wkpsc ${cls}" data-mk="${esc(key)}" data-pid="${esc(pid)}" style="--x:${x.toFixed(1)}px;--y:0px;--fx:${(Math.cos(a) * innerWidth * .3).toFixed(0)}px;--fy:${(Math.sin(a) * innerHeight * .3).toFixed(0)}px;z-index:${i + 1}"><div class="wkprot">${inner}</div>${tip || ""}<span class="wkpname">${label}</span></div>`;
     };
     const who = pid => esc(pid === s.me ? "Toi" : nameOf(s, pid));
-    const out = cards.map((e, i) => at(e.pid, i, e.pid === win ? "win" : "", cardHTML(e.c, { w: CW, as: e.as, v: e.v }), tipHTML(e.c), who(e.pid)));
+    const out = cards.map((e, i) => at(e.c, e.pid, i, e.pid === win ? "win" : "", cardHTML(e.c, { w: CW, as: e.as, v: e.v }), tipHTML(e.c), who(e.pid)));
     // Place vide pour le joueur qui doit jouer.
-    if (g.phase === "play" && g.turn && (g.trick.length || !g.lastTrick)) out.push(at(g.turn, g.trick.length, "ghost", `<div class="wkpghost" style="--w:${CW}px"></div>`, "", g.turn === s.me ? "À toi…" : who(g.turn) + "…"));
+    if (g.phase === "play" && g.turn && (g.trick.length || !g.lastTrick)) out.push(at("vide", g.turn, g.trick.length, "ghost", `<div class="wkpghost" style="--w:${CW}px"></div>`, "", g.turn === s.me ? "À toi…" : who(g.turn) + "…"));
     return `<div class="wkpstar" id="wkpstar" style="--cw:${CW}px">${out.join("")}</div>`;
   }
   let handOpen = false;
@@ -405,7 +405,7 @@ window.WajinUI = ctx => {
     return `<div class="wkphand ${handOpen ? "open" : ""}" style="--cw:${CW}px;--kr:${Math.min(1, 5 / Math.max(1, mid)).toFixed(3)};--ka:${Math.min(1, (4 / Math.max(1, mid)) ** 2).toFixed(3)}">${sorted.map((c, i) => {
       const can = mine && g.playable.includes(c), sel = bandit && banditSel.includes(c), drawn = bandit && g.pending.drawn.includes(c), k = i - mid;
       const cls = [(mine && !can) ? "dim" : "", can ? "can" : "", sel ? "sel" : "", drawn ? "new" : ""].join(" ");
-      return `<button style="--i:${k};--i2:${(k * k).toFixed(2)};z-index:${i + 1}" class="hc ${cls}" data-act="${bandit ? "wkdisc" : "wkplay"}" data-card="${esc(c)}" ${(mine && !can) ? 'aria-disabled="true"' : ""} aria-label="${esc(cardName(c))}">${cardHTML(c, { w: CW })}${tipHTML(c)}</button>`;
+      return `<button data-mk="${esc(c)}" style="--i:${k};--i2:${(k * k).toFixed(2)};z-index:${i + 1}" class="hc ${cls}" data-act="${bandit ? "wkdisc" : "wkplay"}" data-card="${esc(c)}" ${(mine && !can) ? 'aria-disabled="true"' : ""} aria-label="${esc(cardName(c))}">${cardHTML(c, { w: CW })}${tipHTML(c)}</button>`;
     }).join("")}</div>`;
   }
   function tableP(s, head) {
@@ -648,7 +648,7 @@ window.WajinUI = ctx => {
         c.remove();
         if (--n === 0) {
           const w = document.querySelector(`[data-won="${CSS.escape(lt.winner || "")}"]`), tag = w && w.closest(".wkptag");
-          if (tag && !reduce) tag.animate([{ transform: "scale(1)" }, { transform: "scale(1.12)", filter: "drop-shadow(0 0 14px #FFD682)" }, { transform: "scale(1)" }], { duration: 520, easing: "ease-out" });
+          if (tag && !reduce) (tag.animate([{ transform: "scale(1)" }, { transform: "scale(1.12)", filter: "drop-shadow(0 0 14px #FFD682)" }, { transform: "scale(1)" }], { duration: 520, easing: "ease-out" })).id = "deco";   // « deco » : n'oblige pas à reconstruire l'écran (les cartes posées repartaient)
           ctx.paint();
         }
       };

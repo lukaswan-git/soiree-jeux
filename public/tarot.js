@@ -127,10 +127,10 @@ window.TarotUI = ctx => {
   function starHTML(s, T) {
     const g = s.game, { cards, win } = T, N = g.n;
     const CW = Math.round(Math.max(56, Math.min(innerHeight * .2, innerWidth * .56 / (N * 1.1)))), step = CW * 1.1;
-    const at = (pid, i, cls, inner, label) => { const a = phiOf(s, pid) * Math.PI / 180; return `<div class="wkpsc ${cls}" data-pid="${esc(pid)}" style="--x:${((i - (N - 1) / 2) * step).toFixed(1)}px;--y:0px;--fx:${(Math.cos(a) * innerWidth * .3).toFixed(0)}px;--fy:${(Math.sin(a) * innerHeight * .3).toFixed(0)}px;z-index:${i + 1}"><div class="wkprot">${inner}</div><span class="wkpname">${label}</span></div>`; };
+    const at = (key, pid, i, cls, inner, label) => { const a = phiOf(s, pid) * Math.PI / 180; return `<div class="wkpsc ${cls}" data-mk="${esc(key)}" data-pid="${esc(pid)}" style="--x:${((i - (N - 1) / 2) * step).toFixed(1)}px;--y:0px;--fx:${(Math.cos(a) * innerWidth * .3).toFixed(0)}px;--fy:${(Math.sin(a) * innerHeight * .3).toFixed(0)}px;z-index:${i + 1}"><div class="wkprot">${inner}</div><span class="wkpname">${label}</span></div>`; };
     const who = pid => esc(pid === s.me ? "Toi" : nameOf(s, pid));
-    const out = cards.map((e, i) => at(e.pid, i, e.pid === win ? "win" : "", cardHTML(e.c, { w: CW }), who(e.pid)));
-    if (g.phase === "play" && (g.trick.length || !g.lastTrick)) out.push(at(g.turn, g.trick.length, "ghost", `<div class="wkpghost" style="--w:${CW}px"></div>`, g.turn === s.me ? "À toi…" : who(g.turn) + "…"));
+    const out = cards.map((e, i) => at(e.c, e.pid, i, e.pid === win ? "win" : "", cardHTML(e.c, { w: CW }), who(e.pid)));
+    if (g.phase === "play" && (g.trick.length || !g.lastTrick)) out.push(at("vide", g.turn, g.trick.length, "ghost", `<div class="wkpghost" style="--w:${CW}px"></div>`, g.turn === s.me ? "À toi…" : who(g.turn) + "…"));
     return `<div class="wkpstar" id="tastar" style="--cw:${CW}px">${out.join("")}</div>`;
   }
   const rank = c => c === "ex" ? 999 : ["s", "h", "c", "d", "a"].indexOf(suit(c)) * 100 + num(c);
@@ -142,7 +142,7 @@ window.TarotUI = ctx => {
       return { c, can, dim, why, sel: disc && sel.includes(c), fresh: disc && g.dog && g.dog.includes(c), act: disc ? "tadisc" : "taplay" };
     });
   }
-  const handBtn = (x, w, st = "") => `<button ${st ? `style="${st}"` : ""} class="hc ${x.dim ? "dim" : ""} ${x.can ? "can" : ""} ${x.sel ? "sel" : ""} ${x.fresh ? "new" : ""}" data-act="${x.act}" data-card="${esc(x.c)}" ${x.dim ? 'aria-disabled="true"' : ""} aria-label="${esc(cardName(x.c))}">${cardHTML(x.c, { w })}${x.why ? `<div class="wtip small-tip" role="tooltip"><p>${esc(x.why)}</p></div>` : ""}</button>`;
+  const handBtn = (x, w, st = "") => `<button data-mk="${esc(x.c)}" ${st ? `style="${st}"` : ""} class="hc ${x.dim ? "dim" : ""} ${x.can ? "can" : ""} ${x.sel ? "sel" : ""} ${x.fresh ? "new" : ""}" data-act="${x.act}" data-card="${esc(x.c)}" ${x.dim ? 'aria-disabled="true"' : ""} aria-label="${esc(cardName(x.c))}">${cardHTML(x.c, { w })}${x.why ? `<div class="wtip small-tip" role="tooltip"><p>${esc(x.why)}</p></div>` : ""}</button>`;
   function handP(s) {
     if (!s.game.inGame) return "";
     const l = handCards(s), n = l.length, mid = (n - 1) / 2, m = Math.max(1, mid);

@@ -11,6 +11,7 @@ const uno = require("./games/uno");
 const croquis = require("./games/croquis");
 const meninges = require("./games/meninges");
 const motcache = require("./games/motcache");
+const tarot = require("./games/tarot");
 const music = require("./music");
 const WORDS = require("./words");
 
@@ -31,7 +32,7 @@ const validAv = a => typeof a === "string" && a.startsWith("img:") && AVATARS.in
 app.get("/api/avatars", (req, res) => res.json(AVATARS));
 app.get("/api/words", (req, res) => res.json(WORDS));
 
-const MAX_PLAYERS = { imp: 10, wk: wajin.MAX_PLAYERS, bk: 4, uno: uno.MAX_PLAYERS, dr: 12, mn: 12, mc: motcache.MAX_PLAYERS };
+const MAX_PLAYERS = { imp: 10, wk: wajin.MAX_PLAYERS, bk: 4, uno: uno.MAX_PLAYERS, dr: 12, mn: 12, mc: motcache.MAX_PLAYERS, ta: tarot.MAX_PLAYERS };
 const rooms = new Map(); // code -> partie
 
 const clean = (s, n) => String(s ?? "").replace(/[\u0000-\u001f]/g, "").trim().slice(0, n);
@@ -72,7 +73,7 @@ function scheduleTurn(room) {
 // Wajin King : une seule minuterie par partie, recalée à chaque changement.
 function scheduleWk(room) {
   clearTimeout(room.wkT);
-  const field = room.kind === "bk" ? "bk" : room.kind === "uno" ? "uno" : room.kind === "dr" ? "dr" : room.kind === "mn" ? "mn" : room.kind === "mc" ? "mc" : "wk", eng = room.kind === "bk" ? bloks : room.kind === "uno" ? uno : room.kind === "dr" ? croquis : room.kind === "mn" ? meninges : room.kind === "mc" ? motcache : wajin;
+  const field = room.kind === "bk" ? "bk" : room.kind === "uno" ? "uno" : room.kind === "dr" ? "dr" : room.kind === "mn" ? "mn" : room.kind === "mc" ? "mc" : room.kind === "ta" ? "ta" : "wk", eng = room.kind === "bk" ? bloks : room.kind === "uno" ? uno : room.kind === "dr" ? croquis : room.kind === "mn" ? meninges : room.kind === "mc" ? motcache : room.kind === "ta" ? tarot : wajin;
   const W = room[field];
   // Uno : la bulle à chiffres a son propre minuteur, on se réveille au plus tôt des deux.
   const at = () => Math.min(W.deadline || Infinity, (W.duel && W.duel.until) || Infinity);
@@ -89,10 +90,11 @@ function broadcast(room) {
   if (room.kind === "dr") croquis.check(room);
   if (room.kind === "mn") meninges.check(room);
   if (room.kind === "mc") motcache.check(room);
-  if (room.kind === "wk" || room.kind === "bk" || room.kind === "uno" || room.kind === "dr" || room.kind === "mn" || room.kind === "mc") scheduleWk(room);
+  if (room.kind === "ta") tarot.check(room);
+  if (room.kind === "wk" || room.kind === "bk" || room.kind === "uno" || room.kind === "dr" || room.kind === "mn" || room.kind === "mc" || room.kind === "ta") scheduleWk(room);
   else { imposteur.settle(room); scheduleTurn(room); }
   ensureHost(room);
-  const players = room.players.filter(p => p.on || (room.g && room.g.o.includes(p.pid)) || (room.wk && room.wk.order.includes(p.pid)) || (room.bk && room.bk.order.includes(p.pid)) || (room.uno && room.uno.order.includes(p.pid)) || (room.dr && room.dr.order.includes(p.pid)) || (room.mn && room.mn.order.includes(p.pid)) || motcache.inGame(room, p.pid))
+  const players = room.players.filter(p => p.on || (room.g && room.g.o.includes(p.pid)) || (room.wk && room.wk.order.includes(p.pid)) || (room.bk && room.bk.order.includes(p.pid)) || (room.uno && room.uno.order.includes(p.pid)) || (room.dr && room.dr.order.includes(p.pid)) || (room.mn && room.mn.order.includes(p.pid)) || motcache.inGame(room, p.pid) || tarot.inGame(room, p.pid))
     .map(p => ({ pid: p.pid, name: p.name, av: p.av, on: p.on, host: p.pid === room.host }));
   if (room.kind === "uno") {
     for (const p of room.players) {
@@ -121,6 +123,13 @@ function broadcast(room) {
     for (const p of room.players) {
       if (!p.on || !p.sid) continue;
       io.to(p.sid).emit("state", { kind: "mc", code: room.code, me: p.pid, isHost: p.pid === room.host, players, game: motcache.view(room, p.pid) });
+    }
+    return;
+  }
+  if (room.kind === "ta") {
+    for (const p of room.players) {
+      if (!p.on || !p.sid) continue;
+      io.to(p.sid).emit("state", { kind: "ta", code: room.code, me: p.pid, isHost: p.pid === room.host, players, game: tarot.view(room, p.pid) });
     }
     return;
   }
@@ -176,7 +185,7 @@ io.on("connection", socket => {
     if (typeof ack !== "function") return;
     const name = clean(d && d.name, 16), pid = d && d.pid;
     if (!name || !validPid(pid)) return ack({ error: "Choisis un pseudo." });
-    const kind = d && ["wk", "bk", "uno", "dr", "mn", "mc"].includes(d.kind) ? d.kind : "imp";
+    const kind = d && ["wk", "bk", "uno", "dr", "mn", "mc", "ta"].includes(d.kind) ? d.kind : "imp";
     const r = { kind, code: newCode(), host: pid, owner: pid, players: [], g: null, sc: {}, scored: null, timer: null, opt: { white: false, cats: [...WORDS.CATS] }, custom: null, wk: null, bk: null, wkOpt: { kraken: true, baleine: true, raie: true, butin: true, as: false }, bkOpt: { pal: "sorbet" }, uno: null, unoOpt: { stack: true, challenge: true, sevenZero: false, drawUntil: false, show: false, wizz: false } };
     rooms.set(r.code, r);
     attach(r, pid, name, d.av);
@@ -204,13 +213,14 @@ io.on("connection", socket => {
     else if (room.kind === "dr") { const err = croquis.newGame(room); if (err) return err; }
     else if (room.kind === "mn") { const err = meninges.newGame(room); if (err) return err; }
     else if (room.kind === "mc") { const err = motcache.newGame(room); if (err) return err; }
+    else if (room.kind === "ta") { const err = tarot.newGame(room); if (err) return err; }
     else imposteur.start(room);
   }));
-  socket.on("lobby", hostOnly(() => { room.g = null; room.wk = null; room.bk = null; room.uno = null; room.dr = null; room.mn = null; room.mc = null; clearTimeout(room.wkT); if (room.turn) { clearTimeout(room.turn.t); room.turn = null; } }));
+  socket.on("lobby", hostOnly(() => { room.g = null; room.wk = null; room.bk = null; room.uno = null; room.dr = null; room.mn = null; room.mc = null; room.ta = null; clearTimeout(room.wkT); if (room.turn) { clearTimeout(room.turn.t); room.turn = null; } }));
   // Le salon garde ses joueurs et son code : depuis le salon d'attente, l'hôte choisit le jeu suivant.
   socket.on("kind", hostOnly(k => {
     if (!Object.keys(MAX_PLAYERS).includes(k)) return "Jeu inconnu.";
-    if (room.g || room.wk || room.bk || room.uno || room.dr || room.mn || room.mc) return "Reviens d'abord au salon.";
+    if (room.g || room.wk || room.bk || room.uno || room.dr || room.mn || room.mc || room.ta) return "Reviens d'abord au salon.";
     const n = room.players.filter(p => p.on).length;
     if (n > MAX_PLAYERS[k]) return `Trop de joueurs pour ce jeu (${MAX_PLAYERS[k]} maximum).`;
     room.kind = k;
@@ -276,6 +286,18 @@ io.on("connection", socket => {
     const out = motcache.draft(room, me.pid, t);
     if (out) socket.to(room.code).emit("mc:draft", out);
   });
+  // Wajin Tarot
+  socket.on("ta:opt", hostOnly(d => { if (room.kind === "ta" && !room.ta && d && typeof d === "object") tarot.setOpt(room, d); }));
+  socket.on("ta:next", hostOnly(() => { if (room.kind === "ta" && room.ta) return tarot.next(room); }));
+  socket.on("ta:finish", hostOnly(() => { if (room.kind === "ta" && room.ta) return tarot.finish(room); }));
+  for (const [ev, fn] of [["ta:bid", tarot.bid], ["ta:call", tarot.call], ["ta:ecart", tarot.ecart], ["ta:handful", tarot.handful], ["ta:play", tarot.play]]) {
+    socket.on(ev, (val, ack) => {
+      if (!room || !me || room.kind !== "ta" || !room.ta || !room.ta.order.includes(me.pid)) return;
+      const err = fn(room, me.pid, ev === "ta:ecart" ? val : String(val ?? ""));
+      if (typeof ack === "function") ack({ error: err });
+      if (!err) broadcast(room);
+    });
+  }
   // Wajin Uno
   socket.on("uno:opt", hostOnly(d => { if (room.kind === "uno" && !room.uno && d && uno.OPTS.includes(d.key)) room.unoOpt[d.key] = !!d.on; }));
   socket.on("uno:next", hostOnly(() => uno.nextRound(room)));
@@ -364,7 +386,7 @@ io.on("connection", socket => {
     if (me.sid && me.sid !== socket.id) { socket.leave(r.code); room = null; me = null; return; }
     me.on = false; me.sid = null;
     // Dans le salon (pas de manche en cours pour lui), un joueur qui part disparaît de la liste.
-    const inGame = id => (r.g && r.g.o.includes(id)) || (r.wk && r.wk.order.includes(id)) || (r.bk && r.bk.order.includes(id)) || (r.uno && r.uno.order.includes(id)) || (r.dr && r.dr.order.includes(id)) || (r.mn && r.mn.order.includes(id)) || motcache.inGame(r, id);
+    const inGame = id => (r.g && r.g.o.includes(id)) || (r.wk && r.wk.order.includes(id)) || (r.bk && r.bk.order.includes(id)) || (r.uno && r.uno.order.includes(id)) || (r.dr && r.dr.order.includes(id)) || (r.mn && r.mn.order.includes(id)) || motcache.inGame(r, id) || tarot.inGame(r, id);
     if (forget || !inGame(me.pid)) r.players = r.players.filter(p => p !== me || inGame(p.pid));
     socket.leave(r.code);
     room = null; me = null;

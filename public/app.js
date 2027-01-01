@@ -71,6 +71,7 @@ if (socket) {
     else if (st.kind === "dr") { DR.onState(st); if (st.game && st.game.left) startTimer(st.game.left, st.game.total); }
     else if (st.kind === "mn") { MN.onState(st); if (st.game && st.game.left) startTimer(st.game.left, st.game.total); }
     else if (st.kind === "mc") { MC.onState(st); if (st.game && st.game.left) startTimer(st.game.left, st.game.total); }
+    else if (st.kind === "ta") { TA.onState(st); if (st.game && st.game.left) startTimer(st.game.left, st.game.total); }
     else if (st.game && st.game.phase === "clues") startTimer(st.game.left, st.game.turnMs);
     if (mode === "online") render();
     if (mode === "online" || peek) turnAlert(st);
@@ -106,7 +107,7 @@ function leaveOnline() { if (code) setRoomUrl(""); if (socket && (mode === "onli
 
 // ---------- Morceaux d'écran ----------
 function hubHTML() {
-  return `<div class="dotsrow"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><span>01 / 07 · LES JEUX</span></div>
+  return `<div class="dotsrow"><i class="on"></i><i></i><i></i><i></i><i></i><i></i><i></i><i></i><span>01 / 08 · LES JEUX</span></div>
   <h2>TOUS LES JEUX</h2>
   <div class="games">
     <button class="game glass" data-act="imp"><span class="n">01</span><h3>L'IMPOSTEUR</h3><p>3 à 10 joueurs · en ligne ou sur un seul téléphone</p><span class="go">Jouer</span></button>
@@ -116,6 +117,7 @@ function hubHTML() {
     <button class="game glass" data-act="dr"><span class="n">05</span><h3>WAJIN CROQUIS</h3><p>Un joueur dessine un mot secret, les autres devinent le plus vite possible dans le chat. 2 à 12 joueurs.</p><span class="go">Jouer</span></button>
     <button class="game glass" data-act="mn"><span class="n">06</span><h3>WAJIN MÉNINGES</h3><p>Masculin ou féminin, vraie ou fausse expression, titres détournés, mot mystère… des mini-jeux de mots et de culture. 1 à 12 joueurs.</p><span class="go">Jouer</span></button>
     <button class="game glass" data-act="mc"><span class="n">07</span><h3>WAJIN MOT CACHÉ</h3><p>Trouve le mot lettre par lettre, chacun pour soi ou en teams de 2. À la moindre faute, la main passe. 1 à 12 joueurs.</p><span class="go">Jouer</span></button>
+    <button class="game glass" data-act="ta"><span class="n">08</span><h3>WAJIN TAROT</h3><p>Le vrai Tarot français : enchères, chien, atouts et bouts. À 5, le partenaire du preneur reste secret. 3 à 5 joueurs.</p><span class="go">Jouer</span></button>
   </div>`;
 }
 function wkHTML() {
@@ -158,6 +160,13 @@ function mcHTML() {
   return `<div class="ghead"><h2>Wajin Mot Caché</h2>${rulesBtn("mc")}</div><p class="mut">Un mot de 6, 7 ou 8 lettres à trouver, dont on connaît la première. À chaque essai, les lettres bien placées et mal placées s'allument. Chacun pour soi ou en teams de 2 : tant que tu ne fais pas de faute, tu gardes la main. 1 à 12 joueurs, en ligne.</p>
   <div class="modes">
     <div class="mode"><h3>Créer une partie</h3><label for="pseudo">Ton pseudo</label><input type="text" id="pseudo" maxlength="16" autocomplete="off"><button class="btn" data-act="mccreate">Créer une partie</button></div>
+    <div class="mode"><h3>Rejoindre</h3><p class="mut small" style="margin:0">Tape le code donné par l'hôte, ou ouvre directement son lien d'invitation.</p><form data-form="join" class="row"><input type="text" id="joincode" class="grow" maxlength="8" placeholder="Code" autocomplete="off" aria-label="Code de la partie" style="text-transform:uppercase"><button class="btn ghost">Rejoindre</button></form></div>
+  </div>${err ? `<div class="err" style="margin-top:14px">${err}</div>` : ""}`;
+}
+function taHTML() {
+  return `<div class="ghead"><h2>Wajin Tarot</h2>${rulesBtn("ta")}</div><p class="mut">Le vrai Tarot français à 78 cartes, en ligne. Annonce petite ou garde, prends le chien, puis marque assez de points avec tes bouts. Le site bloque les coups interdits et compte les points. À 5, le preneur appelle un roi et son partenaire reste secret. 3 à 5 joueurs.</p>
+  <div class="modes">
+    <div class="mode"><h3>Créer une partie</h3><label for="pseudo">Ton pseudo</label><input type="text" id="pseudo" maxlength="16" autocomplete="off"><button class="btn" data-act="tacreate">Créer une partie</button></div>
     <div class="mode"><h3>Rejoindre</h3><p class="mut small" style="margin:0">Tape le code donné par l'hôte, ou ouvre directement son lien d'invitation.</p><form data-form="join" class="row"><input type="text" id="joincode" class="grow" maxlength="8" placeholder="Code" autocomplete="off" aria-label="Code de la partie" style="text-transform:uppercase"><button class="btn ghost">Rejoindre</button></form></div>
   </div>${err ? `<div class="err" style="margin-top:14px">${err}</div>` : ""}`;
 }
@@ -215,7 +224,18 @@ function rulesOf(k) {
   <h3>Chacun pour soi</h3><p>Tout le monde joue en même temps sur le même mot, chacun sur sa grille. On voit seulement les couleurs des lignes des autres, pas leurs lettres. Une faute fait juste perdre la ligne. Le premier qui trouve le mot gagne les points ; si personne ne trouve en 6 lignes, le mot est révélé.</p>
   <h3>Les teams</h3><p>Des teams de 2 : 4 joueurs = 2 teams, 6 joueurs = 3 teams, et ainsi de suite. Chacun clique sur sa team dans le salon. Il faut un nombre pair de joueurs.</p>
   <h3>Les points</h3><ul><li>Mot trouvé à la 1re ligne : 60 points, puis 10 de moins par ligne (10 points à la 6e).</li><li>À chaque mot, ce n'est pas la même team qui commence.</li><li>Après le dernier mot, le plus gros total gagne.</li></ul>`;
-  return k === "wk" ? wk : k === "bk" ? bk : k === "uno" ? un : k === "dr" ? dr : k === "mn" ? mn : k === "mc" ? mc : imp;
+  const ta = `<h2>RÈGLES DE WAJIN TAROT</h2>
+  <p>De 3 à 5 joueurs, en ligne, avec les règles officielles du Tarot français. 78 cartes : 4 couleurs de 14 cartes (du 1 au 10, Valet, Cavalier, Dame, Roi), 21 atouts et l'Excuse. L'hôte choisit 3, 5 ou 10 donnes, ou sans limite.</p>
+  <h3>Le but</h3><p>Un joueur, le preneur, joue contre les autres. Il doit faire assez de points dans ses plis, et il lui en faut moins s'il a des <b>bouts</b> (le 1 d'atout, appelé le Petit, le 21 d'atout et l'Excuse) :</p><ul><li>Sans bout : 56 points</li><li>1 bout : 51 points</li><li>2 bouts : 41 points</li><li>3 bouts : 36 points</li></ul>
+  <h3>La valeur des cartes</h3><ul><li>Bout ou Roi : 4,5 points</li><li>Dame : 3,5 points</li><li>Cavalier : 2,5 points</li><li>Valet : 1,5 point</li><li>Toutes les autres, atouts compris : 0,5 point</li></ul><p>Il y a 91 points en tout.</p>
+  <h3>Les enchères</h3><p>Chacun parle une fois : passer, ou annoncer plus haut que le précédent. Si tout le monde passe, on redistribue.</p><ul><li><b>Petite</b> : tu prends le chien. Points × 1.</li><li><b>Garde</b> : tu prends le chien. Points × 2.</li><li><b>Garde sans</b> : le chien reste caché, mais compte pour toi. Points × 4.</li><li><b>Garde contre</b> : le chien reste caché et compte pour la défense. Points × 6.</li></ul>
+  <h3>Le chien et l'écart</h3><p>En petite et en garde, tout le monde voit le chien (6 cartes, ou 3 à 5 joueurs). Le preneur le prend, puis met autant de cartes à l'écart : elles comptent pour lui. Les rois et les bouts ne vont jamais à l'écart, et les atouts seulement s'il n'a pas le choix.</p>
+  <h3>À 5 joueurs</h3><p>Avant de voir le chien, le preneur appelle un roi (ou une dame s'il a les 4 rois). Celui qui l'a devient son partenaire, sans le dire. Il est dévoilé quand la carte appelée est jouée. Si le preneur a lui-même cette carte, ou si elle est dans le chien, il joue seul contre quatre. À la première carte de la donne, on ne peut pas jouer la couleur appelée, sauf la carte appelée elle-même.</p>
+  <h3>Jouer une carte</h3><ul><li>Il faut jouer la couleur demandée.</li><li>Si tu n'en as pas, tu dois couper à l'atout.</li><li>À l'atout, tu dois monter au-dessus du plus gros atout déjà posé si tu peux.</li><li>Sans couleur ni atout, tu joues ce que tu veux.</li><li>L'Excuse se joue quand tu veux. Elle ne gagne pas le pli, mais ton camp la garde. Jouée au dernier pli, elle passe à l'autre camp.</li></ul><p>Les cartes interdites sont grisées : passe la souris dessus pour savoir pourquoi.</p>
+  <h3>Les bonus</h3><ul><li><b>Petit au bout</b> : le Petit joué au dernier pli donne 10 points (multipliés par le contrat) au camp qui gagne ce pli.</li><li><b>Poignée</b> : avec beaucoup d'atouts, tu peux les montrer avant de jouer ta première carte. Simple +20, double +30, triple +40, pour le camp qui gagne la donne. Il en faut 10, 13 ou 15 à 4 joueurs, 13, 15 ou 18 à 3 joueurs, et 8, 10 ou 13 à 5 joueurs.</li><li><b>Chelem</b> : tous les plis pour le même camp. +400 si le preneur l'a annoncé, +200 sinon, et −200 s'il est annoncé mais raté.</li></ul>
+  <h3>Le score</h3><p>(25 + l'écart avec les points à faire) × le contrat, plus les bonus. Chaque défenseur perd ou gagne ce total, et le preneur reçoit ou paie pour tous. À 5, il en laisse un tiers à son partenaire.</p>
+  <h3>Cas particuliers</h3><p>Petit sec (le Petit comme seul atout, sans l'Excuse) : la donne est annulée et on redistribue. Chrono : 30 secondes par carte, 60 pour l'écart. Ensuite, le site passe l'enchère ou joue une petite carte autorisée à ta place.</p>`;
+  return k === "ta" ? ta : k === "wk" ? wk : k === "bk" ? bk : k === "uno" ? un : k === "dr" ? dr : k === "mn" ? mn : k === "mc" ? mc : imp;
 }
 let rulesOpen = null;
 function rulesBtn(k) { return `<button class="btn ghost rulesbtn" data-act="rulesopen" data-g="${k}"><svg viewBox="0 0 24 24" width="18" height="18" aria-hidden="true"><path d="M5 4h9a4 4 0 0 1 4 4v12H9a4 4 0 0 1-4-4z M5 16a4 4 0 0 1 4-4h9" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round"/></svg>Règles du jeu</button>`; }
@@ -331,8 +351,8 @@ document.addEventListener("scroll", e => {
   lobScrollT = setTimeout(() => bar.classList.remove("scrolling"), 700);
 }, true);
 // Le salon garde ses joueurs et son code : l'hôte choisit ici le jeu, puis un autre après la partie.
-const LOBBY_GAMES = [["imp", "Imposteur", "3 à 10", 10], ["wk", "King", "2 à 8", 8], ["bk", "Bloks", "2 ou 4", 4], ["uno", "Uno", "2 à 10", 10], ["dr", "Croquis", "2 à 12", 12], ["mn", "Méninges", "1 à 12", 12], ["mc", "Mot Caché", "1 à 12", 12]];
-const LOBBY_KINDS = ["wk", "bk", "uno", "dr", "mn", "mc"];
+const LOBBY_GAMES = [["imp", "Imposteur", "3 à 10", 10], ["wk", "King", "2 à 8", 8], ["bk", "Bloks", "2 ou 4", 4], ["uno", "Uno", "2 à 10", 10], ["dr", "Croquis", "2 à 12", 12], ["mn", "Méninges", "1 à 12", 12], ["mc", "Mot Caché", "1 à 12", 12], ["ta", "Tarot", "3 à 5", 5]];
+const LOBBY_KINDS = ["wk", "bk", "uno", "dr", "mn", "mc", "ta"];
 let gpOpen = false; // tuiles des jeux dépliées (hôte, après « Changer »)
 function gamePicker(s) {
   const n = s.players.filter(p => p.on).length, cur = LOBBY_KINDS.includes(s.kind) ? s.kind : "imp";
@@ -383,6 +403,7 @@ function onlineHTML() {
   if (S && S.kind === "uno") return UN.game(S) + (err ? `<div class="err" style="margin-top:12px">${err}</div>` : "");
   if (S && S.kind === "dr") return DR.game(S) + (err ? `<div class="err" style="margin-top:12px">${err}</div>` : "");
   if (S && S.kind === "mn") return MN.game(S) + (err ? `<div class="err" style="margin-top:12px">${err}</div>` : "");
+  if (S && S.kind === "ta") return TA.game(S) + (err ? `<div class="err" style="margin-top:12px">${err}</div>` : "");
   if (S && S.kind === "mc") return MC.game(S) + (err ? `<div class="err" style="margin-top:12px">${err}</div>` : "");
   if (!S) return `<p class="mut">Connexion à la partie…</p>`;
   const g = S.game, ps = S.players, name = id => (ps.find(p => p.pid === id) || {}).name || "?";
@@ -507,8 +528,8 @@ window.addEventListener("popstate", e => {
   if (target === "local" && !L) target = "imp";
   leaveOnline(); fromPop = true; mode = target; render(); fromPop = false;
 });
-const NAVI = { hub: 0, imp: 1, local: 1, wk: 2, bk: 3, uno: 4, dr: 5, mn: 6, mc: 7 };
-const navKey = () => mode === "online" ? (S && ["wk", "bk", "uno", "dr", "mn", "mc"].includes(S.kind) ? S.kind : "imp") : mode === "local" ? "imp" : mode;
+const NAVI = { hub: 0, imp: 1, local: 1, wk: 2, bk: 3, uno: 4, dr: 5, mn: 6, mc: 7, ta: 8 };
+const navKey = () => mode === "online" ? (S && ["wk", "bk", "uno", "dr", "mn", "mc", "ta"].includes(S.kind) ? S.kind : "imp") : mode === "local" ? "imp" : mode;
 function setNav() {
   const bb = $("#backbtn"); if (bb) { bb.classList.toggle("hide", mode === "hub"); bb.tabIndex = mode === "hub" ? -1 : 0; }
   const nav = navKey();
@@ -545,6 +566,7 @@ function screenKey() {
   if (mode === "online" && S && S.kind === "bk") return "online:bk:" + S.game.phase;
   if (mode === "online" && S && S.kind === "dr") return "online:dr:" + (S.game.phase === "lobby" ? "lobby" : "game");
   if (mode === "online" && S && S.kind === "mn") return "online:mn:" + (S.game.phase === "lobby" ? "lobby" : "game");
+  if (mode === "online" && S && S.kind === "ta") { const p = S.game.phase; return "online:ta:" + (["lobby", "roundEnd", "end"].includes(p) ? p : "play") + ":" + (S.game.round || 0); }
   if (mode === "online" && S && S.kind === "mc") return "online:mc:" + (S.game.phase === "lobby" ? "lobby" : "game");
   if (mode === "online" && S && S.kind === "uno") { const p = S.game.phase; return "online:uno:" + (p === "play" ? "play" : p) + ":" + (S.game.round || 0); }
   if (mode === "online") return "online:" + (S ? S.game.phase : "wait");
@@ -588,7 +610,7 @@ function paint() {
   // Le contenu vit dans un « écran » (.scr) : pendant un glissement, l'ancien écran reste affiché à côté.
   let cur = card.querySelector(".scr.cur");
   if (!cur) { card.innerHTML = ""; cur = document.createElement("div"); cur.className = "scr cur"; card.appendChild(cur); }
-  morph(cur, mode === "hub" ? hubHTML() : mode === "rules" ? hubHTML() : mode === "wk" ? wkHTML() : mode === "bk" ? bkHTML() : mode === "uno" ? unoHTML() : mode === "dr" ? drHTML() : mode === "mn" ? mnHTML() : mode === "mc" ? mcHTML() : mode === "imp" ? impHTML() : mode === "local" ? localHTML() : onlineHTML());
+  morph(cur, mode === "hub" ? hubHTML() : mode === "rules" ? hubHTML() : mode === "wk" ? wkHTML() : mode === "bk" ? bkHTML() : mode === "uno" ? unoHTML() : mode === "dr" ? drHTML() : mode === "mn" ? mnHTML() : mode === "mc" ? mcHTML() : mode === "ta" ? taHTML() : mode === "imp" ? impHTML() : mode === "local" ? localHTML() : onlineHTML());
   card.classList.toggle("bare", mode === "hub");
   document.body.classList.toggle("ingame", mode === "online");
   card.classList.toggle("wide", !!cur.querySelector(".board,.wkt,.rend,.bkwrap,.drgame,.mngame,.mcgame"));
@@ -602,6 +624,7 @@ function paint() {
   if (mode === "online" && S && S.kind === "dr") DR.after();
   if (mode === "online" && S && S.kind === "mn") MN.after();
   if (mode === "online" && S && S.kind === "mc") MC.after();
+  if (mode === "online" && S && S.kind === "ta") TA.after();
   if (fid) { const i = cur.querySelector("#" + CSS.escape(fid)); if (i) { i.focus({ preventScroll: true }); const l = i.value.length; try { i.setSelectionRange(l, l); } catch (e) {} } }
 }
 let goBack = false, pushTok = 0;
@@ -673,13 +696,16 @@ const UN = window.UnoUI({ esc, av, state: () => S, paint: () => paint(), send: (
 const DR = window.CroquisUI({ esc, av, state: () => S, paint: () => paint(), send: (ev, v) => ev === "dr:op" ? socket && socket.emit(ev, v) : send(ev, v), timerHTML: () => timerHTML(), lobbyTop: (s, n) => lobbyTop(s, n), lobbyGo });
 const MN = window.MeningesUI({ esc, av, state: () => S, paint: () => paint(), send: (ev, v) => send(ev, v), timerHTML: () => timerHTML(), lobbyTop: (s, n) => lobbyTop(s, n), lobbyGo, clearDraft: id => { drafts[id] = ""; } });
 const MC = window.MotCacheUI({ esc, av, state: () => S, paint: () => paint(), send: (ev, v) => send(ev, v), emit: (ev, v) => socket && socket.emit(ev, v), timerHTML: () => timerHTML(), lobbyTop: (s, n) => lobbyTop(s, n), lobbyGo });
+const TA = window.TarotUI({ esc, av, state: () => S, paint: () => paint(), send: (ev, v) => send(ev, v), timerHTML: () => timerHTML(), lobbyTop: (s, n) => lobbyTop(s, n), lobbyGo });
 const BK = window.BloksUI({ esc, av, state: () => S, paint: () => paint(), send: (ev, v) => send(ev, v), timerHTML: () => timerHTML(), lobbyTop: (s, n) => lobbyTop(s, n), lobbyGo });
 
 // ---------- Affiche de l'accueil : alterne entre les jeux ----------
 // Pour ajouter un jeu : ajoute une entrée dans HERO (numéro, grand mot, résumés à gauche, illustration au centre, texte et bouton).
 const IMP_SETS = [["PIZZA", "four", "italie", "fromage"], ["CHAT", "moustaches", "croquettes", "ronronne"], ["PLAGE", "sable", "serviette", "vagues"]];
 const WK_CARDS = [["king", "Pari : 2", "+30 pirate capturé", "Pli 3 / 5"], ["sirene2", "+40 Wajin King capturé", "Pari : 1", "Manche 4 / 10"], ["kraken", "Pli détruit !", "Pari : 0", "Pli 2 / 3"]];
-let impSet = 0, wkSet = 0, bkSet = 0, unoSet = 0, drSet = 0, mnSet = 0, mcSet = 0;
+let impSet = 0, wkSet = 0, bkSet = 0, unoSet = 0, drSet = 0, mnSet = 0, mcSet = 0, taSet = 0;
+// Affiche de Wajin Tarot : les trois bouts, puis d'autres belles cartes.
+const TA_SETS = [["a1", "a21", "ex"], ["h14", "s13", "d12"], ["c11", "a21", "h13"]];
 // Affiche de Wajin Mot Caché : une petite grille avec trois essais, le dernier est le bon.
 const MC_SETS = [["JARDIN", "JAMBON", "JARGON", "+40 points", "Team 2 a la main"], ["CHAPEAU", "CHAMEAU", "CHATEAU", "Mot inconnu !", "Lettre bonus"], ["PAPILLON", "PANTALON", "PAVILLON", "+40 points", "Trouvé en 3 lignes"]];
 function mcRes(g, w) {
@@ -761,6 +787,14 @@ const HERO = [
       ["Garder la main", "Tant que tu proposes des mots qui existent, tu gardes la main. Mot inconnu ou trop lent : la main passe, avec une lettre bonus."],
       ["Les points", "60 points si tu trouves à la 1re ligne, puis 10 de moins par ligne. En teams de 2, les coéquipiers proposent chacun leur tour."]],
     stage: () => { const [w, a, b, t1, t2] = MC_SETS[mcSet]; return `<div class="mchero glass" style="--n:${w.length}">${[a, b, w].map(g => `<div>${Array.from(g, (c, i) => `<i class="p${mcRes(g, w)[i]}"><b>${c}</b></i>`).join("")}</div>`).join("")}</div><span class="glass bubble float b1">${esc(t1)}</span><span class="glass bubble float2 b2">${esc(t2)}</span><span class="glass bubble float b3">Mot ${mcSet + 3} / 10</span>`; }
+  },
+  {
+    act: "ta", num: "08", big: "TAROT", btn: "Jouer à Wajin Tarot",
+    text: "Le vrai Tarot français : annonce, prends le chien et protège tes bouts. 3 à 5 joueurs.",
+    side: [["Comment jouer", "Un preneur joue contre les autres. Il annonce petite ou garde, prend le chien, puis doit faire assez de points dans ses plis."],
+      ["Les bouts", "Le Petit, le 21 et l'Excuse. Plus tu en as, moins il te faut de points : 56, 51, 41 ou 36."],
+      ["À 5 joueurs", "Le preneur appelle un roi. Celui qui l'a joue avec lui, et personne d'autre ne le sait avant que ce roi soit joué."]],
+    stage: () => { const [a, b, c] = TA_SETS[taSet]; return `<div class="unhero tahero"><div class="h1">${TA.cardHTML(a, { w: 120 })}</div><div class="h2">${TA.cardHTML(b, { w: 120 })}</div><div class="h3">${TA.cardHTML(c, { w: 120 })}</div></div><span class="glass bubble float b1">Garde !</span><span class="glass bubble float2 b2">Petit au bout +10</span><span class="glass bubble float b3">Donne 2 / 5</span>`; }
   }
 ];
 let heroIdx = 0, heroTok = 0, heroPaused = false;
@@ -781,6 +815,7 @@ function heroShow(i, dir) {
   if (i === 3) unoSet = (unoSet + 1) % UNO_SETS.length;
   if (i === 4) drSet = (drSet + 1) % DR_SETS.length;
   if (i === 5) mnSet = (mnSet + 1) % MN_SETS.length;
+  if (i === 7) taSet = (taSet + 1) % TA_SETS.length;
   if (i === 6) mcSet = (mcSet + 1) % MC_SETS.length;
   const swap = () => { if (tok !== heroTok) return; heroIdx = i; box.innerHTML = heroHTML(i); heroDots(); if (!reduced()) { box.classList.remove("out-next", "out-prev"); void box.offsetWidth; box.classList.add("slide-" + dir); } };
   if (reduced() || $("#hero").hidden) return swap();
@@ -839,13 +874,13 @@ document.addEventListener("click", e => {
   if (act === "rulesopen") { openRules(b.dataset.g); return; }
   if (act === "rulesclose") { closeRules(); return; }
   if (act === "rules") {
-    if (mode === "online" && S) { peek = true; rulesGame = ["wk", "bk", "uno", "dr", "mn", "mc"].includes(S.kind) ? S.kind : "imp"; mode = "rules"; render(); }
+    if (mode === "online" && S) { peek = true; rulesGame = ["wk", "bk", "uno", "dr", "mn", "mc", "ta"].includes(S.kind) ? S.kind : "imp"; mode = "rules"; render(); }
     else if (!(mode === "rules" && peek)) { leaveOnline(); mode = "rules"; render(); }
   }
   if (act === "backroom") { peek = false; mode = "online"; render(); }
   if (act === "imp") { leaveOnline(); mode = "imp"; render(); }
   if (act === "create") enter(null);
-  if (act === "leave") { const k = S && S.kind; leaveOnline(); mode = ["wk", "bk", "uno", "dr", "mn", "mc"].includes(k) ? k : "imp"; render(); }
+  if (act === "leave") { const k = S && S.kind; leaveOnline(); mode = ["wk", "bk", "uno", "dr", "mn", "mc", "ta"].includes(k) ? k : "imp"; render(); }
   if (act === "ostart") send("start");
   if (act === "olobby") send("lobby");
   if (act === "okind") { err = ""; gpOpen = false; send("kind", b.dataset.k); }
@@ -853,7 +888,9 @@ document.addEventListener("click", e => {
   if (act === "ovote") { const id = b.dataset.id; vsel.imp = vsel.imp === id ? null : id; if (vsel.white === id) vsel.white = null; err = ""; render(); }
   if (act === "ovotew") { const id = b.dataset.id; vsel.white = vsel.white === id ? null : id; if (vsel.imp === id) vsel.imp = null; err = ""; render(); }
   if (act === "ovalid") socket.emit("voteall", { imp: vsel.imp, white: vsel.white }, r => { err = r && r.error ? esc(r.error) : ""; render(); });
-  if (WK.click(act, b) || BK.click(act, b) || UN.click(act, b) || DR.click(act, b) || MN.click(act, b) || MC.click(act, b)) return;
+  if (WK.click(act, b) || BK.click(act, b) || UN.click(act, b) || DR.click(act, b) || MN.click(act, b) || MC.click(act, b) || TA.click(act, b)) return;
+  if (act === "ta") { leaveOnline(); mode = "ta"; render(); }
+  if (act === "tacreate") enter(null, "ta");
   if (act === "dr") { leaveOnline(); mode = "dr"; render(); }
   if (act === "drcreate") enter(null, "dr");
   if (act === "mn") { leaveOnline(); mode = "mn"; render(); }
@@ -870,7 +907,7 @@ document.addEventListener("click", e => {
   if (act === "rulesgame") {
     // Changement de jeu dans les règles : glissement latéral, comme entre les onglets du menu.
     if (rulesGame === b.dataset.g) return;
-    const ORD = ["imp", "wk", "bk", "uno", "dr", "mn", "mc"], dir = ORD.indexOf(b.dataset.g) > ORD.indexOf(rulesGame) ? "next" : "prev", body = document.querySelector(".rulesbody");
+    const ORD = ["imp", "wk", "bk", "uno", "dr", "mn", "mc", "ta"], dir = ORD.indexOf(b.dataset.g) > ORD.indexOf(rulesGame) ? "next" : "prev", body = document.querySelector(".rulesbody");
     rulesGame = b.dataset.g;
     const ind = document.querySelector(".segind"); if (ind) ind.style.transform = `translateX(${ORD.indexOf(rulesGame) * 100}%)`;
     document.querySelectorAll(".seg2 button").forEach(x => { const on = x.dataset.g === rulesGame; x.classList.toggle("on", on); x.setAttribute("aria-selected", on); });
@@ -977,6 +1014,7 @@ function turnKey(st) {
   }
   if (st.kind === "bk") return g.mine ? "bk" + g.id + "-" + g.moveNo : null;
   if (st.kind === "dr") return g.phase === "choose" && g.chooser ? "dr" + g.tid : null;
+  if (st.kind === "ta") return g.turn === me ? "ta" + g.id + g.deals + g.phase + "-" + g.trickNo : null;
   if (st.kind === "mc") return g.phase === "type" && g.player === me ? "mc" + g.id + "-" + g.turn : null;
   if (st.kind === "uno") return g.phase === "play" && g.turn === me ? "un" + g.id + g.round + "-" + g.deck + "-" + g.top + "-" + g.stack : null;
   if (g.phase === "clues" && g.cur === me) return "im" + g.round + "-" + me;
